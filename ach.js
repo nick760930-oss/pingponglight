@@ -162,10 +162,9 @@ function openPage(){
 function view(i){
   UI.tab=i;if(i>=0){UI.seen.add(i);jset('tabs',[...UI.seen]);if(UI.seen.size>=D.tabs.length)grant('翻閱')}
   render();const l=$('#acList');if(l)l.scrollTop=0}
-function closePage(){$('#ach').classList.add('hidden');G.showHome()}
+function closePage(){$('#ach').classList.add('hidden');G.back()}
 $('#acTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)view(+b.dataset.i)});
 $('#acBk').onclick=closePage;
-$('#bAch').onclick=()=>openPage();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pageOn())closePage()});
 addEventListener('resize',()=>{if(pageOn())render()});
 

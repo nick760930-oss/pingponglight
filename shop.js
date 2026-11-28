@@ -357,7 +357,7 @@ $('#shGrid').addEventListener('click',e=>{
 $('#shPv').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act)});
 $('#shSide').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;UI.cat=b.dataset.k;render()});
 $('#shSub').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;UI.sub[UI.cat]=b.dataset.k;render()});
-$('#shMy').onclick=()=>{if(UI.view==='coll'&&MODE==='web'){webDialog();return}UI.view=UI.view==='coll'?'shop':'coll';render()};
+$('#shMy').onclick=()=>{if(UI.view==='coll'&&MODE==='web'){webDialog();return}UI.view=UI.view==='coll'?'shop':'coll';if(UI.view==='coll')G.seen('coll');render()};
 $('#shRes').onclick=restore;
 $('#shBk').onclick=close;
 
@@ -380,10 +380,9 @@ function open(view){   // view: 'shop' (default) or 'coll' (the collection: what
   render();
   sync().then(()=>{if(MODE==='web'&&UI.view==='shop'){close();webDialog()}else render()});
 }
-function close(){pvStop();dlgClose();$('#shop').classList.add('hidden');G.showHome()}
+function close(){pvStop();dlgClose();$('#shop').classList.add('hidden');if(UI.view==='coll')G.seen('coll');G.back()}
 $('#bShop').onclick=()=>{G.initAudio();open('shop')};
-$('#bColl').onclick=()=>{G.initAudio();open('coll')};
-G.onTryEnd=()=>{G.showHome();open(UI.view)};
+G.onTryEnd=()=>{const r=G.lvRet;G.showHome();G.lvRet=r;open(UI.view)};   // a try-out started from the collection that was opened from the star card still comes back to the star card
 G.onMe=()=>{sync().then(()=>{if(shopOpen())render()}).catch(()=>{})};
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(dlgOpen())dlgClose();else if(shopOpen())close()});
 

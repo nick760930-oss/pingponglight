@@ -1099,7 +1099,7 @@ function recRender(){
   if(!L.length||!tutDone()){b.hidden=true;return}
   const i=L[(Math.imul(day,2654435761)>>>0)%L.length];b.dataset.i=String(i);b.textContent=TX('今日推薦曲目：《{song}》',{song:SONGS[i].name});b.hidden=false;
 }
-function showHome(){SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);if(RSEL&&RSEL.on)mpSelOff();docClose();mode='normal';setMedia(false);hudShow(false);st='home';cutAll();balls=[];tg=[];resolved=0;hud();$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');$('#frv').classList.add('hidden');$('#shop').classList.add('hidden');$('#home').classList.remove('hidden');recRender();lvPlateRender();lvLoad();skyBadge();audioStatus();frBadge();layout();if(CHP)setTimeout(chOpen,0)}
+function showHome(){LVRET=false;SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);if(RSEL&&RSEL.on)mpSelOff();docClose();mode='normal';setMedia(false);hudShow(false);st='home';cutAll();balls=[];tg=[];resolved=0;hud();$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');$('#frv').classList.add('hidden');$('#shop').classList.add('hidden');$('#home').classList.remove('hidden');recRender();lvPlateRender();lvLoad();audioStatus();frBadge();layout();if(CHP)setTimeout(chOpen,0)}
 function showSelect(){SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);mode='normal';setMedia(false);hudShow(false);st='menu';cutAll();balls=[];buildChips();$('#home').classList.add('hidden');$('#end').classList.add('hidden');$('#lbv').classList.add('hidden');$('#menu').classList.remove('hidden');lvLoad();selScroll()}
 
 /* ================= update ================= */
@@ -2848,29 +2848,30 @@ function invGot(){   // my first clear finished an invitation: the effect is in 
   INV.d=null;toast(TX('「同行星芒」已加入收藏'));
   try{if(window.PPLSHOP&&window.PPLSHOP.sync)window.PPLSHOP.sync()}catch(e){}
 }
-const ivErr=e=>TXO({self:'這是你自己的邀請碼。',nocode:'找不到這個邀請碼。',already:'你已經輸入過邀請碼。',cleared:'只有尚未通關的新玩家可以輸入邀請碼。',code:'邀請碼是 6 個英數字。',noname:'請先設定暱稱。',slow:'操作太頻繁，請稍後再試。'})[e]||TX('目前無法輸入邀請碼，請稍後再試。');
+const ivErr=e=>TXO({self:'這是你自己的邀請碼。',nocode:'找不到這個邀請碼。',already:'你已經輸入過邀請碼。',cleared:'邀請碼限尚未通關任何曲目的新玩家使用。',code:'邀請碼是 6 個英數字。',noname:'請先設定暱稱。',slow:'操作太頻繁，請稍後再試。'})[e]||TX('目前無法輸入邀請碼，請稍後再試。');
 async function invRedeem(){
   const inp=$('#ivIn'),m=$('#ivMsg');if(!inp||!m)return;
   const c=ivClean(inp.value);if(!c){m.textContent=ivErr('code');return}
-  if(ivCleared()){m.textContent=TX('已通關過的玩家無法使用邀請碼。');return}
+  if(ivCleared()){m.textContent=TX('邀請碼限尚未通關任何曲目的新玩家使用。');return}
   m.textContent=TX('確認中⋯');$('#ivOk').disabled=true;
   const j=await api('/lb/redeem',{pk:pkey(),code:c});
   if(j.ok){lsSet('ppl-inv-res','ok');INV.draft='';INV.d=null;await invLoad();lvpRender();return}
   const m2=$('#ivMsg');if(m2){m2.textContent=ivErr(j.error);const b=$('#ivOk');if(b)b.disabled=false}
 }
+const lvInvCount=()=>INV.d?'<span class="nw">'+esc(TX('已邀請 {n} 人，其中 {m} 人已完成',{n:INV.d.n,m:INV.d.m})).replace(/([，、,])\s?/,'$1</span><wbr><span class="nw">')+'</span>':esc(INV.err?TX('目前無法連線，請稍後再試。'):TX('讀取中⋯'));   // at the right end of the tab row
 function lvInvHTML(){
-  if(!ME)return '<div class="ivB"><h3>'+TX('邀請好友')+'</h3><p>'+TX('設定暱稱後，才能使用邀請碼。')+'</p><button class="sm" id="ivNick">'+TX('設定暱稱')+'</button></div>';
+  if(!ME)return '<div class="ivB ivNo"><p>'+TX('設定暱稱後，才能使用邀請碼。')+'</p><button class="sm" id="ivNick">'+TX('設定暱稱')+'</button></div>';
   const I=INV.d,code=I?I.code:ivClean(lsGet('ppl-inv-code')),res=lsGet('ppl-inv-res')||'';
   const used=I?I.used:res==='ok';   // once the server has answered, its word counts
   const note=res==='ok'?TX('已輸入好友的邀請碼。')+(PPLI18N.lang==='en'?' ':'')+(I&&I.done?TX('雙方皆已完成。'):TX('首次通關後，雙方皆可獲得「同行星芒」。')):res?'<span style="color:#ffb86b">'+esc(ivErr(res))+'</span>':'';
-  return '<div class="ivB"><h3>'+TX('邀請好友')+'</h3>'
-    +'<div class="ivCode"><span class="dim">'+TX('你的邀請碼')+'</span><b>'+(code||'······')+'</b><button class="sm" id="ivCopy"'+(code?'':' disabled')+'>'+TX('複製邀請連結')+'</button></div>'
-    +'<p>'+TX('好友透過你的邀請連結或邀請碼加入，並首次通關任一曲目後，雙方皆可獲得限定外觀「同行星芒」。')+'</p>'
-    +'<p class="dim">'+(I?TX('已邀請 {n} 人，其中 {m} 人已完成',{n:I.n,m:I.m}):INV.err?TX('目前無法連線，請稍後再試。'):TX('讀取中⋯'))+'</p>'
-    +(used?'<div class="ivIn"><span class="dim">'+note+'</span></div>'
-      :ivCleared()?'<div class="ivIn"><span class="dim">'+TX('已通關過的玩家無法使用邀請碼。')+'</span></div>'
-      :'<div class="ivIn"><span class="dim">'+TX('輸入好友邀請碼')+'</span><input id="ivIn" maxlength="6" placeholder="'+TX('邀請碼')+'" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(INV.draft)+'"><button class="sm" id="ivOk">'+TX('確定')+'</button></div><div class="ivMsg" id="ivMsg">'+note+'</div>')
-    +'</div>';
+  return '<div class="ivB"><div class="ivL"><span class="dim">'+TX('你的邀請碼')+'</span>'
+    +'<div class="ivCode"><b>'+(code||'······')+'</b><button class="sm" id="ivCopy"'+(code?'':' disabled')+'>'+TX('複製邀請連結')+'</button></div>'
+    +'<p>'+TX('好友以邀請碼加入並首次通關任一曲目後，雙方皆可獲得限定外觀「同行星芒」。')+'</p></div>'
+    +'<div class="ivR">'
+    +(used?'<span class="dim">'+note+'</span>'
+      :ivCleared()?'<span class="dim">'+TX('邀請碼限尚未通關任何曲目的新玩家使用。')+'</span>'
+      :'<span class="dim">'+TX('輸入好友的邀請碼')+'</span><div class="ivIn"><input id="ivIn" maxlength="6" placeholder="'+TX('邀請碼')+'" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(INV.draft)+'"><button class="sm" id="ivOk">'+TX('確定')+'</button></div><div class="ivMsg" id="ivMsg">'+(note||'<span class="dim">'+TX('邀請碼限尚未通關任何曲目的新玩家使用。')+'</span>')+'</div>')
+    +'</div></div>';
 }
 $('#lvList').addEventListener('click',e=>{
   if(e.target.closest('#ivNick')){nickOpen('first');return}
@@ -2964,7 +2965,7 @@ function starCardImg(code){
   let sk=null;try{sk=skyCount()}catch(e){}
   let ag=null;try{const A=window.PPLA;if(A&&A.list&&A.earned)ag=A.list.filter(a=>A.earned(a.id)).length}catch(e){}
   const cmc=parseInt(lsGet('ppl-ach-cmc')||'0',10),
-    fourth=cmc>0?[TX('最高連擊'),String(cmc)]:sk?[TX('SSS 評級'),String(sk.sss)]:ag!=null?[TX('成就達成'),String(ag)]:[TX('最高連擊'),DASH],   // the same sources as the star card page
+    fourth=cmc>0?[TX('最高連擊'),String(cmc)]:sk?[TX('SSS 評級'),String(sk.sss)]:ag!=null?[TX('已達成成就'),String(ag)]:[TX('最高連擊'),DASH],   // the same sources as the star card page
     stats=[[TX('通關'),sk?String(sk.lit):DASH],[TX('S 評級'),sk?String(sk.s+sk.ss+sk.sss):DASH],[TX('完整星座'),sk?sk.full+'/'+sk.cn:DASH],fourth];
   stats.forEach(([l,v],i)=>{const cx=70+(i%2)*470,cy=700+Math.floor(i/2)*210;
     x.fillStyle='rgba(18,24,56,.96)';x.strokeStyle='rgba(150,160,230,.4)';x.lineWidth=2;rr(cx,cy,450,190,26);x.fill();x.stroke();
@@ -3063,31 +3064,41 @@ function lvTick(){
   const L=lvLight(),k=L?L.nat+'/'+L.total+'/'+Math.ceil(L.next/1000):'';if(k===lvKey)return;lvKey=k;lvRefresh(true);
 }
 function lvRefresh(tick){
-  if(!$('#home').classList.contains('hidden'))lvPlateRender();
+  if(!tick&&!$('#home').classList.contains('hidden'))lvPlateRender();   // the home page shows no light any more: the countdown tick does not touch it
   if(!$('#menu').classList.contains('hidden'))lvMulRender();
   if(!$('#lvp').classList.contains('hidden'))lvpRender(tick);
 }
-const lvLgt=L=>LI+L.nat+' / '+L.cap+(L.extra>0?' +'+L.extra:'')+' <em>'+(L.full?TX('已滿'):TX('{t} 後 +1',{t:mmss(L.next/1000)}))+'</em>';
-const lvPassTxt=s=>s&&s.pass>Date.now()?TX('朔望之光剩 {n} 天',{n:Math.ceil((s.pass-Date.now())/86400e3)}):'';   // days left including today (the pass ends at 04:00 after its last pay day; the raised cap lasts until then)
+const lvLgt=L=>LI+L.nat+' / '+L.cap+(L.extra>0?' +'+L.extra:'')+' <em>'+(L.full?TX('已滿'):TX('{t} 後回復 1 點',{t:mmss(L.next/1000)}))+'</em>';
+const lvPassTxt=s=>s&&s.pass>Date.now()?Math.ceil((s.pass-Date.now())/86400e3):0;   // days left including today (the pass ends at 04:00 after its last pay day; the raised cap lasts until then); 0 = no pass
 
-/* ---- home: the name plate ---- */
+/* ---- home: the star card button (v66: level, experience and light live only on the star card page) ---- */
 function lvTitleId(){
   const e=COS&&COS.state.eq.title;if(e&&COS.byId[e])return e;
   const s=LV.st;return s&&s.title&&COS&&COS.byId[s.title]?s.title:'';
 }
 function lvAvatar(px){return COS?COS.avHTML(COS.avSpec(COS.state.eq.avatar,2),px):''}
-function lvPlateRender(){
-  const el=$('#bNp');if(!el)return;const s=LV.st,L=lvLight();   // a small card in the top-left corner: avatar, name, badge, experience bar, then experience and the light left (or "offline")
-  const nm=ME?'<b class="nn">'+esc(ME.name)+'</b>':'<b class="nn no">'+TX('點此設定暱稱')+'</b>';
-  let r1,r3;
-  if(s){
-    r1=nm+lvBadge(s.lv);
-    r3='<span>'+TX('經驗 {a} / {b}',{a:s.cur.toLocaleString(),b:s.need.toLocaleString()})+'</span>'+(LV.off||!L?'<span class="off">'+TX('離線')+'</span>':'<span class="lgt">'+LI+L.total+'</span>');
-  }else{r1=nm+'<span class="lvb">Lv –</span>';r3='<span class="off">'+TX('離線中，暫時無法顯示等級')+'</span>'}
-  const pct=s?Math.min(100,s.cur/s.need*100):0;
-  el.innerHTML='<span class="npav">'+lvAvatar(38)+'</span><span class="npm"><span class="r1">'+r1+'</span><span class="xbar"><i class="b" style="width:'+pct.toFixed(1)+'%"></i></span><span class="r3">'+r3+'</span></span>';
+const LV_USER='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c0-4 3.4-6.4 7.5-6.4s7.5 2.4 7.5 6.4"/></svg>';   // the plain icon: no nickname yet, or offline
+// what is new since the player last looked: more achievements earned / more items owned than at the last visit to that page (the first time only sets the baseline)
+function lvCounts(){
+  let ag=null,own=null;
+  try{const A=window.PPLA;if(A&&A.list&&A.earned)ag=A.list.filter(a=>A.earned(a.id)).length}catch(e){}
+  try{if(COS)own=[...COS.state.own].filter(id=>{const it=COS.byId[id];return it&&it.how!=='default'}).length}catch(e){}
+  return{ag,own};
 }
-navTap('#bNp',()=>{initAudio();lvpOpen()});
+function lvNewSt(){
+  const c=lvCounts(),r={ach:false,coll:false};
+  for(const [k,v,f] of [['ppl-seen-ach',c.ag,'ach'],['ppl-seen-own',c.own,'coll']]){
+    if(v==null)continue;const n=parseInt(lsGet(k)||'',10);
+    if(Number.isFinite(n))r[f]=v>n;else lsSet(k,String(v));
+  }
+  return r;
+}
+function lvSeen(w){const c=lvCounts(),v=w==='ach'?c.ag:c.own;if(v!=null)lsSet(w==='ach'?'ppl-seen-ach':'ppl-seen-own',String(v))}
+function lvPlateRender(){
+  const a=$('#bCardAv');if(a){const h=ME&&!LV.off&&COS?lvAvatar(24):LV_USER;if(a.dataset.h!==h){a.dataset.h=h;a.innerHTML=h}}
+  const d=$('#bCardDot');if(d){const n=lvNewSt(),nw=!!(n.ach||n.coll);d.hidden=!nw;const b=$('#bCard');if(b)b.setAttribute('aria-label',nw?TX('{name}（有新內容）',{name:TX('我的星卡')}):TX('我的星卡'))}
+}
+navTap('#bCard',()=>{initAudio();lvpOpen()});
 
 /* ---- song select: the multiplier row ---- */
 function lvMulRender(){
@@ -3146,7 +3157,7 @@ function lvResult(j,o){
     +(clear&&s.used>1?'<span class="s">'+TX('基本 {b} × 光能 ×{m}',{b:s.base,m:s.used})+'</span>':'')
     +(s.cost>0?'<span class="lc lgt">'+LI+'−'+s.cost+'</span>':'')+'</div>'
     +'<div class="xbar"><i class="g" style="width:'+ap.toFixed(1)+'%"></i><i class="b" style="width:'+ap.toFixed(1)+'%"></i></div>'
-    +'<div class="f"><span id="xpA">'+f.cur.toLocaleString()+' / '+f.need.toLocaleString()+'</span><span>'+TX('升到 {lv} 還差 {n}',{lv:lvTxt(lv1+1),n:need2.toLocaleString()})+'</span></div>'
+    +'<div class="f"><span id="xpA">'+f.cur.toLocaleString()+' / '+f.need.toLocaleString()+'</span><span>'+TX('距 {lv} 尚需 {n} 經驗',{lv:lvTxt(lv1+1),n:need2.toLocaleString()})+'</span></div>'
     +(notes.length?'<div class="n'+(clear?'':'')+'">'+notes.map(esc).join('<br>')+'</div>':'');
   // the animation: about a second; the gain bar runs ahead of the base bar, a level-up fills it, then continues in the new level
   const G=$('#xpG'),gb=r.querySelector('i.g'),bb=r.querySelector('i.b'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,T=still?1:1000;
@@ -3205,7 +3216,7 @@ $('#luEq').onclick=async()=>{
     const its=u.ids.map(id=>COS.byId[id]).filter(Boolean),th=its.find(i=>i.cat==='theme');
     for(const it of its){if(!COS.state.own.has(it.id))continue;if(it.cat==='theme')S.equipTheme(it);else if(!(th&&th.parts&&th.parts.indexOf(it.id)>=0))S.equip(it.cat,it.id);n++}
   }
-  lvUpClose();toast(n?TX('已裝備'):TX('已放入收藏，可到「收藏」裝備'));lvPlateRender();
+  lvUpClose();toast(n?TX('已裝備'):TX('已放入收藏，可到「我的星卡」裝備'));lvPlateRender();
 };
 
 /* ---- the level page: profile, light, level rewards and (in the app) buying light ---- */
@@ -3232,18 +3243,18 @@ function lvCardHTML(s){
   const ring='<svg class="rg" viewBox="0 0 104 104" aria-hidden="true"><circle class="rb" cx="52" cy="52" r="'+r+'"/><circle class="rf" cx="52" cy="52" r="'+r+'" stroke-dasharray="'+(cc*p).toFixed(1)+' '+cc.toFixed(1)+'" transform="rotate(-90 52 52)"/></svg>';
   const nm=ME?'<span class="nn">'+esc(ME.name)+'</span>':'<span class="nn no">'+TX('尚未設定暱稱')+'</span><button class="sm" id="lvNick">'+TX('設定暱稱')+'</button>';
   const tt=tid?COS.titleHTML(tid):'';
-  const info=s?nm+tt+'<span class="xp">'+TX('經驗 {a} / {b}',{a:s.cur.toLocaleString(),b:s.need.toLocaleString()})+'</span><span class="up">'+TX('升到 {lv} 還差 {n}',{lv:lvTxt(s.lv+1),n:(s.need-s.cur).toLocaleString()})+'</span>'
+  const info=s?nm+tt+'<span class="xp">'+TX('經驗 {a} / {b}',{a:s.cur.toLocaleString(),b:s.need.toLocaleString()})+'</span><span class="up">'+TX('距 {lv} 尚需 {n} 經驗',{lv:lvTxt(s.lv+1),n:(s.need-s.cur).toLocaleString()})+'</span>'
     :nm+tt+'<span class="up off">'+TX('離線中，暫時無法顯示等級')+'</span>';
   return '<div class="lvCard" style="--pc:'+c+';--pa:'+lvHexA(c,.3)+';--pb:'+lvHexA(c,.55)+';--pg:'+lvHexA(c,.22)+'"><div class="lvAv">'+ring+'<span class="av">'+(COS?COS.avHTML(COS.avSpec(COS.state.eq.avatar,2),76):'')+'</span><span class="bd">'+(s?lvBadge(s.lv):'<span class="lvb">Lv –</span>')+'</span></div><div class="lvInfo">'+info+'</div>'+lvRecHTML()+'</div><div class="lvShRow"><button class="sm lvShare" id="lvShare">'+TX('分享星卡')+'</button><button class="sm lvShare" id="lvSave">'+TX('儲存圖片')+'</button></div>';
 }
 // six records, all from what this device already knows (no server call)
 function lvRecHTML(){
-  let sk=null,ag=null,own=null;
+  let sk=null;
   try{sk=skyCount()}catch(e){}
-  try{const A=window.PPLA;if(A&&A.list&&A.earned)ag=A.list.filter(a=>A.earned(a.id)).length}catch(e){}
-  try{if(COS)own=[...COS.state.own].filter(id=>{const it=COS.byId[id];return it&&it.how!=='default'}).length}catch(e){}
+  const {ag,own}=lvCounts(),nw=lvNewSt();
   const c=(v,l)=>'<div><b>'+(v==null?'–':v)+'</b><small>'+l+'</small></div>';
-  return '<div class="lvRec">'+c(sk?sk.lit+'/'+sk.n:null,TX('通關曲目'))+c(sk?sk.full+'/'+sk.cn:null,TX('完整星座'))+c(ag,TX('成就達成'))+c(sk?sk.sss:null,TX('SSS 評級'))+c(sk?sk.ss:null,TX('SS 評級'))+c(own,TX('已解鎖外觀'))+'</div>';
+  const g=(v,l,go,dot)=>'<button class="lk" data-go="'+go+'"'+(dot?' aria-label="'+esc(TX('{name}（有新內容）',{name:l}))+'"':'')+'><b>'+(v==null?'–':v)+'</b><small>'+l+' &rsaquo;</small>'+(dot?'<i class="ndot"></i>':'')+'</button>';
+  return '<div class="lvRec">'+c(sk?sk.lit+'/'+sk.n:null,TX('通關曲目'))+c(sk?sk.full+'/'+sk.cn:null,TX('完整星座'))+g(ag,TX('已達成成就'),'ach',nw.ach)+c(sk?sk.sss:null,TX('SSS 評級'))+c(sk?sk.ss:null,TX('SS 評級'))+g(own,TX('已解鎖外觀'),'coll',nw.coll)+'</div>';
 }
 // the light: a small glowing vial (the liquid is nat / cap), the numbers, and a button that opens the long explanation
 function lvLightTick(lt,h){   // every second: only the numbers and the vial level change, so focus and a press in progress survive
@@ -3256,18 +3267,18 @@ function lvLightHTML(s,L){
   if(!s||!L)return '<span class="off">'+TX('離線中，暫時無法顯示等級')+'</span>';
   const pct=Math.min(100,L.nat/L.cap*100);
   return '<button class="vial'+(L.full?' full':'')+'" data-x="1" aria-label="'+TX('光能')+'"><i class="vf" style="height:'+pct.toFixed(0)+'%"></i></button>'
-    +'<span class="tx"><b class="lgt">'+LI+L.nat+' / '+L.cap+(L.extra>0?' <small>+'+L.extra+'</small>':'')+'</b><span>'+(L.full?TX('已滿'):TX('{t} 後 +1',{t:mmss(L.next/1000)}))+'</span><span>'+TX('今日 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span>'
+    +'<span class="tx"><b class="lgt">'+LI+L.nat+' / '+L.cap+(L.extra>0?' <small>+'+L.extra+'</small>':'')+'</b><span>'+(L.full?TX('已滿'):TX('{t} 後回復 1 點',{t:mmss(L.next/1000)}))+'</span><span>'+TX('今日已使用 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span>'
     +'<button class="sm hp" data-x="1">'+TX('說明')+' ›</button>';
 }
 function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so a scroll inside it is not lost to the clock
   const e=$('#lvExp');if(!e)return;e.hidden=!LV.exp||!s||!L;if(e.hidden)return;
   const pass=lvPassTxt(s);
   const h='<div class="eh"><b>'+LI+TX('光能')+'</b><button class="sm" data-xc="1">'+TX('關閉')+'</button></div>'
-    +'<p>'+TX('每 6 分鐘 +1，今日已用 {x} / {y}',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('只放大經驗，不影響分數與排行')+'</p>'
-    +(L.extra>0?'<p>'+TX('其中朔望之光贈送 {a} 點、購買 {b} 點，不會過期',{a:L.sub,b:L.paid})+'</p>':'')
-    +(pass?'<p>'+esc(pass)+' '+TX('期間自然上限 {n}',{n:L.cap})+'</p>':'')
-    +(lvHalf()?'<p class="w">'+TX('本日遊玩已超過 1 小時，經驗減半')+'</p>':'')
-    +(buy?'':'<p>'+TX('可在 App 版補充光能')+'</p>')+(LV.off?'<p class="w">'+TX('離線中，顯示的是上次的數字')+'</p>':'');
+    +'<p>'+TX('光能每 6 分鐘自然回復 1 點，自然回復上限為 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日已使用 {x} 點，每日使用上限為 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能用於提高單人通關時獲得的經驗值，不影響分數、排行榜與成就。')+'</p>'
+    +(L.extra>0?'<p>'+TX('另有朔望之光發放 {a} 點、購買取得 {b} 點，皆無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
+    +(pass?'<p>'+TX('朔望之光剩 {n} 天，期間自然回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
+    +(lvHalf()?'<p class="w">'+TX('今日遊玩時間已超過 1 小時，獲得的經驗值減半。')+'</p>':'')
+    +(buy?'':'<p>'+TX('光能可於 App 版補充。')+'</p>')+(LV.off?'<p class="w">'+TX('目前離線，顯示的是最近一次更新的數值。')+'</p>':'');
   if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}
 }
 // what the player wears now, eight cells in two rows: theme (the background), orb, trail, hit effect / name plate (two cells wide: the whole frame and the nickname), avatar, title;
@@ -3280,7 +3291,7 @@ function lvEqHTML(){
   const th=(id,z)=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(COS.previewT(it),128,80,2,z)+'">':''};
   const tc=COS.state.themeCol,tcI=tc?B(tc):null;
   const tid=lvTitleId(),plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,ME?ME.name:'Aa'):'';
-  return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('','theme',TX('主題套組'),tc,th(tc)||'<span class="no">'+TX('未套用')+'</span>')+t('','orb',TX('光球'),E.orb,th(E.orb,'orb'))+t('','trail',TX('尾跡'),E.trail,th(E.trail,'trail'))+t('','hit',TX('打擊特效'),E.hit,th(E.hit,'hit'))
+  return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('','theme',TX('主題套組'),tc,th(tc)||'<span class="no">'+TX('未裝備')+'</span>')+t('','orb',TX('光球'),E.orb,th(E.orb,'orb'))+t('','trail',TX('尾跡'),E.trail,th(E.trail,'trail'))+t('','hit',TX('打擊特效'),E.hit,th(E.hit,'hit'))
     +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26))
     +t('w13','plate',TX('名牌框'),E.plate,plate?'<span class="fit">'+plate+'</span>':'')+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
 }
@@ -3293,20 +3304,24 @@ function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop 
   const cut=t=>{if(!t)return false;const extra=el.scrollWidth-t.scrollWidth;t.style.display='inline-block';t.style.overflow='hidden';t.style.textOverflow='ellipsis';t.style.verticalAlign='bottom';t.style.whiteSpace='nowrap';t.style.maxWidth=Math.max(20,bw()-extra-4)+'px';return true};
   if(over()&&!sm){if(!cut(wn))cut(tt)}})}   // shrink first (never under 10px), then end with … (never a hard cut)
 window.addEventListener('resize',()=>{try{lvFit()}catch(e){}});try{document.fonts&&document.fonts.ready.then(()=>{try{lvFit()}catch(e){}})}catch(e){}
-function lvOpenColl(k){const S=window.PPLSHOP;if(!S||!S.open)return;
+var LVRET=false,LVWHO='',LVFOC='';   // v66: collection or achievements opened from the star card: closing them comes back here
+function lvBack(){if(LVRET){LVRET=false;if(LVWHO)lvSeen(LVWHO);$('#lvp').classList.remove('hidden');LV.pk=true;lvpRender();lvLoad();if(LVFOC){const f=$('#lvp').querySelector(LVFOC);if(f)try{f.focus({preventScroll:true})}catch(e){}}}else showHome()}
+function lvOpenAch(){const A=window.PPLA;if(!A||!A.open)return;LVRET=true;LVWHO='ach';LVFOC='[data-go="ach"]';lvSeen('ach');$('#lvp').classList.add('hidden');A.open()}
+function lvOpenColl(k){const S=window.PPLSHOP;if(!S||!S.open)return;LVRET=true;LVWHO='coll';LVFOC=k?'[data-eq="'+k+'"]':'[data-go="coll"]';lvSeen('coll');
   const M={theme:['theme'],orb:['single','orb'],trail:['single','trail'],hit:['single','hit'],avatar:['vis','avatar'],plate:['vis','plate'],title:['vis','title']}[k];   // R4: open on the matching collection tab
   if(M&&S.UI){S.UI.cat=M[0];if(M[1])S.UI.sub[M[0]]=M[1]}
   if(M&&S.UI&&S.UI.sel){const E=COS.state.eq,id={theme:COS.state.themeCol,orb:E.orb,trail:E.trail,hit:E.hit,avatar:E.avatar,plate:E.plate,title:lvTitleId()}[k];if(id)S.UI.sel[M[1]||M[0]]=id}   // the preview on the right starts on the piece in use
   $('#lvp').classList.add('hidden');S.open('coll')}
 function lvpRender(tick){
   const s=LV.st,L=lvLight(),buy=lvCanBuy();if(!buy&&LV.tab==='buy')LV.tab='rw';
+  $('#lvp').dataset.tab=LV.tab;
   const lt=$('#lvLight');
   if(tick&&lt){lvLightTick(lt,lvLightHTML(s,L));lvExpSet(s,L,buy);return}   // the countdown only touches the light numbers: the road keeps its scroll position and focus
   $('#lvSide').innerHTML=lvCardHTML(s);$('#lvp').style.setProperty('--pg2',lvHexA(lvpColor(),.16));
   $('#lvTop').innerHTML='<div class="lvLt" id="lvLight">'+lvLightHTML(s,L)+'</div>'+(COS?'<div class="lvEq">'+lvEqHTML()+'</div>':'');lvFit();
   lvExpSet(s,L,buy);
   const tabs='<button data-t="rw" class="'+(LV.tab==='rw'?'on':'')+'">'+TX('等級之路')+'</button><button data-t="inv" class="'+(LV.tab==='inv'?'on':'')+'">'+TX('邀請好友')+'</button>'+(buy?'<button data-t="buy" class="'+(LV.tab==='buy'?'on':'')+'">'+TX('補充光能')+'</button>':'');
-  $('#lvTabs').innerHTML=tabs+(LV.tab==='rw'?'<span class="lvHn">'+TX('達到等級就會自動獲得')+'</span>':'');$('#lvTabs').hidden=false;
+  $('#lvTabs').innerHTML=tabs+(LV.tab==='rw'?'<span class="lvHn">'+TX('達到該等級後自動獲得')+'</span>':LV.tab==='inv'&&ME?'<span class="lvHn">'+lvInvCount()+'</span>':'');$('#lvTabs').hidden=false;
   const list=$('#lvList'),old=list.querySelector('.lvPath'),keepX=old?old.scrollLeft:0,keep=list.scrollTop,isBuy=LV.tab==='buy',isInv=LV.tab==='inv';
   const ivi=$('#ivIn');if(ivi)INV.draft=ivi.value;   // what was typed in the code box survives a redraw
   list.innerHTML=isBuy?lvBuyHTML():isInv?lvInvHTML():lvRewardsHTML(s);
@@ -3335,24 +3350,24 @@ function lvRewardsHTML(s){
   const lv=s?s.lv:0;let nextDone=false;
   const nodes=lvRewardRows().map(([n,its])=>{
     const got=lv>=n,nx=!got&&!nextDone;if(nx)nextDone=true;
-    return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+its.map(i=>esc(i.cat==='avatar'?i.name:lvCatTxt(i))).join('＋')+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('還差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
-  return'<div class="lvH">'+TX('達到等級就會自動獲得')+'</div><div class="lvPath">'+nodes+'</div>';
+    return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+its.map(i=>esc(i.cat==='avatar'?i.name:lvCatTxt(i))).join('＋')+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('尚差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
+  return'<div class="lvPath">'+nodes+'</div>';
 }
 function lvBuyHTML(){
   const P=window.PPLIAP,nm=[TX('螢火瓶'),TX('琉璃燈'),TX('星光匣'),TX('朔望之光')];
-  const dis=LV.agree&&!LV.buying&&ME?'':' disabled';
+  const dis=LV.agree&&!LV.buying&&ME?'':' disabled',pdays=lvPassTxt(LV.st);
   let h='<label class="ag"><input type="checkbox" id="lvAg"'+(LV.agree?' checked':'')+'><span>'+TX('我同意購買後立即使用，不適用七日解除權')+'</span></label>';
   h+=LV_PIDS.map(([pid,pts],i)=>{
     const has=P.has?P.has(pid):null,price=P.price?P.price(pid):'',ok=has!==false&&!!price;
-    const sub=i===3?TX('月亮走完一輪的 30 天裡，每天自動入帳 {d} 點（共 {n} 點，不用登入），期間自然上限提高到 120；不會自動續訂，再買會延長天數',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，不會過期',{n:pts});
-    return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small></span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
-  h+='<div class="fn"><p>'+TX('光能只放大單人通關的經驗，不影響分數、排行榜與成就。')+'</p><p>'+TX('購買的光能立即發放、不會過期；朔望之光是一次性購買，每天自動發放，到期後不會自動扣款。')+'</p>'
+    const sub=i===3?TX('購買後 30 天內每天自動發放 {d} 點（共 {n} 點，無須登入），期間自然回復上限提高為 120 點；不會自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
+    return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small>'+(i===3&&pdays?'<small>'+TX('朔望之光剩 {n} 天',{n:pdays})+'</small>':'')+'</span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
+  h+='<div class="fn"><p>'+TX('光能用於提高單人通關時獲得的經驗值，不影響分數、排行榜與成就。')+'</p><p>'+TX('購買的光能立即發放、無使用期限；朔望之光為一次性購買，每天自動發放，到期後不會自動扣款。')+'</p>'
     +(ME?'':'<p style="color:#ffb86b">'+TX('請先設定暱稱再購買')+'</p>')
     +'<p><a href="terms.html">'+TX('服務條款')+'</a> · <a href="privacy.html">'+TX('隱私權政策')+'</a></p></div>';
   return h;
 }
 $('#lvTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;LV.tab=b.dataset.t;LV.pk=true;lvpRender();$('#lvList').scrollTop=0;if(LV.tab==='inv'&&ME){INV.err=false;invLoad()}});   // the invitation page always asks the server again: its state is the truth
-$('#lvSide').addEventListener('click',e=>{if(e.target.closest('#lvNick'))nickOpen('first')});
+$('#lvSide').addEventListener('click',e=>{if(e.target.closest('#lvNick')){nickOpen('first');return}const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='ach')lvOpenAch();else lvOpenColl('')}});
 $('#lvTop').addEventListener('click',e=>{
   if(e.target.closest('[data-x]')){LV.exp=!LV.exp;lvpRender(true);return}
   {const q=e.target.closest('[data-eq]');if(q)lvOpenColl(q.dataset.eq)}
@@ -3905,7 +3920,6 @@ function skyCount(){
   let lit=0,s=0,ss=0,sss=0,n=0;for(let i=0;i<SONGS.length;i++){if(!shown(i))continue;n++;const v=starOf(i);if(v.lit)lit++;if(v.r===6)s++;else if(v.r===7)ss++;else if(v.r===8)sss++}
   const cs=CONS.filter(rwOpen);return{lit,s,ss,sss,n,full:cs.filter(skyDone).length,cn:cs.length};
 }
-function skyBadge(){const n=skyCount();$('#skyN').textContent=n.lit+'/'+n.n}
 // top bar: the whole sky, or the constellation the view is zoomed into
 function skyHead(){
   const S=SKY,zl=S.s/S.fitS;let f=-1;
@@ -4089,7 +4103,6 @@ function skyOpen(from){
 function skyClose(leaving){
   $('#sky').classList.add('hidden');$('#skyCard').hidden=true;
   if(!leaving)$('#'+skyBack).classList.remove('hidden');
-  skyBadge();
 }
 const skyOn=()=>!$('#sky').classList.contains('hidden');
 $('#bSky').onclick=()=>{initAudio();skyOpen('home')};
@@ -4097,7 +4110,6 @@ $('#sky').addEventListener('click',e=>{if(!e.target.closest('#skyCard'))$('#skyC
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&skyOn()){if(!$('#skyCard').hidden)$('#skyCard').hidden=true;else skyClose()}});   // same as the back button
 navTap('#skyBk',()=>skyClose());
 $('#rsky').onclick=()=>skyOpen('end');
-skyBadge();
 const tutDone=()=>!!lsGet('ppl-tut')||SONGS.some((_,i)=>cleared(i));
 function startTut(){mode='tut';startRun(0)}
 $('#bStart').onclick=()=>{initAudio();goFs();if(!tutDone())startTut();else showSelect()};
@@ -4349,7 +4361,7 @@ try{if(sessionStorage.getItem('ppl-reopen')){sessionStorage.removeItem('ppl-reop
   const E=['pointerup','click'],up=()=>{if(!AC)return;syncSet();for(const t of E)$('#set').removeEventListener(t,up,true)};for(const t of E)$('#set').addEventListener(t,up,true)}}}catch(e){}
 try{PPLI18N.back()}catch(e){}   // the page stayed hidden until now (i18n.js), so the home screen never shows for a moment before the settings
 // hooks for shop.js (shop, collection, trial run); the game itself never depends on it
-window.PPLG={lvFrom:o=>lvFrom(o),lvLoad:f=>lvLoad(f),api,pkey,APP,PF,SET,saveSet,lsGet,lsSet,toast,initAudio,esc,get ME(){return ME},showHome,onTryEnd:null,onMe:null,roomSend(o){if(DU.joined)dsend(o)},busy:()=>st==='play'||st==='ready'||st==='over'||st==='done'||mode==='duel',
+window.PPLG={lvFrom:o=>lvFrom(o),lvLoad:f=>lvLoad(f),api,pkey,APP,PF,SET,saveSet,lsGet,lsSet,toast,initAudio,esc,get ME(){return ME},showHome,back:lvBack,seen:lvSeen,get lvRet(){return LVRET},set lvRet(v){LVRET=!!v},onTryEnd:null,onMe:null,roomSend(o){if(DU.joined)dsend(o)},busy:()=>st==='play'||st==='ready'||st==='over'||st==='done'||mode==='duel',
   startTry(tr){if(!COS)return;initAudio();tryKeep={si,di};COS.state.trial=tr||null;COS.bump();mode='try';startRun(0)}};
 const PBT_ON=!APP&&(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/[?&]pbtest=1(&|$)/.test(location.search));   // the preview-test hooks (__pb.T) exist only on a local host or with ?pbtest=1, never in the store app (its pages are served as capacitor://localhost); any call marks this page load's runs as off the leaderboard
 const PBT=o=>{for(const k of Object.keys(o)){const f=o[k];o[k]=(...a)=>{TAINT=true;if(RUN)RUN.ok=false;return f(...a)}}return o};
