@@ -30,8 +30,11 @@ import { withCos, shopWipe } from './cos.js';
 import { achRecalc, logFeats, ftOf, rankOf, statsStmt, duelAdmin } from './ach.js';
 import { settle, ensureProg, lvBackfill, levelWipe } from './level.js';
 import { shadeRoute, inviteDone, inviteWipe } from './shade.js';
+import { FREE_MS, renameInfo } from './rename.js';
+import { daystatBump } from './aiapi.js';
+import { dayOf as twDay } from './ai.js';
 
-const DIFFS = 5, TICKET_MAX_MS = 3 * 3600e3, MAX_BODY = 16384, TOP = 100, HIDE_AT = 3, BOARD_CACHE_S = 30;
+const DIFFS = 5, TICKET_MAX_MS = 3 * 3600e3, MAX_BODY = 16384, TOP = 100, HIDE_AT = 3, BOARD_CACHE_S = 30, FIX_GAP = 30 * 86400e3;
 const MAX_ERR = 400, MISS = null;                      // ms; a missed beat is null in the log (0 = a miss the shield absorbed)
 // Run tickets: new ones are song.d.ts.nonce.pid.sig (6 parts, single use, recorded in the runs table); old ones have 5 parts (no pid).
 // A legacy ticket can still be used (it only updates the best score: no run count, no totals, no achievements). Set this to false to stop accepting them.
@@ -205,20 +208,44 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     const ph = await sha(pk), nk = nameKey(name);
     const owner = await db.prepare('SELECT ph FROM players WHERE nkey = ?1').bind(nk).first();
     if (owner && owner.ph !== ph) return json({ error: 'name', why: 'taken' }, 409);
-    try {
-      await db.prepare('INSERT INTO players (ph, name, nkey, created, seen) VALUES (?1, ?2, ?3, ?4, ?4) ON CONFLICT(ph) DO UPDATE SET name = ?2, nkey = ?3').bind(ph, name, nk, now).run();
-    } catch (e) { return json({ error: 'name', why: 'taken' }, 409); }   // lost a race for the same name
+    // renaming (v67): free during the first 7 days after a nickname was first set (players.nfree), then one rename card each (players.rncard); a name that did not change costs nothing
+    let cur = null; try { cur = await db.prepare('SELECT id, name, nfree, rncard, hidden, hfix FROM players WHERE ph = ?1').bind(ph).first(); } catch (e) { cur = await db.prepare('SELECT id, name FROM players WHERE ph = ?1').bind(ph).first(); }   // (no migration 0014: no cards, no limit)
+    const hasCols = !cur || cur.nfree !== undefined, nfree = cur && hasCols ? (cur.nfree === null ? now + FREE_MS : cur.nfree) : now + FREE_MS, change = !!cur && cur.name !== name;
+    // a nickname hidden after reports (players.hidden = 1) is a name the player has to change: that one rename is free (no card, no 7-day limit) and lifts the hiding; the old reports stay but are marked done
+    // (they no longer count and the same networks cannot report again); such a free fix is possible once in 30 days (players.hfix), the next rename is normal
+    const fix = !!cur && cur.hidden === 1 && change && !(now < nfree) && now - (+cur.hfix || 0) >= FIX_GAP;   // (in the free days the rename is free anyway: it does not use up the free fix)
+    const needCard = hasCols && change && !fix && !(now < nfree);
+    if (needCard && !((cur.rncard | 0) > 0)) return json({ error: 'name', why: 'card', nfree, free: 0, rncard: cur.rncard | 0 }, 402);
+    // any rename that goes through (free days, a rename card, the free fix of a hidden nickname) is one batch: the new name, the lifting of the hiding and the old reports marked done (they no longer count, and the same
+    // networks cannot report again); only the free fix of a hidden nickname is limited (once in 30 days, hfix). The follow-up statements only act when the name really is the new one. A failed statement is not swallowed.
+    const st = [];
+    if (!cur) st.push(db.prepare(`INSERT INTO players (ph, name, nkey, created, seen${hasCols ? ', nfree' : ''}) VALUES (?1, ?2, ?3, ?4, ?4${hasCols ? ', ?5' : ''})`).bind(...[ph, name, nk, now, ...(hasCols ? [now + FREE_MS] : [])]));
+    else if (needCard) st.push(db.prepare('UPDATE players SET name = ?2, nkey = ?3, rncard = rncard - 1, nfree = COALESCE(nfree, ?4) WHERE ph = ?1 AND rncard > 0').bind(ph, name, nk, nfree));
+    else if (hasCols) st.push(db.prepare('UPDATE players SET name = ?2, nkey = ?3, nfree = COALESCE(nfree, ?4) WHERE ph = ?1').bind(ph, name, nk, nfree));
+    else st.push(db.prepare('UPDATE players SET name = ?2, nkey = ?3 WHERE ph = ?1').bind(ph, name, nk));
+    if (cur && change) {
+      st.push(db.prepare('UPDATE reports SET done = 1 WHERE pid = ?1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND name = ?2)').bind(cur.id, name));
+      if (cur.hidden === 1) {
+        st.push(db.prepare(fix ? 'UPDATE players SET hidden = 0, hfix = ?3 WHERE id = ?1 AND name = ?2' : 'UPDATE players SET hidden = 0 WHERE id = ?1 AND name = ?2').bind(...(fix ? [cur.id, name, now] : [cur.id, name])));
+        st.push(db.prepare('UPDATE scores SET hid = 0 WHERE pid = ?1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND name = ?2)').bind(cur.id, name));
+      }
+    }
+    let br;
+    try { br = await db.batch(st); } catch (e) { if (/UNIQUE|constraint/i.test(String((e && e.message) || e))) return json({ error: 'name', why: 'taken' }, 409); throw e; }   // lost a race for the same name (nothing was charged: the batch failed as a whole); anything else is an error, not hidden
+    if (needCard && (!br[0].meta || br[0].meta.changes !== 1)) return json({ error: 'name', why: 'card', nfree, free: 0, rncard: 0 }, 402);   // the last card was used by another request at the same moment
     const pl = await db.prepare('SELECT id FROM players WHERE ph = ?1').bind(ph).first();
     const bs = (await db.prepare('SELECT board FROM scores WHERE pid = ?1').bind(pl.id).all()).results;
     for (const r of bs) await dropCache(r.board);   // boards show the new name at once
     try { await lvBackfill(db, ph, pl.id, now); } catch (e) {}   // level rewards earned while anonymous (src/level.js)
-    return json({ ok: true, id: pl.id, name });
+    const ri = await renameInfo(db, pl.id, now);
+    return json({ ok: true, id: pl.id, name, ...(ri ? { nfree: ri.nfree, free: ri.free, rncard: ri.rncard } : {}) });
   }
 
   if (path === '/lb/me') {                            // the nickname this key registered (null: none yet)
     const { pk } = body; if (!isPk(pk)) return json({ error: 'bad' }, 400);
-    const pl = await db.prepare('SELECT id, name FROM players WHERE ph = ?1').bind(await sha(pk)).first();
-    return json({ me: pl ? { id: pl.id, name: pl.name } : null });
+    let pl = null; try { pl = await db.prepare('SELECT id, name, hidden, hfix FROM players WHERE ph = ?1').bind(await sha(pk)).first(); } catch (e) { pl = await db.prepare('SELECT id, name, hidden FROM players WHERE ph = ?1').bind(await sha(pk)).first(); }
+    const ri = pl ? await renameInfo(db, pl.id, now) : null;   // nfree: end of the free rename period (ms), free: ms left, rncard: rename cards held; hid: 1 = the nickname is hidden after reports (the next rename is free)
+    return json({ me: pl ? { id: pl.id, name: pl.name, ...(pl.hidden === 1 && now - (+pl.hfix || 0) >= FIX_GAP ? { hid: 1 } : {}), ...(ri ? { nfree: ri.nfree, free: ri.free, rncard: ri.rncard } : {}) } : null });
   }
 
   if (path === '/lb/start') {                         // a signed ticket: song, difficulty, issue time (and the player, when the phone sent its key)
@@ -260,6 +287,7 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
       if (tk.legacy || tk.pid !== 0) return json({ error: 'noname' }, 400);
       // a ticket with pid 0 (issued to a key without a nickname): used once, only by that key; earns experience and spends light, no board, no achievements
       if (!(await useRunPh(db, tk.nonce, ph))) return json({ error: 'ticket' }, 400);
+      await daystatBump(db, twDay(now));   // a real play, even without a nickname
       return json({ error: 'noname', lv: await lvRun(db, ph, 0, now, tk, { kind: 'clear', acc: r.acc }) }, 400);
     }
     if (!tk.legacy) {                                 // a new ticket is used once, and only by the player it was issued to (a pid 0 ticket of the same key also counts: the nickname came after the start)
@@ -289,6 +317,7 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     } catch (e) {}
     let inv = false; if (firstClear) { try { inv = await inviteDone(db, pl.id, now); } catch (e) {} }   // the invitee's first clear: 同行星芒 for both sides (a failure here never costs the player their score)
     const lv = tk.legacy ? null : await lvRun(db, ph, pl.id, now, tk, { kind: 'clear', acc: r.acc });   // experience and light (src/level.js); a legacy ticket earns none
+    await daystatBump(db, twDay(now));   // plays today (GET /ai/stats): real plays only
     return json({ ok: true, improved, acc: r.acc, err: r.err, score: r.score, rank: r.rank, me, total: await total(db, b), ach, ...(inv ? { inv: 1 } : {}), ...(lv ? { lv } : {}) });
   }
 
@@ -332,7 +361,7 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     if (rp.id === id || !(await db.prepare('SELECT 1 FROM players WHERE id = ?1').bind(id).first())) return json({ ok: true });
     const by = await sha('rep:' + who + ':' + env.LB_SECRET);
     await db.prepare('INSERT OR IGNORE INTO reports (pid, by, ts, rp) VALUES (?1, ?2, ?3, ?4)').bind(id, by, now, rp.id).run();
-    const n = await db.prepare('SELECT COUNT(*) AS n FROM reports WHERE pid = ?1').bind(id).first();
+    const n = await db.prepare('SELECT COUNT(*) AS n FROM reports WHERE pid = ?1 AND done = 0').bind(id).first();
     if (n && n.n >= HIDE_AT) await setHidden(db, id, 1);
     return json({ ok: true });
   }
@@ -353,7 +382,7 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
       FROM scores s JOIN players p ON p.id = s.pid WHERE s.sus = 1 ORDER BY s.ts DESC LIMIT 200`).all()).results });
     if (body.op === 'run') { if (!Number.isInteger(id)) return json({ error: 'bad' }, 400); const x = await db.prepare('SELECT acc, err, combo, score, pf, ts, log FROM scores WHERE board = ?1 AND pid = ?2').bind(String(body.board), id).first(); return json({ run: x }); }
     if (body.op === 'reports') return json({ rows: (await db.prepare(`SELECT p.id, p.name, p.hidden, COUNT(r.by) AS n, MAX(r.ts) AS last
-      FROM reports r JOIN players p ON p.id = r.pid GROUP BY p.id ORDER BY n DESC LIMIT 200`).all()).results });
+      FROM reports r JOIN players p ON p.id = r.pid WHERE r.done = 0 GROUP BY p.id ORDER BY n DESC LIMIT 200`).all()).results });
     if (body.op === 'dmreports') return json({ rows: (await db.prepare(`SELECT r.id, r.rp, a.name AS rpname, r.target, p.name, r.mid, r.body, r.ts, r.status, r.verdict,
       m.strikes, m.until FROM freports r LEFT JOIN players p ON p.id = r.target LEFT JOIN players a ON a.id = r.rp LEFT JOIN fmutes m ON m.pid = r.target
       ${body.status ? 'WHERE r.status = ?1' : ''} ORDER BY r.ts DESC LIMIT 200`).bind(...(body.status ? [String(body.status)] : [])).all()).results });
@@ -403,7 +432,7 @@ async function wipe(db, id) {                         // a player and everything
   try { await db.prepare('UPDATE duels SET log1 = NULL WHERE id IN (SELECT did FROM duelp WHERE pid = ?1 AND place = 1)').bind(id).run(); } catch (e) {}   // the beat log kept of a round this player won goes with the account
   try { await db.prepare('UPDATE duels SET host = NULL WHERE host = ?1').bind(id).run(); } catch (e) {}   // rounds this player hosted keep no trace of the account
   try { await db.batch(inviteWipe(db, id)); } catch (e) {}   // invitation code and invitations (a database without migration 0013 must still delete the account)
-  for (const t of ['runs', 'tries', 'duelp']) { try { await db.prepare('DELETE FROM ' + t + ' WHERE pid = ?1').bind(id).run(); } catch (e) {} }   // (each on its own: a database without migrations 0010 / 0011 must still delete the account)
+  for (const t of ['runs', 'tries', 'duelp', 'aivs']) { try { await db.prepare('DELETE FROM ' + t + ' WHERE pid = ?1').bind(id).run(); } catch (e) {} }   // (each on its own: a database without migrations 0010 / 0011 must still delete the account)
   for (const r of bs) await dropCache(r.board);
 }
 export async function reportSweep(env) {              // hourly (cron): nickname reports older than a year, except those of a hidden nickname (a moderator settles those: op 'unhide')

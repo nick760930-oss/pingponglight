@@ -13,6 +13,9 @@ import { CHARTS } from './charts.js';
 import { CATALOG } from './catalog.js';
 import { grantStmts } from './cos.js';
 import { levelOf } from './level.js';
+import { RULES } from './charts.js';
+import { rankOf } from './ach.js';
+import { cosOf, NOCOS } from './cos.js';
 
 const DIFFS = 5, ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';        // no 0/O/1/I/L
 export const INV_CAP = 20, COMPANION = 'hit.companion', INV_SRC = 'invite';
@@ -27,6 +30,54 @@ export const cleanCode = v => { const c = String(v == null ? '' : v).toUpperCase
 function logOk(log, n) {
   if (!Array.isArray(log) || log.length !== n) return false;
   return log.every(x => x === null || x === 0 || (Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && Number.isInteger(x[1]) && Math.abs(x[0]) <= 400 && x[1] >= 0 && x[1] < 1e6));
+}
+
+// ---- a starshade in a room (v67): a quick-match / AI-room seat that is one other player's best run ----
+// pickShade: the run to put in a seat for (song, di): never one of the people in the room (pids), never a hidden nickname, never a player who turned starshade off, never a run without a whole log;
+// of the five runs closest to the people's own best score on that board (no best among them: the median of the board) one is chosen by `seed`. -> { pid, name, score, acc, ts, log, cos } or null.
+export async function pickShade(db, env, song, di, pids, seed) {
+  if (!db || !songOk(song, di)) return null;
+  const b = song + '-' + di, ids = [...new Set((pids || []).filter(x => Number.isInteger(x) && x > 0))];
+  try {
+    const ex = (P) => ids.length ? ` AND s.pid NOT IN (${ids.map(x => P(x)).join(',')})` : '';
+    const base = `s.board = ?1 AND s.hid = 0 AND p.hidden = 0 AND p.shade = 1 AND s.log IS NOT NULL AND s.log <> '' AND s.score > 0`;
+    const mk = () => { const a = [b]; return [a, x => { a.push(x); return '?' + a.length; }]; };
+    let ref = null;
+    if (ids.length) { const [a, P] = mk(); const r = await db.prepare(`SELECT AVG(s.score) AS m FROM scores s WHERE s.board = ?1 AND s.pid IN (${ids.map(x => P(x)).join(',')})`).bind(...a).first(); if (r && r.m) ref = r.m; }
+    let picks = [];
+    if (ref !== null) { const [a, P] = mk(), e = ex(P), pr = P(ref); picks = (await db.prepare(`SELECT s.pid FROM scores s JOIN players p ON p.id = s.pid WHERE ${base}${e} ORDER BY ABS(s.score - ${pr}), s.ts DESC LIMIT 5`).bind(...a).all()).results || []; }
+    else {
+      const [a, P] = mk(), e = ex(P), c = await db.prepare(`SELECT COUNT(*) AS n FROM scores s JOIN players p ON p.id = s.pid WHERE ${base}${e}`).bind(...a).first();
+      if (c && c.n) { const [a2, P2] = mk(), e2 = ex(P2), off = P2(Math.max(0, Math.floor(c.n / 2) - 2)); picks = (await db.prepare(`SELECT s.pid FROM scores s JOIN players p ON p.id = s.pid WHERE ${base}${e2} ORDER BY s.score, s.ts LIMIT 5 OFFSET ${off}`).bind(...a2).all()).results || []; }
+    }
+    const good = [];
+    for (const c of picks) {
+      const r = await db.prepare('SELECT s.log, s.score, s.acc, s.ts, p.name FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ?1 AND s.pid = ?2').bind(b, c.pid).first(); if (!r) continue;
+      let l = null; try { l = JSON.parse(r.log); } catch (e) {}
+      if (logOk(l, CHARTS[song].n[di])) good.push({ pid: c.pid, name: r.name, score: r.score, acc: r.acc, ts: r.ts, log: l });
+    }
+    if (!good.length) return null;
+    const g = good[Math.abs(seed | 0) % good.length];
+    let cos = NOCOS; try { cos = (await cosOf(db, env, [g.pid])).get(g.pid) || NOCOS; } catch (e) {}
+    return { ...g, cos };
+  } catch (e) { return null; }
+}
+// the way a starshade "plays": its stored beat log replayed beat by beat (the same life rules as the game, tiers by the error). st[k] = [score, combo, life %, settled beats, last judgement 0..3 / 4 a miss] after k beats
+// (the same shape as ai.js aiRun, so ai.js progressAt moves it); the score runs up to the stored best score at the last beat. res = what the result row shows.
+export function shadeRun(log, di, score, accBp) {
+  const R = RULES[di], N = log.length, tier = e => { const a = Math.abs(e), L = R.tm; return a < L[0] ? 0 : a < L[1] ? 1 : a < L[2] ? 2 : 3; };
+  const raw = [0], st = [[0, 0, 100, 0, -1]], tiers = [0, 0, 0, 0]; let life = 30, combo = 0, mc = 0, sum = 0, miss = 0;
+  for (let k = 0; k < N; k++) {
+    const x = log[k]; let j;
+    if (x === null) { life = Math.max(1, life - R.dmg); combo = 0; j = 4; miss++; }
+    else if (x === 0) { combo = 0; j = 3; }
+    else { const t = tier(x[0]); tiers[t]++; combo = t <= 2 ? combo + 1 : 0; mc = Math.max(mc, combo); sum += x[1] + combo * 5; life = Math.min(30, life + R.hl[t]); j = t; }
+    raw.push(sum); st.push([0, combo, Math.round(life / 30 * 100), k + 1, j]);
+  }
+  const f = sum > 0 ? score / sum : 0; for (let k = 1; k <= N; k++) st[k][0] = Math.min(score, Math.round(raw[k] * f));
+  if (N) st[N][0] = score;
+  const acc = Number.isFinite(+accBp) && accBp > 0 ? Math.min(10000, Math.round(accBp)) : Math.floor(tiers.reduce((s, c, i) => s + c * [20, 16, 10, 5][i], 0) * 500 / Math.max(1, N));
+  return { log, st, dead: -1, n: N, N, whole: true, res: { s: score, acc, mc, rk: rankOf(acc, miss, tiers[2], tiers[3]) } };
 }
 
 // returns a Response, or null when the path is not one of ours

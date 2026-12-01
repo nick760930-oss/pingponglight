@@ -44,7 +44,7 @@
 ## 伺服器 → 客戶端
 
 - `room {code, you, host, players:[{i,name,ready,back,vote}], cfg:{song,di,pub,max,vote,qm}, votes:{key:n}, phase:'lobby'|'play', auto:null|{at}}`，`i` 為 0..7；`back`（bool）表示玩家已回到房間就緒，只有快速配對房有意義（一般房恆為 true）
-- `start {at, seed, song(key), di, n, lg:1}`（`at` = 伺服器時間 +4500 ms；`lg:1` 表示這台伺服器收 `lg` 逐拍紀錄。用戶端只有在本局的 `start` 帶 `lg:1` 時才送 `lg`，沒帶就完全不送、照舊只送 `fin`，因為舊版 Arena 會把超過 512 字元的訊息當壞訊息而踢人）
+- `start {at, seed, song(key), di, n, lg:1, seats:[i…]}`（`seats` = 這一局的座位（真人加 AI）；快速配對再來一局時，只有按了「再來一局」的真人入座，沒按的人留在結算畫面，收不到這個 `start`，用戶端若發現 `seats` 不含自己就不開局）（`at` = 伺服器時間 +4500 ms；`lg:1` 表示這台伺服器收 `lg` 逐拍紀錄。用戶端只有在本局的 `start` 帶 `lg:1` 時才送 `lg`，沒帶就完全不送、照舊只送 `fin`，因為舊版 Arena 會把超過 512 字元的訊息當壞訊息而踢人）
 - `board {p:[[i, s, c, l, j, fin(0/1), ok(0/1)], …]}`；`ok` 為 0 只有「已 fin 且 ok:false（出局）」，其餘為 1
 - `atk {from, k}`（只送給目標）
 - `res {r:[{i, name, s, ok, acc, rank, mc}, …]}`（依分數高到低；出局者排在完成者之後）
@@ -65,6 +65,13 @@
 ## 補充
 - 比賽中有人離線：廣播 `left {i}`；若剩下的在線玩家都已完成，立即廣播 `res`（離線且未完成者以 ok:false、最後一次分數排在最後）並回到大廳。
 - 比賽中有人要進房：WebSocket 升級回 423。
+
+## 強制更新（v67）
+- 前端所有 `/m/rooms`、`/m/match`、`/m/new`、`/ai/*` 請求帶 `v=67`（GET 在查詢字串、POST 在 JSON 內），`/m/ws` 的 `hello` 帶 `v:67`。
+- 伺服器常數 `MIN_V`（src/ai.js）：缺 v 或 v 小於它時，HTTP 一律回 426 `{error:'update'}`；連線則在 `hello` 後送 `{t:'update'}` 並關閉。
+- 前端收到 426 或 `{t:'update'}`，或啟動／回到前景／每 10 分鐘讀 `GET /v`（回 `{minV, latest}`，不需 v、不受 426 影響，快取 60 秒；`/ai/stats` 仍帶 `minV`）發現自身版本較舊：進入強制更新（全螢幕不可關閉遮罩、停止遊戲與音樂、當局不送成績、所有請求不再送出；App 開 App Store 頁面，網頁版重新整理）。查不到 `/v`（離線）時不擋。
+- hello 通過版本檢查才算「通過 hello」（附件 `hv=1`）。在此之前除 `ping` 外的訊息（含 `lg`、`v`）一律忽略；連線後 5 秒內沒有通過 hello 就被斷線。
+- AI 補位（玩家自開的公開房，非快速配對、非 AI 房、非私人房）：房內只有房主 1 位真人並等待 20 秒後，AI 每 3～6 秒加入 1 位直到 `max`（以房主近期準度為中心，一次 pickFill 挑好）；真人加入時移除最晚加入的 AI；房主以 `{t:'cfg', fill:false|true}` 開關（預設開，只影響本房；關閉立即移除所有 AI；改成私人房也會移除）。開局仍由房主按準備（1 位真人＋AI 時房主準備即開局）；結算沿用既有規則（1 真人＋AI 不計段位）。伺服器變數 `FILL_WAIT_MS`（只在 ALLOW_LOCAL=1 時可縮短 20 秒）。
 
 ## 好友短語（friends.js，不經房間）
 （舊版 App 使用；新版改用 /fr/msg，仍接收 fsay）`POST /fr/say {pk, id, k}`：只限好友、`k` 為 0..63，經 Hub 推送 `fsay {from:{id,name}, k, ts}` 給對方所有在線裝置；不儲存，對方不在線就收不到（回 `delivered:false`）；同一對 3 秒一次、每人每分鐘 20 則。

@@ -1,6 +1,7 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);const FF=PPLI18N.font;
+let UPD=false;   // forced update screen is up (updateNeeded): nothing plays, nothing is sent
 let errShown=0,LASTERR='';   // LASTERR: the latest error text, offered with a bug report
 function showErr(e){
   try{console.error(e)}catch(_){}
@@ -68,6 +69,7 @@ function appSafe(){
 appSafe();addEventListener('resize',appSafe);
 function stopSilent(){try{if(silentEl){silentEl.pause();silentEl.removeAttribute('src');silentEl.load();silentEl=null}}catch(e){}}
 function unlockAudio(){
+  if(UPD)return;
   let ses=false;try{if(navigator.audioSession){navigator.audioSession.type='playback';ses=true}}catch(e){}
   // iPhone silent-switch workaround only; elsewhere an <audio> element would create a media notification
   if(isIOS&&!ses){try{if(!silentEl){silentEl=new Audio(wavUri());silentEl.loop=true;silentEl.volume=1;silentEl.setAttribute('playsinline','')}
@@ -93,6 +95,7 @@ function resetAudio(){   // decoded samples (AudioBuffers) stay valid across con
 }
 const MASTER_G=.79;   // overall level into the compressor and limiter (was .55 with a curve that doubled everything after the limiter)
 function initAudio(force){
+  if(UPD)return;
   if(AC&&(force||acStale||AC.state==='closed'||AC.state==='interrupted')&&(st!=='play'||paused))resetAudio();
   if(AC){unlockAudio();return}
   try{
@@ -468,7 +471,7 @@ const HRe=()=>HR*(rangeT>0?rangeMul:1)*(DU.shrinkT>0?.7:1);
 /* online duel state */
 const DU={ws:null,rel:{},says:{},relIds:'',code:'',you:0,host:0,players:[],cfg:{song:'',di:1,pub:false,max:6,vote:false,qm:false},votes:{},auto:0,phase:'lobby',off:0,pings:[],seed:1,startAt:0,
   board:[],names:{},n:1,rank:0,rankT:0,res:null,myFin:null,left:false,joined:false,pstreak:0,fogT:0,shrinkT:0,sprint:false,banner:null,prevDi:null,ready:false,
-  lob:{di:-1,max:4},matching:false,roomsIv:0,roomsTok:0,autoIv:0,pingIv:0,note:''};
+  lob:{di:-1,max:4},aiS:{},raceAi:null,shS:{},raceSh:null,matching:false,roomsIv:0,roomsTok:0,statTok:0,autoIv:0,pingIv:0,note:''};
 (()=>{const d=parseInt(lsGet('ppl-qdi')||'',10),m=parseInt(lsGet('ppl-qmax')||'',10);if(d>=-1&&d<5)DU.lob.di=d;if([4,6,8].includes(m))DU.lob.max=m})();
 let mode='normal',D=null,life=30,lifeMax=30,resumeCD=0,lastRes=null,freezeG=0;
 const LIFE0=30;   // every run opens with 30 HP, which is also the cap (levels never add life: the player's choice, 2026-11-24)
@@ -1873,11 +1876,58 @@ const duelNow=()=>Date.now()+DU.off;
 function dsend(o){try{if(DU.ws&&DU.ws.readyState===1)DU.ws.send(typeof o==='string'?o:JSON.stringify(o))}catch(e){}}
 function dmsg(t){$('#dMsg').textContent=t||'';$('#rnote').textContent=t||''}
 const mpHost=()=>DU.you===DU.host&&!DU.cfg.qm;
-const mpName=i=>{const p=DU.players.find(q=>q.i===i);return p?p.name:(DU.names&&DU.names[i])||TX('玩家')};
+const AIT='<em class="aitg">AI</em>';   // v67: every AI carries this tag next to its name (lobby, seats, scoreboard, results, star card, AI board)
+const mpAiOf=i=>{const m=DU.raceAi&&mode==='duel'?DU.raceAi:DU.aiS;return m&&Object.prototype.hasOwnProperty.call(m,i)?m[i]:-1};   // seat -> aid, or -1 for a person
+const mpBase=i=>{const p=DU.players.find(q=>q.i===i);return p?p.name:(DU.names&&DU.names[i])||TX('玩家')};
+const SHT='<em class="aitg sh">'+TX('星影')+'</em>';   // v67: a starshade seat (another player's best run on this song, replayed by the server) is not an AI: its own tag
+const mpShOf=i=>{const m=DU.raceSh&&mode==='duel'?DU.raceSh:DU.shS;return m&&Object.prototype.hasOwnProperty.call(m,i)?m[i]:-1};   // seat -> when the run was made (ms; 0 = unknown), or -1 for a person or an AI
+const mpName=i=>mpBase(i)+(mpAiOf(i)>=0?' AI':mpShOf(i)>=0?' '+TX('星影'):'');
+const mpNmHTML=i=>'<span class="nt">'+esc(mpBase(i))+'</span>'+(mpAiOf(i)>=0?AIT:mpShOf(i)>=0?SHT:'');
+function shNote(anchor,name,ts){   // a tap on a starshade: whose best run it is and when it was made (not a star card, nothing to befriend)
+  const m=document.createElement('div');m.className='frpop';const d=aiDate(ts,true);
+  m.innerHTML='<div class="hint">'+(d?TX('{name} 的最佳紀錄（{date}）',{name:esc(name),date:esc(d)}):TX('{name} 的最佳紀錄',{name:esc(name)}))+'</div>';
+  popAt(m,anchor,true);
+}
 async function mget(path){
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);let r;try{r=await fetch(DUEL_URL+path,{signal:c.signal})}finally{clearTimeout(t)}if(r.status===429)throw new Error('slow');if(!r.ok)throw new Error('http');
+  if(UPD)throw new Error('update');
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);let r;
+  if(!/[?&]v=/.test(path))path+=(path.includes('?')?'&':'?')+'v='+MP_V;   // every request says which version this is (forced update)
+  try{r=await fetch(DUEL_URL+path,{signal:c.signal})}finally{clearTimeout(t)}if(r.status===426){updateNeeded();throw new Error('update')}if(r.status===429)throw new Error('slow');if(!r.ok)throw new Error('http');
   const j=await r.json();if(!j||typeof j!=='object')throw new Error('bad');return j;
 }
+const MP_V=67;   // this page's version, also the one every multiplayer / AI request and the hello carry: the server answers 426 (or {t:'update'} on a connection) to an older one, and GET /v says minV
+const APP_STORE_URL='';   // the app's App Store page (https://apps.apple.com/app/id<Apple ID>); empty until known: the app's update button then loads the page again
+// forced update: when this page is older than the server's minV (GET /v), or any request is answered 426 / {t:'update'}, nothing can be played any more:
+// the game, the music and the room are stopped and a screen that cannot be closed covers everything (the rest of the page is inert; keys are swallowed)
+function updateNeeded(){
+  if(UPD)return;UPD=true;
+  RUN=null;   // a run in progress sends no result
+  try{if(DU.ws)duelClose(true)}catch(e){}
+  try{hushAll()}catch(e){}
+  try{setMedia(false);stopSilent()}catch(e){}
+  try{if(AC&&AC.suspend&&AC.state==='running')AC.suspend()}catch(e){}
+  try{frDisconnect()}catch(e){}
+  const o=document.createElement('div');o.id='updOv';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','updT');o.setAttribute('aria-describedby','updD');
+  o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#080a18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 24px;text-align:center;color:#e8ecff;touch-action:none';
+  const store=APP&&APP_STORE_URL;
+  o.innerHTML='<div id="updT" style="font-size:24px;font-weight:800">'+esc(TX('需要更新'))+'</div><div id="updD" style="font-size:16px;line-height:1.5;max-width:420px">'+esc(TX('有新版本可用，請更新後繼續遊玩。'))+'</div><button id="updGo" style="min-height:44px;min-width:160px;margin-top:6px;padding:0 28px;border:0;border-radius:10px;background:#7cf0ff;color:#0b1020;font-weight:700;font-size:16px">'+esc(store?TX('前往更新'):TX('重新整理'))+'</button>';
+  document.body.appendChild(o);
+  for(const el of document.body.children)if(el!==o){try{el.inert=true}catch(e){}el.setAttribute('aria-hidden','true')}
+  const go=$('#updGo');
+  go.onclick=()=>{
+    if(store){location.href=APP_STORE_URL;return}
+    (async()=>{try{if(!APP&&navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}}catch(e){}location.reload()})();   // the service worker fetches the new files first (it takes over at once), then the page loads again
+  };
+  try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();go.focus()}catch(e){}
+}
+for(const t of['keydown','keyup','keypress'])addEventListener(t,e=>{if(UPD&&!(e.target&&e.target.closest&&e.target.closest('#updOv'))){e.stopImmediatePropagation();e.preventDefault()}},true);   // while the update screen is up, no key reaches the game
+let verAt=0;
+async function verCheck(force){   // force: the check always runs (start, foreground, every 10 minutes); without it one check per 30 s at most. GET /v (no version needed, never answered 426): {minV, latest}. A failed request does not block: the game stays playable offline
+  if(UPD)return;const n=Date.now();if(!force&&n-verAt<30000)return;verAt=n;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+  try{const r=await fetch(DUEL_URL+'/v',{signal:c.signal,cache:'no-store'});if(r.status===426){updateNeeded();return}if(!r.ok)return;const j=await r.json();if(j&&+j.minV>MP_V)updateNeeded()}catch(e){}finally{clearTimeout(t)}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck(true)});setInterval(()=>verCheck(true),600000);verCheck(true);   // at start, back in the foreground, and every 10 minutes
 const mpErr=e=>dmsg(e&&e.message==='slow'?TX('操作太頻繁，請稍等 1 分鐘後再次嘗試。'):TX('無法連線到對戰伺服器，請稍後再試。'));
 
 /* ---- lobby: quick match + public rooms ---- */
@@ -1885,7 +1935,7 @@ function duelOpen(){if(!ME){nickOpen('duel');return}initAudio();$('#home').class
 function duelView(){
   clearInterval(DU.roomsIv);
   if(DU.ws&&DU.code&&DU.joined){mpSelOpen();return}
-  mpLobbyUI();mpRooms();DU.roomsIv=setInterval(()=>{if(!$('#duel').classList.contains('hidden')&&!DU.ws&&!document.hidden)mpRooms()},10000);
+  mpLobbyUI();mpRooms();mpStats();DU.roomsIv=setInterval(()=>{if(!$('#duel').classList.contains('hidden')&&!DU.ws&&!document.hidden){mpRooms();mpStats()}},10000);
 }
 const Q_MAX=[[4,TX('{n} 人',{n:4})],[6,TX('{n} 人',{n:6})],[8,TX('{n} 人',{n:8})]];
 function mpLobbyUI(){
@@ -1894,13 +1944,26 @@ function mpLobbyUI(){
   QMAX.set(Q_MAX.map(([v,text])=>({v,text})),L.max);
   $('#qGo').textContent=DU.matching?TX('配對中⋯'):TX('開始配對');$('#qGo').disabled=!!DU.matching;
 }
+// v67: the line on top of the lobby: people online / AI online / rooms / plays today (a person count of 0 is not shown; AI numbers say AI)
+async function mpStats(){
+  const e=$('#dStat'),t=++DU.statTok;
+  try{
+    const j=await mget('/ai/stats');if(t!==DU.statTok)return;
+    const n=v=>dInt(v,0,1e9).toLocaleString(),on=dInt(j.online,0,1e9),td=dInt(j.today,0,1e9),r=[];
+    if(on>0)r.push(TX('線上玩家 {n}',{n:n(on)}));
+    r.push(TX('線上 AI {n}',{n:n(j.aiOnline)}));r.push(TX('房間 {n}',{n:n(j.rooms)}));
+    if(td>0)r.push(TX('今天 {n} 場',{n:n(td)}));
+    e.textContent=r.join(' · ');e.hidden=false;
+  }catch(err){if(t===DU.statTok){e.textContent='';e.hidden=true}}
+}
 async function mpRooms(){
   const box=$('#dRooms'),t=++DU.roomsTok;
   try{
     const j=await mget('/m/rooms?space=1&di='+DU.lob.di);if(t!==DU.roomsTok)return;
-    const R=(Array.isArray(j.rooms)?j.rooms:[]).slice(0,30).filter(r=>r&&typeof r==='object').map(r=>({code:dCode(r.code),host:dNameG(r.host)||TX('玩家'),song:songIdx(dKey(r.song)),
-      di:dInt(r.di,0,DIFFS.length-1),n:dInt(r.n,0,MP_MAX),max:dInt(r.max,2,MP_MAX),play:r.phase==='play',qm:r.qm===true})).filter(r=>r.code.length===4);
-    box.innerHTML=R.length?R.map(r=>'<button class="rm'+(r.play||r.n>=r.max?' off':'')+'" data-code="'+r.code+'"><span class="nm">'+esc(r.qm?TX('快速配對房'):TX('{name} 的房間',{name:r.host}))+'</span>'
+    const R=(Array.isArray(j.rooms)?j.rooms:[]).slice(0,30).filter(r=>r&&typeof r==='object').map(r=>({code:dCode(r.code),host:dNameG(r.ai&&r.name?r.name:r.host)||TX('玩家'),song:songIdx(dKey(r.song)),
+      di:dInt(r.di,0,DIFFS.length-1),n:dInt(r.n,0,MP_MAX),max:dInt(r.max,2,MP_MAX),play:r.phase==='play',qm:r.qm===true,ai:r.ai===1||r.ai===true,aid:dInt(r.aid,0,1e9)})).filter(r=>r.code.length===4);
+    R.sort((a,b)=>(a.ai?1:0)-(b.ai?1:0));   // people's rooms first, AI rooms after (stable)
+    box.innerHTML=R.length?R.map(r=>'<button class="rm'+(r.play||r.n>=r.max?' off':'')+'" data-code="'+r.code+'"><span class="nm"><span class="nt">'+esc(r.qm?TX('快速配對房'):TX('{name} 的房間',{name:r.host}))+'</span>'+(r.ai?AIT:'')+'</span>'
       +'<span class="mt">'+(r.play?TX('比賽中'):r.song>=0?TX('《{song}》',{song:esc(SONGS[r.song].name)}):TX('選曲中'))+'</span><b style="color:'+SKY_C[LVL[r.di]]+'">'+DIFFS[r.di].n+'</b><span class="n">'+r.n+'/'+r.max+'</span></button>').join('')
       :'<div class="lbmsg">'+TX('目前沒有符合條件的公開房間。可以按「開始配對」，或自己建立房間。')+'</div>';
   }catch(e){if(t===DU.roomsTok&&!(e&&e.message==='slow'&&box.querySelector('.rm')))box.innerHTML='<div class="lbmsg">'+(e&&e.message==='slow'?TX('查詢太頻繁，稍後會自動更新。'):TX('目前無法連線至對戰伺服器。'))+'</div>'}
@@ -1923,7 +1986,7 @@ function duelJoin(code,onOpen){
   duelClose(true);dmsg(TX('連線中⋯'));
   let ws;try{ws=new WebSocket(DUEL_URL.replace(/^http/,'ws')+'/m/ws/'+code)}catch(e){dmsg(TX('無法連線到對戰伺服器。'));return}
   DU.ws=ws;DU.code=code;DU.left=false;DU.pings=[];DU.joined=false;
-  ws.onopen=()=>{dmsg('');DU.rel={};DU.says={};DU.relIds='';dsend({t:'hello',name:ME?ME.name:''});if(ME)dsend({t:'auth',pk:pkey()});for(let k=0;k<6;k++)setTimeout(()=>dsend({t:'ping',c:Date.now()}),k*250);if(onOpen)onOpen()};
+  ws.onopen=()=>{dmsg('');DU.rel={};DU.says={};DU.relIds='';dsend({t:'hello',name:ME?ME.name:'',v:MP_V});if(ME)dsend({t:'auth',pk:pkey()});for(let k=0;k<6;k++)setTimeout(()=>dsend({t:'ping',c:Date.now()}),k*250);if(onOpen)onOpen()};
   ws.onmessage=e=>{if(DU.ws!==ws||typeof e.data!=='string'||e.data.length>8192)return;
     let d;try{d=JSON.parse(e.data)}catch(_){return}if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.t!=='string'||!dAllow(d.t))return;
     try{duelOn(d)}catch(err){}};
@@ -1945,14 +2008,16 @@ function duelLeave(){if(SP.on)specOff(false);ddClose();mpLadOff();$('#end').clas
 
 /* ---- messages ---- */
 function duelOn(d){
+  if(d.t==='update'){updateNeeded();return}
   if(d.t==='pong'){const now=Date.now(),c=+d.c,sv=+d.s,rtt=now-c;if(!Number.isFinite(c)||!Number.isFinite(sv)||rtt<0||rtt>10000)return;DU.pings.push({rtt,off:sv-(c+rtt/2)});DU.pings.sort((a,b)=>a.rtt-b.rtt);DU.pings=DU.pings.slice(0,8);
     const best=DU.pings.slice(0,3);DU.off=best.reduce((a,p)=>a+p.off,0)/best.length;return}   // clock offset from the fastest round trips
   if(d.t==='room'){if(!Array.isArray(d.players))return;DU.joined=true;
     DU.you=dInt(d.you,0,MP_MAX-1);DU.host=dInt(d.host,0,MP_MAX-1);
-    const seen=new Set();DU.players=d.players.slice(0,MP_MAX).filter(p=>p&&typeof p==='object').map(p=>({i:dInt(p.i,0,MP_MAX-1),name:dNameG(p.name)||TX('玩家'),nm0:dName(p.name),ready:p.ready===true,back:p.back===true,vote:dKey(p.vote),av:dCos(p.avatar),pl:dCos(p.plate),ti:dCos(p.title),cmc:dInt(p.cmc,0,100000)}))
+    const seen=new Set();DU.players=d.players.slice(0,MP_MAX).filter(p=>p&&typeof p==='object').map(p=>({i:dInt(p.i,0,MP_MAX-1),name:dNameG(p.name)||TX('玩家'),nm0:dName(p.name),ready:p.ready===true,back:p.back===true,vote:dKey(p.vote),av:dCos(p.avatar),pl:dCos(p.plate),ti:dCos(p.title),cmc:dInt(p.cmc,0,100000),ai:p.ai===1||p.ai===true,aid:dInt(p.aid,0,1e9),sh:p.sh===1||p.sh===true,sd:Math.max(0,Math.floor(+p.sd)||0)}))
       .filter(p=>!seen.has(p.i)&&seen.add(p.i)).sort((a,b)=>a.i-b.i);
+    DU.aiS={};DU.shS={};for(const p of DU.players){if(p.ai)DU.aiS[p.i]=p.aid;else if(p.sh)DU.shS[p.i]=p.sd}
     const cf=d.cfg&&typeof d.cfg==='object'?d.cfg:{};
-    DU.cfg={song:dKey(cf.song),di:dInt(cf.di,0,DIFFS.length-1),pub:cf.pub===true,max:dInt(cf.max,2,MP_MAX),vote:cf.vote===true,qm:cf.qm===true};DU.srv={...DU.cfg};
+    DU.cfg={song:dKey(cf.song),di:dInt(cf.di,0,DIFFS.length-1),pub:cf.pub===true,max:dInt(cf.max,2,MP_MAX),vote:cf.vote===true,qm:cf.qm===true,fill:cf.fill!==false};DU.srv={...DU.cfg};
     if(DU.cfgP){   // the host's own change not echoed yet: keep showing it (for up to 3 s, then the room's settings win)
       if(Date.now()-DU.cfgPT>3000||DU.host!==DU.you)DU.cfgP=null;
       else{for(const k of Object.keys(DU.cfgP)){if(DU.cfg[k]===DU.cfgP[k])delete DU.cfgP[k];else DU.cfg[k]=DU.cfgP[k]}if(!Object.keys(DU.cfgP).length)DU.cfgP=null}}
@@ -1969,8 +2034,11 @@ function duelOn(d){
   if(d.t==='fadd'){clearTimeout(DU.faddT);const i=dInt(d.i,0,MP_MAX-1),p=DU.players.find(x=>x.i===i);
     if(d.r==='f'||d.r==='o'){DU.rel[i]=d.r;toast(d.r==='f'?TX('您已和 {name} 成為好友',{name:p?p.name:TX('對方')}):TX('已送出好友邀請'))}else toast(TX('目前無法送出好友邀請，請稍後再試'));mpSeats();return}
   if(d.t==='say'){if(!Number.isInteger(d.k)||d.k<0||d.k>=SAY.length)return;const i=dInt(d.i,0,MP_MAX-1);
-    DU.says[i]={k:d.k,until:Date.now()+3200};mpSeats();saysTick();return}
-  if(d.t==='start'){dmClose();if(mode==='duel'&&(st==='play'||st==='ready'))return;
+    DU.says[i]={k:d.k,until:Date.now()+3200};mpSeats();saysTick();mpSayFloat(i,d.k);return}
+  if(d.t==='start'){
+    DU.seatSet=Array.isArray(d.seats)?d.seats.filter(Number.isInteger):null;   // who is in this round; a quick match round starts without the one who stayed on the result screen: that one keeps its result
+    if(DU.seatSet&&!DU.seatSet.includes(DU.you))return;
+    dmClose();if(mode==='duel'&&(st==='play'||st==='ready'))return;
     const at=+d.at,now=duelNow(),k=songIdx(dKey(d.song));
     if(k<0){dsend({t:'fin',s:0,ok:false,acc:0,rank:'—',mc:0});dmsg(TX('房間選的曲目不在您目前的版本中，請更新遊戲後再加入。'));return}
     DU.lg=d.lg===1;   // only a server that says so takes the beat log (an older one would kick a message over 512 bytes)
@@ -1979,6 +2047,7 @@ function duelOn(d){
     for(const r of d.p.slice(0,MP_MAX)){if(!Array.isArray(r))continue;const i=dInt(r[0],0,MP_MAX-1);if(i===DU.you)continue;
       let b=DU.board.find(x=>x.i===i);if(!b){b={i,name:mpName(i),s:0,c:0,l:100,j:-1,jt:0,fin:0,gone:false};DU.board.push(b)}
       const s0=b.s;b.s=dInt(r[1],0,1e8);b.c=dInt(r[2],0,1e5);b.l=dInt(r[3],0,100);const j=dInt(r[4],-1,4);if(j>=0&&(j!==b.j||r[1]!==b.ls)){b.j=j;b.jt=performance.now();mpLadHit(i,j,b.s-s0)}b.ls=r[1];b.fin=r[5]?1:0;
+      if(r.length>7&&Number.isInteger(r[7])&&r[7]>0&&DU.raceAi&&!(i in DU.raceAi)){DU.raceAi[i]=r[7]}
       b.out=b.l<=0||(b.fin&&r.length>6&&!r[6])}
     mpRankCheck();hud();specCheck();if(DU.myFin&&!DU.res)duelResult();return}
   if(d.t==='wcnt'){DU.wn=dInt(d.n,0,64);spK='';spEye();return}   // how many are watching me (a new watcher needs the look again)
@@ -1989,11 +2058,11 @@ function duelOn(d){
   if(d.t==='res'){if(!Array.isArray(d.r))return;
     if(SP.on)specOff('res');
     const seen=new Set();DU.res=d.r.slice(0,MP_MAX).filter(x=>x&&typeof x==='object').map(x=>({i:dInt(x.i,0,MP_MAX-1),name:dNameG(x.name)||TX('玩家'),s:dInt(x.s,0,1e8),ok:x.ok===true,
-      acc:Math.max(0,Math.min(100,+x.acc||0)),rank:DRANKS.includes(x.rank)?x.rank:'—',mc:dInt(x.mc,0,1e5),v:x.v===1?1:x.v===0?0:-1,...whoOf(x)})).filter(x=>!seen.has(x.i)&&seen.add(x.i));
+      acc:Math.max(0,Math.min(100,+x.acc||0)),rank:DRANKS.includes(x.rank)?x.rank:'—',mc:dInt(x.mc,0,1e5),v:x.v===1?1:x.v===0?0:-1,ai:x.ai===1||x.ai===true||mpAiOf(dInt(x.i,0,MP_MAX-1))>=0,aid:dInt(x.aid,0,1e9)||Math.max(0,mpAiOf(dInt(x.i,0,MP_MAX-1))),sh:x.sh===1||x.sh===true||mpShOf(dInt(x.i,0,MP_MAX-1))>=0,sd:Math.max(0,Math.floor(+x.sd)||Math.max(0,mpShOf(dInt(x.i,0,MP_MAX-1)))),...whoOf(x)})).filter(x=>!seen.has(x.i)&&seen.add(x.i));
     if(DU.myFin){duelResult();mpEndNote()}return}
   if(d.t==='ach'){if(window.PPLA&&typeof window.PPLA.sync==='function'){window.PPLA.sync();setTimeout(()=>{if(st!=='play'&&window.PPLA)window.PPLA.flush()},4500)}return}
   if(d.t==='left'){const i=dInt(d.i,0,MP_MAX-1),b=DU.board.find(x=>x.i===i);delete DU.says[i];if(b)b.gone=true;
-    if(mode==='duel'&&st==='play'){mpBanner('info',TX('{name} 已離線',{name:mpName(i)}),'','#9aa3c7');mpLad()}specCheck();if(DU.myFin&&!DU.res)duelResult();return}
+    if(mode==='duel'&&st==='play'&&(!DU.seatSet||DU.seatSet.includes(i))){mpBanner('info',TX('{name} 已離線',{name:mpName(i)}),'','#9aa3c7');mpLad()}specCheck();if(DU.myFin&&!DU.res)duelResult();return}
 }
 
 /* ---- room: the single-player song page in "room mode" ---- */
@@ -2024,9 +2093,11 @@ function mpRoomUI(){
   for(const id of['dMax','dPub','dVote'])$('#'+id).hidden=!host;
   if(host){DMAX.set([2,3,4,5,6,7,8].filter(m=>m>=Math.max(2,n)).map(m=>({v:m,text:TX('上限 {n} 人',{n:m})})),C.max);
     $('#dPub').textContent=TX('公開');$('#dPub').classList.toggle('on',C.pub);$('#dVote').textContent=TX('投票選曲');$('#dVote').classList.toggle('on',C.vote)}
+  {const fw=$('#fillW'),on=host&&!C.qm&&C.pub;fw.hidden=!on;   // the host of a public room of their own: the AI fill switch (a private room, a quick match and an AI room never fill)
+    if(on){const h='<div class="ph"><span id="fillL">'+TX('AI 補位')+'</span><button class="tog'+(C.fill?' on':'')+'" id="fillT" role="switch" aria-checked="'+!!C.fill+'" aria-labelledby="fillL"></button></div>';if(fw.dataset.h!==h){fw.innerHTML=h;fw.dataset.h=h}}}
   mpSeats();
   const b=$('#bGo');b.hidden=C.qm;b.disabled=false;b.textContent=DU.ready?TX('取消準備'):TX('準備');b.classList.toggle('pri',!DU.ready);
-  buildChips();mpRoomMsg();shAskCheck();
+  buildChips();mpRoomMsg();
   const k=songIdx(C.song);if(k>=0)preloadSong(SONGS[k]);
 }
 function mpDetail(){   // extra line on the song details: what the room is going to play
@@ -2065,13 +2136,28 @@ function mpSeats(){
     if(!p){h+='<div class="seat empty">'+TX('空位')+'</div>';continue}
     const rl=p.i!==DU.you&&REL_TAG[DU.rel[p.i]],sy=DU.says[p.i]&&DU.says[p.i].until>now?SAY[DU.says[p.i].k]:'';
     const sc=seatCos(p);
-    h+='<div class="seat'+(p.i===DU.you?' me':'')+(p.ready&&!C.qm?' ok':'')+sc.pl+(p.i!==DU.you&&DU.rel[p.i]&&DU.rel[p.i]!=='b'?' tap':'')+'" data-i="'+p.i+'"'+(sc.st?' style="'+sc.st+'"':'')+'>'+sc.av+'<span class="nm">'+esc(p.name)+'</span>'+sc.tl+(p.i===DU.host&&!C.qm?'<i>'+TX('房主')+'</i>':'')
+    h+='<div class="seat'+(p.i===DU.you?' me':'')+(p.ready&&!C.qm?' ok':'')+sc.pl+(p.ai||p.sh||p.i!==DU.you&&DU.rel[p.i]&&DU.rel[p.i]!=='b'?' tap':'')+(p.ai?' ai':p.sh?' sh':'')+'" data-i="'+p.i+'"'+(sc.st?' style="'+sc.st+'"':'')+'>'+sc.av+'<span class="nm"><span class="nt">'+esc(p.name)+'</span>'+(p.ai?AIT:p.sh?SHT:'')+'</span>'+sc.tl+(p.i===DU.host&&!C.qm?'<i>'+TX('房主')+'</i>':'')
       +(rl?'<span class="ft '+rl[0]+'">'+rl[1]+'</span>':'')+(sy?'<span class="bub">'+emo(sy)+'</span>':'')+'</div>'}
   $('#rseats').innerHTML=h;
 }
 function saysTick(){   // re-draw when the next bubble ends (each one lasts its own 3.2 s)
   clearTimeout(DU.sayT);const now=Date.now(),e=Object.values(DU.says).map(x=>x.until).filter(t=>t>now);
   if(e.length)DU.sayT=setTimeout(()=>{mpSeats();saysTick()},Math.min(...e)-now+50);else DU.says={};
+}
+// a phrase while the room is not on screen (AIs talk in the race and after it): a small bubble on that seat's row of the live standings, or of the result table, for about 2 s
+function mpSayFloat(i,k){
+  if(mode!=='duel'||!Number.isInteger(k)||k<0||k>=SAY.length)return;
+  let host=null,full=false;
+  if(LAD.on&&LAD.rows[i]){host=LAD.rows[i].el;full=true}
+  else if(DU.res&&!$('#end').classList.contains('hidden')){   // the result row must still be the one sitting in that seat now: an AI row only when the seat holds the same AI (the room may have been filled again), a person's row when the same name is there
+    const rr=DU.res.find(x=>x.i===i),cur=DU.players.find(p=>p.i===i);
+    if(rr&&cur&&(rr.ai?cur.ai&&cur.aid===rr.aid&&DU.aiS[i]===rr.aid:!rr.sh&&!cur.ai&&!cur.sh&&cur.name===rr.name))host=document.querySelector('#deT .dtr[data-i="'+i+'"]');
+  }
+  if(!host)return;
+  host.querySelectorAll('.sayb').forEach(e=>e.remove());
+  const b=document.createElement('span');b.className='sayb';
+  b.innerHTML=(full?'<span class="sn">'+mpNmHTML(i)+'</span>':'')+'<span class="sp">'+emo(SAY[k])+'</span>';
+  host.appendChild(b);setTimeout(()=>b.remove(),2300);
 }
 function mpRelAsk(){clearTimeout(DU.relT);DU.relT=setTimeout(()=>dsend({t:'rel'}),900)}   // the server answers with a 'rel' message
 function popClose(){document.querySelectorAll('.frpop,.qp').forEach(e=>e.remove())}
@@ -2083,7 +2169,9 @@ function popAt(el,anchor,above){   // a small floating menu next to anchor, kept
 }
 $('#rseats').onclick=e=>{
   const s=e.target.closest('.seat[data-i]');if(!s)return;e.stopPropagation();
-  const i=+s.dataset.i,rl=DU.rel[i],p=DU.players.find(x=>x.i===i);if(i===DU.you||!rl||!p||rl==='b')return;
+  const i=+s.dataset.i,rl=DU.rel[i],p=DU.players.find(x=>x.i===i);if(p&&p.ai){aiOpen(p.aid);return}   // an AI: its star card, nothing to befriend
+  if(p&&p.sh){shNote(s,p.name,p.sd);return}   // a starshade: only whose best run it is
+  if(i===DU.you||!rl||!p||rl==='b')return;
   const m=document.createElement('div');m.className='frpop';
   const nm='<b>'+esc(p.name)+'</b>';
   if(rl==='f')m.innerHTML=nm+'<div class="hint">'+TX('您與對方已是好友')+'</div>';
@@ -2131,7 +2219,8 @@ function mpCfg(o,again){
   clearTimeout(DU.cfgT);if(!again)DU.cfgT=setTimeout(()=>{const P=DU.cfgP;if(DU.ws&&P&&Object.keys(P).some(k=>DU.srv&&DU.srv[k]!==P[k]))mpCfg({},true)},1500)}
 $('#dPub').onclick=()=>mpCfg({pub:!DU.cfg.pub});
 $('#dVote').onclick=()=>mpCfg({vote:!DU.cfg.vote});
-function mpSelOff(){shAskOff();shW.no=false;popClose();RSEL.on=false;$('#menu').classList.remove('room');$('#bGo').hidden=false;$('#bGo').classList.add('pri');$('#bGo').textContent=TX('開始');$('#selT').textContent=TX('選擇曲目');$('#bBack').textContent=TX('‹ 返回');$('#rnote').textContent='';pvEnd()}
+$('#fillW').addEventListener('click',e=>{if(e.target.closest('#fillT'))mpCfg({fill:!DU.cfg.fill})});
+function mpSelOff(){popClose();RSEL.on=false;$('#fillW').hidden=true;$('#menu').classList.remove('room');$('#bGo').hidden=false;$('#bGo').classList.add('pri');$('#bGo').textContent=TX('開始');$('#selT').textContent=TX('選擇曲目');$('#bBack').textContent=TX('‹ 返回');$('#rnote').textContent='';pvEnd()}
 function mpRestore(){if(DU.prevDi!=null){di=DU.prevDi;DU.prevDi=null}if(DU.prevSi!=null){si=DU.prevSi;DU.prevSi=null}}
 function mpSelBack(msg){   // room closed under us: back to the lobby
   mpSelOff();$('#menu').classList.add('hidden');mpRestore();
@@ -2142,8 +2231,8 @@ function mpSelGo(){initAudio();if(!DU.cfg.qm)dsend({t:'ready',v:!DU.ready})}
 function duelStart(d){
   if(SP.on)specOff(false);ddClose();DU.seed=d.seed>>>0||1;DU.startAt=d.at;if(DU.prevDi==null){DU.prevDi=di;DU.prevSi=si}
   if(RSEL.on)mpSelOff();
-  DU.names={};for(const p of DU.players)DU.names[p.i]=p.name;
-  DU.board=DU.players.filter(p=>p.i!==DU.you).map(p=>({i:p.i,name:p.name,s:0,c:0,l:100,j:-1,jt:0,fin:0,gone:false,out:false}));
+  DU.names={};for(const p of DU.players)DU.names[p.i]=p.name;DU.raceAi=Object.assign({},DU.aiS);DU.raceSh=Object.assign({},DU.shS);
+  DU.board=DU.players.filter(p=>p.i!==DU.you&&(!DU.seatSet||DU.seatSet.includes(p.i))).map(p=>({i:p.i,name:p.name,s:0,c:0,l:100,j:-1,jt:0,fin:0,gone:false,out:false}));
   DU.n=DU.board.length+1;DU.res=null;DU.rank=0;DU.rankT=0;
   si=Math.max(0,Math.min(SONGS.length-1,d.song|0));di=d.di|0;mode='duel';
   for(const o of['#duel','#end','#menu'])$(o).classList.add('hidden');clearInterval(DU.roomsIv);
@@ -2166,8 +2255,8 @@ function duelHit(j){   // j: 0-3 tier, 4 miss
   dsend({t:'st',s:score,c:combo,l:lifeP(),r:resolved,j});
   mpLadHit(DU.you,j,d);
   if(j===0){if(++DU.pstreak>=10){DU.pstreak=0;const k=['bump','shrink','fog'][Math.floor(Math.random()*3)];dsend({t:'atk',k});
-    const S=mpStand().filter(x=>x.me||!x.fin&&!x.gone),r=S.findIndex(x=>x.me),tg2=r>0?S[r-1]:S[1];   // the server sends it to the player just ahead (or 2nd when leading)
-    mpBanner('atk',tg2?TX('牽制 {name}',{name:tg2.name||TX('玩家')}):TX('牽制'),ATKN[k],'#7cf0ff')}}
+    const S=mpStand().filter(x=>x.me||!x.fin&&!x.gone&&mpAiOf(x.i)<0&&mpShOf(x.i)<0),r=S.findIndex(x=>x.me),tg2=r>0?S[r-1]:S[1];   // the server sends it to the person just ahead (or 2nd when leading); AIs and starshades are never a target
+    if(tg2)mpBanner('atk',TX('牽制 {name}',{name:tg2.name||TX('玩家')}),ATKN[k],'#7cf0ff')}}
   else DU.pstreak=0;
   mpRankCheck();hud();
 }
@@ -2201,7 +2290,7 @@ function mpLadInit(){
 function mpRow(i,me){
   const r=document.createElement('div'),c=me?'#ffd36b':MPC[i%MPC.length];r.className='lrw'+(me?' me':'');r.dataset.i=i;r.style.setProperty('--c',c);r.style.setProperty('--pc',c);
   r.innerHTML='<span class="flash"></span><span class="rk"></span><span class="nm"></span><span class="ss">0</span><span class="jd"></span><span class="cb"></span>'+(me?'<span class="gp"></span>':'')+'<span class="bar"><i></i></span><span class="tip"></span>';
-  r.querySelector('.nm').textContent=mpName(i);$('#mpLad').appendChild(r);
+  r.querySelector('.nm').innerHTML=mpNmHTML(i);$('#mpLad').appendChild(r);
   return LAD.rows[i]={el:r,ss:r.querySelector('.ss'),c,prev:-1,pct:0,v:0,s:0,cb:-1,y:0};
 }
 function mpLadOff(){LAD.on=false;clearInterval(LAD.fz);$('#mpLad').hidden=true;$('#mpBn').innerHTML=''}
@@ -2306,7 +2395,7 @@ function spSend(now){
 function spEye(){const on=mode==='duel'&&st==='play'&&DU.wn>0;$('#mpEye').hidden=!on;if(on)$('#mpEyeN').textContent=DU.wn}
 
 const spNum=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
-const specAlive=()=>mpStand().filter(x=>!x.me&&!x.fin&&!x.gone&&!x.out);   // in the order of the standings
+const specAlive=()=>mpStand().filter(x=>!x.me&&!x.fin&&!x.gone&&!x.out&&mpAiOf(x.i)<0&&mpShOf(x.i)<0);   // in the order of the standings
 function spLook(k){   // the watched player's equipment; anything missing or unknown is the default
   if(!COS)return;const sl=['orb','trail','hit','frame','bg'],tr={};
   for(let j=0;j<5;j++){const id=Array.isArray(k)?dCos(k[j]):'';tr[sl[j]]=id&&COS.byId[id]&&COS.byId[id].cat===sl[j]?id:COS.defaults[sl[j]]}
@@ -2445,11 +2534,14 @@ function duelFinish(ok,rank,acc){
   duelResult();
 }
 const mpPl=x=>{if(x.av||x.pl||x.ti)return x;const p=DU.players.find(q=>q.i===x.i);return p||x};   // the result rows carry what each one wears; others fall back to the room's seats
-const mpNm=x=>{const p=mpPl(x);return '<span class="who">'+whoAv(p,22)+whoNm(p,x.name)+'</span>'};
+const mpIsAi=x=>!!x.ai||mpAiOf(x.i)>=0;
+const mpIsSh=x=>!mpIsAi(x)&&(!!x.sh||mpShOf(x.i)>=0);   // a starshade row (v67): not a person, not an AI
+const mpIsVirt=x=>mpIsAi(x)||mpIsSh(x);   // not a person: no place, not counted
+const mpNm=x=>{const p=mpPl(x),a=mpIsAi(x),sh=mpIsSh(x),aid=a?(x.aid||Math.max(0,mpAiOf(x.i))):0;return '<span class="who'+(a?' aiw':sh?' aiw shn':'')+'"'+(a?' data-aid="'+aid+'" role="button" tabindex="0"':sh?' data-sh="'+(x.sd||Math.max(0,mpShOf(x.i)))+'" data-nm="'+esc(x.name)+'" role="button" tabindex="0"':'')+'>'+whoAv(p,22)+whoNm(p,x.name)+(a?AIT:sh?SHT:'')+'</span>'};
 function mpEndBtns(on){$('#bAgain').disabled=!on;$('#bRoom').disabled=!on}
 function duelResult(){
   const me=DU.myFin;if(!me)return;const R=DU.res,res=$('#deR'),sc=$('#deSc');
-  const tr=(k,x,cls,c4,c5,c6)=>'<div class="dtr'+cls+'"><b>'+k+'</b><span>'+mpNm(x)+'</span><span class="r">'+x.s.toLocaleString()+'</span><span class="c">'+c4+'</span><span class="r">'+c5+'</span><span class="x">'+c6+'</span></div>';
+  const tr=(k,x,cls,c4,c5,c6)=>'<div class="dtr'+cls+'" data-i="'+x.i+'"><b>'+k+'</b><span>'+mpNm(x)+'</span><span class="r">'+x.s.toLocaleString()+'</span><span class="c">'+c4+'</span><span class="r">'+c5+'</span><span class="x">'+c6+'</span></div>';
   const hd='<div class="dtr hd"><span></span><span>'+TX('玩家')+'</span><span class="r">'+TX('分數')+'</span><span class="c">'+TX('評級')+'</span><span class="r">'+TX('最高連擊@@col')+'</span><span class="x">'+TX('差距')+'</span></div>';
   if(!R){
     const lost=DU.left||!DU.ws,done=1+DU.board.filter(b=>b.fin||b.gone).length;
@@ -2461,16 +2553,17 @@ function duelResult(){
     mpEndBtns(false);spBtn();
     // if the results never arrive, allow going back to the room after a while (the server accepts it after 20 s)
     clearTimeout(DU.waitT);if(!lost)DU.waitT=setTimeout(()=>{if(DU.myFin===me&&!DU.res&&DU.ws)mpEndBtns(true)},22000);return}
-  const pos=R.findIndex(x=>x.i===DU.you)+1,m=R.find(x=>x.i===DU.you)||{s:me.s,ok:me.ok,acc:me.acc,rank:me.rank};
+  const hum=R.filter(x=>!mpIsVirt(x)),multi=hum.length<R.length&&hum.length>=2,L=multi?hum:R;   // v67: with 2+ people the place counts only the people; AI rows are shown without a place
+  const pos=L.findIndex(x=>x.i===DU.you)+1,m=R.find(x=>x.i===DU.you)||{s:me.s,ok:me.ok,acc:me.acc,rank:me.rank};
   let t;
   t=pos===1?TX('冠軍！'):pos>0?TX('第 {n} 名',{n:pos}):'—';
   const col=pos===1?'#ffd36b':pos===2||pos===3?'#cfe6ff':'#8fb2ff';
   res.className='dres';res.style.setProperty('--c',col);res.textContent=t;
   sc.innerHTML='<b>'+m.s.toLocaleString()+'</b>'+(m.ok?TX('評級 {rank}',{rank:esc(m.rank)})+' · '+TX('精準 {acc}',{acc:pct(Math.round(m.acc*10000))}):TX('出局'));
-  const top=[R[1],R[0],R[2]];
-  $('#dePod').innerHTML=top.map((x,k)=>x?'<div class="pc p'+[2,1,3][k]+'">'+whoAv(mpPl(x),56)+'<span class="pn">'+whoNm(mpPl(x),x.name)+'</span><div class="bk">'+[2,1,3][k]+'</div></div>':'<div class="pc"></div>').join('');
+  const top=[L[1],L[0],L[2]];
+  $('#dePod').innerHTML=top.map((x,k)=>x?'<div class="pc p'+[2,1,3][k]+'">'+whoAv(mpPl(x),56)+'<span class="pn">'+whoNm(mpPl(x),x.name)+(mpIsAi(x)?AIT:mpIsSh(x)?SHT:'')+'</span><div class="bk">'+[2,1,3][k]+'</div></div>':'<div class="pc"></div>').join('');
   const gone=new Set(DU.board.filter(b=>b.gone&&!b.fin).map(b=>b.i));
-  $('#deT').innerHTML=hd+R.map((x,k)=>{const off=gone.has(x.i)&&!x.ok;return tr(k+1,x,(x.i===DU.you?' me':'')+(x.ok?'':' out'),off?TX('離線@@gone'):x.ok?esc(x.rank):TX('出局'),x.mc,x.i===DU.you?(x.ok?pct(Math.round(x.acc*10000)):''):x.ok?(x.s-m.s>0?'+':'')+(x.s-m.s).toLocaleString():'')}).join('');
+  $('#deT').innerHTML=hd+R.map((x,k)=>{const off=gone.has(x.i)&&!x.ok;return tr(multi?(mpIsVirt(x)?'·':hum.indexOf(x)+1):k+1,x,(x.i===DU.you?' me':'')+(x.ok?'':' out'),off?TX('離線@@gone'):x.ok?esc(x.rank):TX('出局'),x.mc,x.i===DU.you?(x.ok?pct(Math.round(x.acc*10000)):''):x.ok?(x.s-m.s>0?'+':'')+(x.s-m.s).toLocaleString():'')}).join('');
   $('#deN').textContent='';mpEndNote();
   mpEndBtns(!!DU.ws);$('#bWatch').hidden=true;
   if(pos===1)vib([20,40,20,40,60]);
@@ -2481,10 +2574,14 @@ function duelXpShow(d){   // { lv: the settled state with gain, duel: { n, place
   e.innerHTML=lvBadge(s.lv)+'<b>+'+s.gain.toLocaleString()+'</b> '+TX('經驗')+(m>1?' · '+TX('對戰獎勵 ×{m}',{m}):'');e.hidden=false;
   if(s.ups&&s.ups.length&&!$('#end').classList.contains('hidden'))lvUpShow(s);
 }
+function mpAiNote(){   // v67: with AI in the round: "places count people only" (2+ people) or "no rank this round" (one person + AI)
+  const R=DU.res;if(!R)return'';const n=R.filter(x=>!mpIsVirt(x)).length;
+  return n<R.length?(n>=2?TX('名次僅計真人玩家'):TX('本場不計段位')):'';
+}
 function mpEndNote(){   // on the result screen: who already went back for another round (quick match counts down once 2 are back)
   if($('#end').classList.contains('hidden')||mode!=='duel'||!DU.res)return;
-  const C=DU.cfg,back=C.qm?DU.players.filter(p=>p.back&&p.i!==DU.you):[];   // only quick match tracks who is back
-  const mine=DU.res.find(x=>x.i===DU.you),nv=ME&&mine&&mine.v===0?TX('這一局不計入對戰成就'):'';   // the server says this round does not count for me (a guest never gets the line)
+  const C=DU.cfg,racing=p=>DU.phase==='play'&&!!DU.seatSet&&DU.seatSet.includes(p.i),back=C.qm?DU.players.filter(p=>p.back&&p.i!==DU.you&&!p.ai&&!p.sh&&!racing(p)):[];   // one who is already in the next round is not "wanting another one"   // only quick match tracks who is back
+  const mine=DU.res.find(x=>x.i===DU.you),an=mpAiNote(),nv0=ME&&mine&&mine.v===0?TX('這一局不計入對戰成就'):'',nv=[an,nv0].filter(Boolean).join(' · ');   // the server says this round does not count for me (a guest never gets the line)
   if(!DU.ws){$('#deN').textContent=(nv?nv+' · ':'')+TX('連線已中斷。');return}
   const s=DU.auto?Math.max(0,Math.ceil((DU.auto-duelNow())/1000)):0;
   const t=back.length?(back.length>3?TX('{names} 等 {n} 人 想再來一局',{names:back.map(p=>p.name).slice(0,3).join(TX('、')),n:back.length}):TX('{names} 想再來一局',{names:back.map(p=>p.name).slice(0,3).join(TX('、'))}))+(C.qm&&DU.auto?' · '+TX('{sec} 秒後開始',{sec:s}):''):'';
@@ -2496,6 +2593,7 @@ function duelAgain(ready){
   if(DU.ws&&DU.code)mpSelOpen();else{mpRestore();$('#duel').classList.remove('hidden');duelView()}
 }
 $('#bDuel').onclick=()=>duelOpen();
+$('#dAiTop').onclick=()=>{const k=Math.max(0,Math.min(SONGS.length-1,si));lbOpen(k,DU.lob.di>=0?DU.lob.di:di,'ai')};
 navTap('#dNew',duelCreate);
 navTap('#dGo',()=>duelJoin($('#dCode').value));
 $('#dCode').addEventListener('keydown',e=>{if(e.key==='Enter')duelJoin($('#dCode').value)});
@@ -2595,7 +2693,7 @@ const mmss=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart
 const NET=DUEL_URL,PF=APP?((window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform())==='android'?'android':'ios'):'web';
 function pkey(){let k=lsGet('ppl-pk');if(!/^[0-9a-f]{32}$/.test(k||'')){const a=new Uint8Array(16);crypto.getRandomValues(a);k=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');lsSet('ppl-pk',k)}return k}
 let ME=(()=>{try{const m=JSON.parse(lsGet('ppl-me')||'null');return m&&Number.isInteger(m.id)&&typeof m.name==='string'&&m.name?{id:m.id,name:dName(m.name)}:null}catch(e){return null}})();
-function setMe(m){const first=!ME&&!!m;ME=m;if(m)lsSet('ppl-me',JSON.stringify(m));else{try{localStorage.removeItem('ppl-me');localStorage.removeItem('ppl-fc')}catch(e){}}
+function setMe(m){const first=!ME&&!!m,prev=ME&&ME.id;ME=m;if((m&&m.id)!==prev){try{nmRead()}catch(e){}}if(m)lsSet('ppl-me',JSON.stringify(m));else{try{localStorage.removeItem('ppl-me');localStorage.removeItem('ppl-fc')}catch(e){}}
   if(first&&window.PPLG&&typeof window.PPLG.onMe==='function')setTimeout(window.PPLG.onMe,0)}   // a nickname now exists: shop.js sends up what was taken without one
 var SHA=null,CHA=null,CHT=false,CHW=false,shadeOn=lsGet('ppl-shade')!=='0';   // SHA: the starshade of this run; CHA: the challenge being played; CHT: that challenge is on a song that is still locked (nothing local is written); CHW: the tutorial is running first; shadeOn: my records may be a starshade (server setting, cached)
 let RUN=null;   // this run's beat log: [timing error ms, base points] per beat, null = missed (cost life), 0 = missed but the shield held; star[i] = beat i was settled during star time
@@ -2612,8 +2710,11 @@ function lbEnd(kind){
   R.endP.then(j=>{if(j&&j.ok&&Array.isArray(j.ach)&&window.PPLA)window.PPLA.fresh(j.ach.filter(x=>typeof x==='string').slice(0,40));if(j&&j.ok&&j.lv)lvApplyRes(j.lv)}).catch(()=>{});
 }
 async function api(path,body,ms){
+  if(UPD)return{_s:0,error:'net'};   // forced update: no score, no request leaves
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||8000);
+  if(path.startsWith('/ai/'))body=Object.assign({v:MP_V},body);   // the AI endpoints want the app version (forced update)
   try{const r=await fetch(NET+path,{method:'POST',body:JSON.stringify(body),signal:c.signal});   // text body: no CORS preflight
+    if(r.status===426)updateNeeded();
     let j=null;try{j=await r.json()}catch(e){}
     return j&&typeof j==='object'&&!Array.isArray(j)?Object.assign(j,{_s:r.status}):{_s:r.status,error:'net'}}
   catch(e){return{_s:0,error:'net'}}finally{clearTimeout(t)}
@@ -2637,6 +2738,7 @@ function nickOpen(m){
   $('#nkT').textContent=nickMode==='rename'?TX('變更暱稱'):TX('請設定暱稱');
   const sk=$('#nkSkip');sk.hidden=false;sk.textContent=nickMode==='first'?TX('暫不設定，離線遊玩'):TX('取消');
   $('#nick').classList.remove('hidden');setTimeout(()=>{try{$('#nkIn').focus({preventScroll:true})}catch(e){}},60);
+  $('#nkShop').hidden=true;nickInfo();if(nickMode==='rename')nmLoad();
 }
 async function nickGo(){
   const v=dName($('#nkIn').value,NAME_MAX).replace(/\s+/g,' '),msg=$('#nkMsg');
@@ -2644,7 +2746,8 @@ async function nickGo(){
   if(nameW(v)>NAME_MAX){msg.textContent=TX('暱稱最多 8 個中文字或 16 個英數字。');return}
   const b=$('#nkGo');b.disabled=true;msg.textContent=TX('確認中⋯');
   const j=await api('/lb/name',{pk:pkey(),name:v});b.disabled=false;
-  if(j.ok){setMe({id:dInt(j.id,1,1e12),name:dName(j.name)||v});msg.textContent='';nickClose(true);lvLoad(true);return}
+  if(j.ok){const before=nickMode==='rename'&&NM.known&&nmDays()===0&&!NM.hid?NM.cards:-1;NM.hid=0;setMe({id:dInt(j.id,1,1e12),name:dName(j.name)||v});nmSet(j);msg.textContent='';nickClose(true);lvLoad(true);if(before>0&&NM.cards<before)toast(TX('已使用 1 張改名卡'));return}
+  if(j.error==='name'&&j.why==='card'){NM.known=true;NM.free=0;NM.cards=0;nmSet(j);nickInfo();msg.textContent=APP?TX('改名需使用 1 張改名卡，可於商城購買。'):TX('改名需使用 1 張改名卡（限 App 版購買）。');$('#nkShop').hidden=!APP;return}
   if(j.error==='name')msg.textContent=j.why==='taken'?(IOS&&!standalone?TX('此暱稱已有人使用，請更換。若這是您在主畫面遊戲使用的暱稱，請改從主畫面開啟遊戲。'):TX('此暱稱已有人使用，請更換。')):j.why==='empty'?TX('暱稱須包含至少一個文字或數字。'):TX('暱稱含有不當字詞，請更換。');
   else if(j.error==='slow')msg.textContent=TX('操作太頻繁，請稍等 1 分鐘後再次嘗試。');
   else{msg.textContent=nickMode==='first'?TX('目前無法連線至伺服器。您可以先離線遊玩單人模式，下次開啟時再設定暱稱。'):TX('目前無法連線至伺服器，請稍後再試。');$('#nkSkip').hidden=false}
@@ -2668,6 +2771,7 @@ async function netBoot(){
   const j=await api('/lb/me',{pk:pkey()});
   if(j.me===null){setMe(null);nickOpen('first');return}   // the server no longer knows this key (records deleted)
   if(j.me&&typeof j.me==='object'&&typeof j.me.name==='string')setMe({id:dInt(j.me.id,1,1e12),name:dName(j.me.name)||ME.name});
+  nmSet(j);
   frConnect();frBadge(true);invAuto();
   if(FD.pend)frOpen();
 }
@@ -2719,7 +2823,6 @@ async function lbSubmit(R){
 // The server (/lb/shade) sends { name, lv, score, log }; log is the beat log of that run ([timing error ms, base points] per beat, null / 0 = a miss).
 // The run itself is an ordinary single run (leaderboard, experience, light): the starshade only adds a score race and a translucent ball on the field.
 // Nothing about a starshade race is sent to a room: no duel record and no duel or social achievements.
-const shW={t:0,t0:0,no:false,open:false};   // the waiting card: timer, when the wait began, "keep waiting" chosen, card open
 function shClean(j){
   if(!j||j.none||!Array.isArray(j.log)||!j.log.length||j.log.length>4000)return null;
   const log=j.log.map(x=>x===null?null:x===0?0:Array.isArray(x)&&x.length===2?[dInt(x[0],-400,400),dInt(x[1],0,1e6)]:null);
@@ -2775,34 +2878,7 @@ function rchSet(ok){   // the line at the top of the result: a challenge, or the
   else if(SHA&&mode==='normal'){const win=ok&&score>SHA.score;t=win?TX('勝利・超越星影 {name}（{score} 分）',{name:SHA.name,score:SHA.score.toLocaleString()}):TX('落敗・星影 {name}（{score} 分）',{name:SHA.name,score:SHA.score.toLocaleString()});no=!win}
   e.hidden=!t;e.textContent=t;e.classList.toggle('no',no);
 }
-// the waiting card: in a quick-match room, alone for 12 seconds
-function shAskOff(){clearTimeout(shW.t);shW.t=0;shW.open=false;$('#shAsk').classList.add('hidden')}
-function shAskCheck(){
-  const alone=RSEL.on&&DU.cfg.qm&&DU.phase==='lobby'&&DU.players.length<2;
-  if(!alone){shAskOff();return}
-  if(shW.t||shW.no||shW.open)return;
-  shW.t0=Date.now();
-  shW.t=setTimeout(()=>{shW.t=0;if(RSEL.on&&DU.cfg.qm&&DU.players.length<2)shAskShow()},12000);
-}
-function shAskShow(){
-  const k=songIdx(DU.cfg.song);if(k<0)return;
-  shW.open=true;$('#shaS').textContent=TX('{song}・{d}・已等待 {n} 秒',{song:SONGS[k].name,d:DIFFS[DU.cfg.di].n,n:Math.max(12,Math.round((Date.now()-shW.t0)/1000))});
-  $('#shaGo').disabled=false;$('#shAsk').classList.remove('hidden');
-}
-async function shadeStart(){
-  const k=songIdx(DU.cfg.song),d=DU.cfg.di;if(k<0||!RSEL.on||!DU.cfg.qm)return;
-  const b=$('#shaGo');b.disabled=true;
-  const j=await api('/lb/shade',{pk:pkey(),k:SONGS[k].key,d});b.disabled=false;
-  if(!RSEL.on||!DU.cfg.qm||!shW.open)return;   // left the room, or an opponent came while asking
-  if(DU.players.length>=2){shAskOff();return}
-  if(j.error==='noname'){toast(TX('請先設定暱稱'));return}
-  const S=shClean(j);
-  if(!S){toast(j.none?TX('目前沒有可用的星影紀錄，請繼續等待。'):TX('目前無法取得星影紀錄，請稍後再試。'));if(j.none){shW.no=true;shAskOff()}return}
-  shAskOff();mpSelOff();duelClose(true);clearInterval(DU.roomsIv);mpRestore();   // out of the queue and the room, then an ordinary run
-  if(diPref==null)diPref=di;si=k;di=d;mode='normal';SHA=Object.assign(S,{si:k,di:d});initAudio();goFs();startRun(0);
-}
-$('#shaGo').onclick=shadeStart;
-$('#shaWait').onclick=()=>{shW.no=true;shAskOff()};
+// v67: the old waiting card (alone for 12 seconds -> play a starshade) is gone: the server fills the quick-match seats with AI instead
 async function shadeLoad(){   // the settings: what the server has for "my records may be a starshade"
   if(!ME)return;const j=await api('/lb/shadeset',{pk:pkey()});
   if(j.ok){shadeOn=j.shade!==0;lsSet('ppl-shade',shadeOn?'1':'0');syncSet()}
@@ -3050,7 +3126,7 @@ function lvFrom(o){   // an /iap/verify or /shop/state answer: it carries the wh
 async function lvLoad(force){
   if(LV.busy)return;const now=Date.now();if(!force&&LV.t&&!LV.off&&now-LV.t<20000)return;
   LV.busy=1;
-  try{const j=await api('/lv/me',{pk:pkey()});const s=j&&!j.error&&j.lv?lvClean(j.lv):null;if(s)lvSet(s);else LV.off=true}
+  try{const j=await api('/lv/me',{pk:pkey()});const s=j&&!j.error&&j.lv?lvClean(j.lv):null;if(s)lvSet(s);else LV.off=true;nmSet(j)}
   catch(e){LV.off=true}
   finally{LV.busy=0;lvRefresh()}
 }
@@ -3108,11 +3184,11 @@ function lvMulRender(){
   const mh=[1,2,3,4].map(m=>'<button data-m="'+m+'" class="'+(m===eff?'on':'')+(m>1&&(off||!lvCan(m,L))?' off':'')+'">×'+m+'<small>'+(m===1?TX('免費'):TX('{n} 點',{n:LV_COST[m]}))+'</small></button>').join('');
   const ms=$('#mulS');if(ms.dataset.h!==mh){ms.innerHTML=mh;ms.dataset.h=mh}   // the clock redraws every second: leave the buttons alone unless they changed, so a tap is not lost
   let h;
-  if(off)h='<span class="w">'+TX('離線中，只能使用 ×1；本次經驗不會計入')+'</span>';
+  if(off)h='<span class="w">'+TX('離線時僅可使用 ×1，且不計經驗。')+'</span>';
   else{
     const lenF=Math.max(.6,Math.min(1.5,(s.dur||0)/(DIFFS[di].spd||1)/120)),half=lvHalf()?.5:1,base=Math.round(LV_XP[di]*lenF*half),n=Math.round(LV_XP[di]*lenF*eff*half);
-    h=(eff>1?TX('全對約 <b>+{n} 經驗</b>（基本 {b} ×{m}）',{n,b:base,m:eff}):TX('全對約 <b>+{n} 經驗</b>',{n}))+'<br>'+TX('通關才扣光能，沒過不扣');
-    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日已用 {x} / {y}，超過上限的倍率暫時不能選',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足的倍率暫時不能選（每 6 分鐘回復 1 點）'):'');
+    h=(eff>1?TX('精準度 100% 時約 <b>+{n} 經驗</b>（基本 {b} ×{m}）',{n,b:base,m:eff}):TX('精準度 100% 時約 <b>+{n} 經驗</b>',{n}))+'<br>'+TX('僅於通關時消耗光能。');
+    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日已使用 {x} / {y}，超出每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足的倍率無法選擇（每 6 分鐘回復 1 點）。'):'');
     if(why)h+='<br><span class="w">'+esc(why)+'</span>';
   }
   $('#mulX').innerHTML=h;
@@ -3120,7 +3196,7 @@ function lvMulRender(){
 $('#mulS').addEventListener('click',e=>{
   const b=e.target.closest('button[data-m]');if(!b)return;const m=+b.dataset.m,L=lvLight();
   if(b.classList.contains('off')){
-    LV.msg=!L||LV.off?TX('離線中，只能使用 ×1'):L.spent+LV_COST[m]>L.dayCap?TX('今日光能用量已達上限（{x} / {y}）',{x:L.spent,y:L.dayCap}):TX('光能不足：×{m} 需要 {c} 點，目前 {n} 點',{m,c:LV_COST[m],n:L.total});
+    LV.msg=!L||LV.off?TX('離線時僅可使用 ×1。'):L.spent+LV_COST[m]>L.dayCap?TX('今日光能已達使用上限（{x} / {y}）。',{x:L.spent,y:L.dayCap}):TX('光能不足：×{m} 需 {c} 點，目前持有 {n} 點。',{m,c:LV_COST[m],n:L.total});
     clearTimeout(LV.msgT);LV.msgT=setTimeout(()=>{LV.msg='';lvMulRender()},4000);lvMulRender();return;
   }
   LV.m=m;lsSet('ppl-lvm',String(m));LV.msg='';lvMulRender();
@@ -3144,12 +3220,12 @@ function lvResult(j,o){
   lvSet(s);
   const f=s.from,ups=s.ups,lv1=s.lv,last=lastRes||{},clear=o.ok;
   const notes=[];
-  if(!clear)notes.push(TX('未通關：依完成度計算經驗，不套用倍率、不消耗光能'));
-  if(clear&&s.gain===0)notes.push(TX('與另一場遊玩時間重疊，本場不計經驗、不消耗光能'));
+  if(!clear)notes.push(TX('未通關：經驗依完成度計算，不套用倍率，不消耗光能。'));
+  if(clear&&s.gain===0)notes.push(TX('本場與另一場遊玩時間重疊，不計經驗，不消耗光能。'));
   else{
-    if(o.R&&o.R.m>s.used)notes.push(TX('光能不足或已達本日上限，本場以 ×{n} 計算',{n:s.used}));
+    if(o.R&&o.R.m>s.used)notes.push(TX('光能不足或已達每日上限，本場以 ×{n} 計算。',{n:s.used}));
     const sg=SONGS.find(x=>x.key===(o.R&&o.R.key)),d=o.R?o.R.d:di;
-    if(sg&&last.bp!=null){const full=Math.round(LV_XP[d]*(.5+.5*last.bp/10000)*Math.max(.6,Math.min(1.5,sg.dur/DIFFS[d].spd/120)));if(s.base>0&&s.base<=Math.round(full*.5)+1&&full>=2)notes.push(TX('本日遊玩已超過 1 小時，經驗減半'))}
+    if(sg&&last.bp!=null){const full=Math.round(LV_XP[d]*(.5+.5*last.bp/10000)*Math.max(.6,Math.min(1.5,sg.dur/DIFFS[d].spd/120)));if(s.base>0&&s.base<=Math.round(full*.5)+1&&full>=2)notes.push(TX('今日遊玩時間已超過 1 小時，經驗減半。'))}
   }
   const need2=s.need-s.cur,ap=f.cur/f.need*100,bp2=s.cur/s.need*100;
   r.hidden=false;
@@ -3274,29 +3350,29 @@ function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so
   const e=$('#lvExp');if(!e)return;e.hidden=!LV.exp||!s||!L;if(e.hidden)return;
   const pass=lvPassTxt(s);
   const h='<div class="eh"><b>'+LI+TX('光能')+'</b><button class="sm" data-xc="1">'+TX('關閉')+'</button></div>'
-    +'<p>'+TX('光能每 6 分鐘自然回復 1 點，自然回復上限為 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日已使用 {x} 點，每日使用上限為 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能用於提高單人通關時獲得的經驗值，不影響分數、排行榜與成就。')+'</p>'
-    +(L.extra>0?'<p>'+TX('另有朔望之光發放 {a} 點、購買取得 {b} 點，皆無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
+    +'<p>'+TX('每 6 分鐘自然回復 1 點，上限 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日已使用 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
+    +(L.extra>0?'<p>'+TX('另持有朔望之光 {a} 點、購買 {b} 點，均無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
     +(pass?'<p>'+TX('朔望之光剩 {n} 天，期間自然回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
     +(lvHalf()?'<p class="w">'+TX('今日遊玩時間已超過 1 小時，獲得的經驗值減半。')+'</p>':'')
-    +(buy?'':'<p>'+TX('光能可於 App 版補充。')+'</p>')+(LV.off?'<p class="w">'+TX('目前離線，顯示的是最近一次更新的數值。')+'</p>':'');
+    +(buy?'':'<p>'+TX('光能可於 App 版補充。')+'</p>')+(LV.off?'<p class="w">'+TX('目前離線，顯示最後更新的數值。')+'</p>':'');
   if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}
 }
 // what the player wears now, eight cells in two rows: theme (the background), orb, trail, hit effect / name plate (two cells wide: the whole frame and the nickname), avatar, title;
 // a cell with nothing in it says 未裝備; a tap opens the collection
 const lvLbl=s=>esc(s).replace(/(ヒット)(エフェクト)|(テーマ)(セット)/g,(m,a,b,c,d)=>(a||c)+'<wbr>'+(b||d));   // v65 fix3: ja labels break only at the word boundary (ヒット/エフェクト, テーマ/セット)
-function lvEqHTML(){
-  const E=COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未裝備')+'</span>';
-  const t=(cls,key,lbl,id,vis)=>'<button data-eq="'+key+'" class="'+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+'</small></button>';
+function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what that AI wears; cells are then read-only
+  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未裝備')+'</span>',ro=!!o;
+  const t=(cls,key,lbl,id,vis)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+'</small></button>';
   // v65: each cell is a close-up of just that part (orb enlarged, a trail stretch, the hit burst); the theme cell is the whole scene
   const th=(id,z)=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(COS.previewT(it),128,80,2,z)+'">':''};
-  const tc=COS.state.themeCol,tcI=tc?B(tc):null;
-  const tid=lvTitleId(),plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,ME?ME.name:'Aa'):'';
+  const tc=o?o.tc:COS.state.themeCol,tcI=tc?B(tc):null;
+  const tid=o?o.tid:lvTitleId(),plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,o?o.name:ME?ME.name:'Aa'):'';
   return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('','theme',TX('主題套組'),tc,th(tc)||'<span class="no">'+TX('未裝備')+'</span>')+t('','orb',TX('光球'),E.orb,th(E.orb,'orb'))+t('','trail',TX('尾跡'),E.trail,th(E.trail,'trail'))+t('','hit',TX('打擊特效'),E.hit,th(E.hit,'hit'))
     +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26))
     +t('w13','plate',TX('名牌框'),E.plate,plate?'<span class="fit">'+plate+'</span>':'')+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
 }
 // fit: shrink the font until the text fits on one line (nickname, plate, title); never cut with an ellipsis
-function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop .fit, #lvTop .eq8 small').forEach(el=>{
+function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop .fit, #lvTop .eq8 small, #aiSide .nn, #aiSide .cx-tt, #aiTop .fit, #aiTop .eq8 small').forEach(el=>{
   const box=el.parentNode,sm=el.tagName==='SMALL';el.style.fontSize='';const wn=el.querySelector('.wn'),tt=el.querySelector('.cx-tt')||(el.classList.contains('cx-tt')?el:null);
   for(const t of [wn,tt])if(t){t.style.maxWidth='';t.style.overflow='';t.style.textOverflow=''}
   let f=parseFloat(getComputedStyle(el).fontSize)||12;const lim=10,bw=()=>box.clientWidth-(sm?2:0),over=()=>el.scrollWidth>bw()+.5;
@@ -3359,9 +3435,9 @@ function lvBuyHTML(){
   let h='<label class="ag"><input type="checkbox" id="lvAg"'+(LV.agree?' checked':'')+'><span>'+TX('我同意購買後立即使用，不適用七日解除權')+'</span></label>';
   h+=LV_PIDS.map(([pid,pts],i)=>{
     const has=P.has?P.has(pid):null,price=P.price?P.price(pid):'',ok=has!==false&&!!price;
-    const sub=i===3?TX('購買後 30 天內每天自動發放 {d} 點（共 {n} 點，無須登入），期間自然回復上限提高為 120 點；不會自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
+    const sub=i===3?TX('30 天內每日自動發放 {d} 點（共 {n} 點，免登入），期間自然回復上限為 120 點。非自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
     return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small>'+(i===3&&pdays?'<small>'+TX('朔望之光剩 {n} 天',{n:pdays})+'</small>':'')+'</span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
-  h+='<div class="fn"><p>'+TX('光能用於提高單人通關時獲得的經驗值，不影響分數、排行榜與成就。')+'</p><p>'+TX('購買的光能立即發放、無使用期限；朔望之光為一次性購買，每天自動發放，到期後不會自動扣款。')+'</p>'
+  h+='<div class="fn"><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p><p>'+TX('購買的光能立即發放，無使用期限。朔望之光為單次購買，到期不會自動扣款。')+'</p>'
     +(ME?'':'<p style="color:#ffb86b">'+TX('請先設定暱稱再購買')+'</p>')
     +'<p><a href="terms.html">'+TX('服務條款')+'</a> · <a href="privacy.html">'+TX('隱私權政策')+'</a></p></div>';
   return h;
@@ -3395,10 +3471,17 @@ async function lvBuy(pid){
 }
 if(lvCanBuy()&&window.PPLIAP.ready)window.PPLIAP.ready.then(()=>{if(!$('#lvp').classList.contains('hidden'))lvpRender()});
 $('#rlbB').onclick=()=>{if(!ME)nickOpen('result');else lbOpen(si,di)};
-const LBV={i:0,d:0,open:-1,v:null};let lbTok=0;
-function lbOpen(i,d){LBV.i=i;LBV.d=d;LBV.open=-1;$('#lbT').textContent=TX('《{song}》',{song:SONGS[i].name});lbSeg();$('#lbv').classList.remove('hidden');lbLoad()}
+const LBV={i:0,d:0,open:-1,v:null,tab:'p'};let lbTok=0;
+const LB0={col:$('.lbcol').innerHTML,note:$('#lbN').innerHTML};   // the player board's header row and footnote (the AI board swaps them)
+function lbTabs(){$('#lbTab').innerHTML=[['p',TX('玩家榜')],['ai',TX('AI 榜')]].map(([k,t])=>'<button class="sm'+(LBV.tab===k?' on':'')+'" data-k="'+k+'">'+t+'</button>').join('');
+  const ai=LBV.tab==='ai';$('#lbv').classList.toggle('ai',ai);
+  $('.lbcol').innerHTML=ai?'<span>'+TX('名次')+'</span><span>'+TX('AI')+'</span><span>'+TX('實力')+'</span><span>'+TX('等級')+'</span><span>'+TX('地區')+'</span><span></span>':LB0.col;
+  $('#lbN').innerHTML=ai?TX('AI 對手的實力排行，每日更新，與玩家排行榜分開計算。'):LB0.note;
+  $('#lbT').textContent=ai?TX('AI 榜 · 前 100 名'):TX('《{song}》',{song:SONGS[LBV.i].name})}
+function lbOpen(i,d,tab){LBV.i=i;LBV.d=d;LBV.open=-1;LBV.tab=tab||'p';lbTabs();lbSeg();$('#lbv').classList.remove('hidden');lbLoad()}
 function lbSeg(){$('#lbD').innerHTML=DORD.map(k=>'<button data-d="'+k+'" class="'+(k===LBV.d?'on':'')+'">'+DIFFS[k].n+'</button>').join('')}
 async function lbLoad(){
+  if(LBV.tab==='ai')return aiBoardLoad();
   const t=++lbTok,L=$('#lbL');L.innerHTML='<div class="lbmsg">'+TX('載入中⋯')+'</div>';$('#lbMe').hidden=true;
   const v=await lbGet(SONGS[LBV.i].key,LBV.d);if(t!==lbTok)return;
   if(!v){L.innerHTML='<div class="lbmsg">'+TX('目前無法連線至伺服器，請稍後再試。')+'</div>';return}
@@ -3411,11 +3494,12 @@ function lbRender(){
     return '<div class="lbrow">'+lbCells(r,mine)+(mine?'<span></span>':'<button class="more" data-id="'+r.id+'" aria-label="'+TX('檢舉或隱藏 {name}',{name:esc(r.name)})+'">⋯</button>')+'</div>'
       +(LBV.open===r.id?'<div class="opt"><button data-rep="'+r.id+'">'+TX('檢舉不雅暱稱')+'</button><button data-hide="'+r.id+'">'+TX('隱藏這位玩家')+'</button><button data-x="1">'+TX('取消')+'</button></div>':'')}).join('')
     :'<div class="lbmsg">'+TX('目前尚無紀錄。')+'</div>';
-  const M=$('#lbMe'),note=t=>'<span></span><span class="nmc" style="font-weight:400;color:#8a93c0">'+t+'</span><span></span><span></span><span></span><span></span>';
+  const M=$('#lbMe'),note=t=>'<span class="mnote">'+t+'</span>';
   M.hidden=false;
   M.innerHTML=!ME?note(TX('設定暱稱後，通關成績將列入排行榜')):!v.me?note(TX('通關此難度後，即會列入排行榜')):v.me.hidden?note(TX('您的暱稱遭多人檢舉，暫時不會顯示')):lbCells(v.me,true)+'<span style="font-size:11px;color:#8a93c0">/'+v.total+'</span>';
 }
 $('#lbD').onclick=e=>{const b=e.target.closest('button[data-d]');if(!b)return;LBV.d=+b.dataset.d;LBV.open=-1;lbSeg();lbLoad()};
+$('#lbTab').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||b.dataset.k===LBV.tab)return;LBV.tab=b.dataset.k;LBV.open=-1;lbTabs();lbLoad()};
 $('#lbL').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;const D=b.dataset;
   if(D.id){const id=+D.id;LBV.open=LBV.open===id?-1:id;lbRender();return}
@@ -3427,6 +3511,130 @@ $('#lbL').onclick=async e=>{
 function lbClose(){$('#lbv').classList.add('hidden');if(!$('#menu').classList.contains('hidden'))selDetail()}
 $('#lbX').onclick=lbClose;
 $('#lbv').addEventListener('click',e=>{if(e.target.id==='lbv')lbClose()});
+
+/* ================= v67: AI star card, AI board, rename card ================= */
+// The server (server/src/ai.js) decides everything about an AI; these pages only show it. Every AI carries the AI tag (AIT).
+const AIC=new Map();   // 'p-aid-di' / 'top-di' -> {t, v}; kept 30 s
+const AI_RG={ja:'JP',ko:'KR',es:'ES',fr:'FR',de:'DE',th:'TH',id:'ID',vi:'VN',fil:'PH',ms:'MY',pt:'BR',en:'US',zh:'TW'};
+const aiRg=tag=>{const m=/^([a-z]{2,3})(?:-([A-Za-z]{2}))?$/.exec(String(tag||''));return m?(m[2]||AI_RG[m[1]]||'').toUpperCase():''};
+let aiDN=null;
+function aiRegion(tag){const rg=aiRg(tag);if(!rg)return'';try{aiDN=aiDN||new Intl.DisplayNames([document.documentElement.lang||'en'],{type:'region'});return aiDN.of(rg)||rg}catch(e){return rg}}
+const aiDate=(d,full)=>{d=+d;if(!Number.isFinite(d)||d<=0)return'';try{return new Date(d>1e11?d:d*86400e3).toLocaleDateString(document.documentElement.lang||undefined,full?{year:'numeric',month:'numeric',day:'numeric'}:{month:'numeric',day:'numeric'})}catch(e){return''}};
+const aiAcc=v=>{v=+v;if(!Number.isFinite(v)||v<=0)return'–';return pct(v)};   // the server sends basis points: 9868 = 98.68 %
+const aiCos=v=>{const c=dCos(v);return c&&COS&&COS.byId[c]?c:''};
+const aiPick=o=>{const r={};if(o&&typeof o==='object'&&!Array.isArray(o))for(let d=0;d<DIFFS.length;d++)if(o[d]!=null&&o[d]!==''&&Number.isFinite(+o[d]))r[d]=+o[d];return r};
+function aiClean(j){
+  if(!j||typeof j!=='object'||j.error||!Number.isFinite(+j.aid))return null;
+  const q=j.eq&&typeof j.eq==='object'?j.eq:{};
+  return{aid:dInt(j.aid,0,1e9),name:dName(j.name)||TX('玩家'),region:typeof j.region==='string'?j.region.slice(0,8):'',lv:dInt(j.lv,1,1e6),joined:+j.joined||0,
+    rank:aiPick(j.rank),peak:aiPick(j.peak),acc:aiPick(j.acc),fav:(Array.isArray(j.fav)?j.fav:[]).slice(0,8).map(dKey).filter(k=>songIdx(k)>=0),
+    eq:{orb:aiCos(q.orb),trail:aiCos(q.trail),hit:aiCos(q.hit),theme:aiCos(q.theme),avatar:aiCos(q.avatar),plate:aiCos(q.plate),title:aiCos(q.title)},own:dInt(j.own,0,1e6),
+    recent:(Array.isArray(j.recent)?j.recent:[]).slice(0,10).filter(r=>r&&typeof r==='object').map(r=>({vs:dName(r.vs)||TX('玩家'),ai:r.ai===1||r.ai===true,win:r.win===true||r.win===1,di:dInt(r.di,0,DIFFS.length-1),song:dKey(r.song),day:+r.day||0})),
+    vs:j.vsMe&&typeof j.vsMe==='object'?{w:dInt(j.vsMe.w,0,1e6),l:dInt(j.vsMe.l,0,1e6)}:null};
+}
+const AIV={aid:0,d:0,tab:'rk',v:null,tok:0,err:false};
+const aiOn=()=>!$('#aip').classList.contains('hidden');
+function aiOpen(aid,d){
+  aid=dInt(aid,0,1e9);AIV.aid=aid;AIV.d=d!=null?d:(!$('#lbv').classList.contains('hidden')?LBV.d:mode==='duel'?DU.cfg.di:di);AIV.tab='rk';AIV.v=null;AIV.err=false;popClose();
+  $('#aip').classList.remove('hidden');aiRender();aiLoad();
+}
+async function aiLoad(){
+  const t=++AIV.tok,k='p-'+AIV.aid+'-'+AIV.d+(ME?'m':''),c=AIC.get(k);
+  if(c&&performance.now()-c.t<30000){AIV.v=c.v;aiRender();return}
+  try{
+    const j=await api('/ai/p',ME?{aid:AIV.aid,di:AIV.d,pk:pkey()}:{aid:AIV.aid,di:AIV.d});if(t!==AIV.tok)return;
+    const v=aiClean(j);if(!v)throw new Error('bad');AIV.v=v;AIC.set(k,{t:performance.now(),v});AIV.err=false;
+  }catch(e){if(t!==AIV.tok)return;AIV.err=true}
+  aiRender();
+}
+function aiColor(E){try{const o=COS.byId[E.orb],t=COS.byId[E.trail],c=(o&&o.c1)||(t&&t.c1)||'#7cf0ff';return/^#[0-9a-f]{6}$/i.test(c)?c:'#7cf0ff'}catch(e){return'#7cf0ff'}}
+function aiRender(){
+  const v=AIV.v,side=$('#aiSide'),top=$('#aiTop'),list=$('#aiList'),tabs=$('#aiTabs');
+  if(!v){
+    side.innerHTML='';top.innerHTML='';tabs.hidden=true;list.className='lvList';
+    list.innerHTML='<div class="lbmsg">'+(AIV.err?TX('無法取得 AI 資料，請稍後再試。')+' <button class="sm" id="aiRetry">'+TX('重試')+'</button>':TX('載入中⋯'))+'</div>';return}
+  const E=v.eq,c=aiColor(E),r=47,cc=2*Math.PI*r,peaks=Object.values(v.peak).filter(x=>x>0),best=peaks.length?Math.min(...peaks):0;
+  const ring='<svg class="rg" viewBox="0 0 104 104" aria-hidden="true"><circle class="rb" cx="52" cy="52" r="'+r+'"/><circle class="rf" cx="52" cy="52" r="'+r+'" stroke-dasharray="'+cc.toFixed(1)+' '+cc.toFixed(1)+'" transform="rotate(-90 52 52)" style="opacity:.55"/></svg>';
+  const rg=aiRegion(v.region),jd=aiDate(v.joined,true);
+  const cell=(b,l)=>'<div><b>'+b+'</b><small>'+l+'</small></div>';
+  side.innerHTML='<div class="lvCard" style="--pc:'+c+';--pa:'+lvHexA(c,.3)+';--pb:'+lvHexA(c,.55)+';--pg:'+lvHexA(c,.22)+'"><div class="lvAv">'+ring+'<span class="av">'+(COS?COS.avHTML(COS.avSpec(E.avatar,2),76):'')+'</span><span class="bd">'+lvBadge(v.lv)+'</span></div>'
+    +'<div class="lvInfo"><span class="nn">'+esc(v.name)+AIT+'</span>'+(E.title&&COS?COS.titleHTML(E.title):'')+'<span class="xp">'+esc(rg)+'</span>'+(jd?'<span class="up">'+TX('加入於 {date}',{date:esc(jd)})+'</span>':'')+'</div>'
+    +'<div class="lvRec">'+cell(v.own,TX('已解鎖外觀'))+cell(best?best.toLocaleString():'–',TX('歷來最佳名次'))+cell(v.vs?v.vs.w+'-'+v.vs.l:'–',TX('與我的勝敗'))+'</div></div>';
+  $('#aip').style.setProperty('--pg2',lvHexA(c,.16));
+  top.innerHTML=COS?'<div class="lvEq">'+lvEqHTML({E,tc:E.theme,tid:E.title,name:v.name})+'</div>':'';
+  tabs.hidden=false;tabs.innerHTML=[['rk',TX('名次與準度')],['fav',TX('擅長曲目')],['rec',TX('最近 10 場')]].map(([k,t])=>'<button data-t="'+k+'" class="'+(AIV.tab===k?'on':'')+'">'+t+'</button>').join('');
+  let h='';
+  if(AIV.tab==='rk'){
+    h='<div class="aiT"><div class="aiTr hd"><span>'+TX('難度')+'</span><span>'+TX('目前名次')+'</span><span>'+TX('歷來最佳名次')+'</span><span>'+TX('近期準度')+'</span></div>'
+      +DORD.map(d=>'<div class="aiTr"><span><b style="color:'+SKY_C[LVL[d]]+'">'+DIFFS[d].n+'</b></span><span>'+(v.rank[d]?TX('第 {n} 名',{n:v.rank[d].toLocaleString()}):'–')+'</span><span>'+(v.peak[d]?TX('第 {n} 名',{n:v.peak[d].toLocaleString()}):'–')+'</span><span>'+aiAcc(v.acc[d])+'</span></div>').join('')+'</div>';
+  }else if(AIV.tab==='fav'){
+    h=v.fav.length?'<div class="aiFv">'+v.fav.map(k=>'<span>'+TX('《{song}》',{song:esc(SONGS[songIdx(k)].name)})+'</span>').join('')+'</div>':'<div class="lbmsg">'+TX('尚無資料。')+'</div>';
+  }else{
+    h=v.recent.length?'<div class="aiT">'+v.recent.map(x=>{const k=songIdx(x.song);
+      return'<div class="aiRc"><b class="'+(x.win?'w':'l')+'">'+(x.win?TX('勝'):TX('負'))+'</b><span class="vs"><span class="nt">'+esc(x.vs)+'</span>'+(x.ai?AIT:'')+'</span><span class="mt">'+(k>=0?TX('《{song}》',{song:esc(SONGS[k].name)})+' · ':'')+DIFFS[x.di].n+'</span><span class="dt">'+esc(aiDate(x.day))+'</span></div>'}).join('')+'</div>':'<div class="lbmsg">'+TX('尚無對戰紀錄。')+'</div>';
+  }
+  list.className='lvList';list.innerHTML=h;
+  try{lvFit()}catch(e){}
+}
+$('#aiTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;AIV.tab=b.dataset.t;aiRender();$('#aiList').scrollTop=0});
+$('#aiList').addEventListener('click',e=>{if(e.target.closest('#aiRetry')){AIV.err=false;AIV.v=null;aiRender();aiLoad()}});
+function aiClose(){$('#aip').classList.add('hidden');AIV.tok++}
+navTap('#aiBk',aiClose);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiOn()){aiClose();e.stopPropagation()}},true);
+// a tap on an AI's name in the results or on the AI board opens its card
+document.addEventListener('click',e=>{const a=e.target.closest('[data-aid]');if(a&&a.closest('#deT,#dePod,#lbL')){e.preventDefault();aiOpen(a.dataset.aid)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-aid][role=button]')){e.preventDefault();aiOpen(e.target.dataset.aid)}});
+// a tap on a starshade's name in the results: a small note (whose best run, which day), no star card
+document.addEventListener('click',e=>{const a=e.target.closest('[data-sh]');if(a&&a.closest('#deT,#dePod')){e.preventDefault();shNote(a,a.dataset.nm||'',+a.dataset.sh||0)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-sh][role=button]')){e.preventDefault();shNote(e.target,e.target.dataset.nm||'',+e.target.dataset.sh||0)}});
+
+/* ---- AI board: the leaderboard page's second tab (top 100 per difficulty, and "you are about rank N") ---- */
+async function aiBoardLoad(){
+  const t=++lbTok,L=$('#lbL'),d=LBV.d;L.innerHTML='<div class="lbmsg">'+TX('載入中⋯')+'</div>';$('#lbMe').hidden=true;
+  let v=null;const c=AIC.get('top-'+d);
+  if(c&&performance.now()-c.t<30000)v=c.v;
+  else try{
+    const j=await mget('/ai/top?di='+d);
+    v={day:+j.day||0,list:(Array.isArray(j.list)?j.list:[]).slice(0,100).filter(r=>r&&typeof r==='object'&&Number.isFinite(+r.aid)).map(r=>({rank:dInt(r.rank,1,1e9),aid:dInt(r.aid,0,1e9),name:dName(r.name)||TX('玩家'),region:typeof r.region==='string'?r.region.slice(0,8):'',lv:dInt(r.lv,1,1e6),rating:dInt(Math.round(+r.rating),0,3000),...whoOf(r)}))};
+    AIC.set('top-'+d,{t:performance.now(),v});
+  }catch(e){if(t===lbTok)L.innerHTML='<div class="lbmsg">'+(e&&e.message==='slow'?TX('查詢太頻繁，稍後會自動更新。'):TX('目前無法連線至伺服器，請稍後再試。'))+'</div>';return}
+  if(t!==lbTok)return;
+  L.innerHTML=v.list.length?v.list.map(r=>'<div class="lbrow aib" data-aid="'+r.aid+'" role="button" tabindex="0"><span class="'+(r.rank<=3?'m'+r.rank:'')+'"><b>'+r.rank+'</b></span><span class="nmc"><span class="who">'+whoAv(r,24)+whoNm(r,r.name)+AIT+'</span></span><span><b>'+r.rating.toLocaleString()+'</b></span><span>'+lvTxt(r.lv)+'</span><span>'+esc(aiRg(r.region))+'</span><span class="gt">›</span></div>').join(''):'<div class="lbmsg">'+TX('目前尚無紀錄。')+'</div>';
+  const M=$('#lbMe'),note=x=>'<span class="mnote">'+x+'</span>';
+  M.hidden=false;
+  if(!ME){M.innerHTML=note(TX('設定暱稱後顯示相當名次'));return}
+  M.innerHTML=note(TX('載入中⋯'));
+  const j=await api('/ai/me',{pk:pkey(),di:d});if(t!==lbTok)return;
+  M.innerHTML=j&&!j.error&&Number.isFinite(+j.rank)&&+j.rank>0?note((j.below===1?TX('相當名次：所有 AI 之後'):TX('相當名次：第 {n} 名',{n:dInt(j.rank,1,1e9).toLocaleString()}))+(+j.acc>0?' · '+TX('近期準度 {acc}',{acc:aiAcc(j.acc)}):'')):note(j&&!j.error?TX('通關此難度後顯示相當名次'):TX('無法取得相當名次'));
+}
+
+/* ---- rename: free for 7 days after the first nickname, then one rename card per change (the server decides; these are the numbers it last sent) ---- */
+const NM={free:0,cards:0,known:false,hid:0};   // hid: the nickname is hidden after reports, so the next rename is free
+const nmKey=()=>'ppl-nm'+(ME&&ME.id?'-'+ME.id:'');   // kept per account: a second nickname on this device must not show the first one's cards
+function nmRead(){NM.free=0;NM.cards=0;NM.known=false;NM.hid=0;try{const o=JSON.parse(lsGet(nmKey())||'null');if(o&&typeof o==='object'){NM.free=dInt(o.f,0,4e12);NM.cards=dInt(o.c,0,1e6);NM.hid=o.h===1?1:0;NM.known=true}}catch(e){}}
+nmRead();
+function nmSet(j){   // an answer of /lb/me, /lv/me, /lb/name or /iap/verify: {nfree, rncard} at the top or inside .me
+  if(!j||typeof j!=='object')return;const m=j.me&&typeof j.me==='object'?j.me:null;let ch=false;
+  if(m&&m.id!=null){const h=m.hid===1?1:0;if(h!==NM.hid){NM.hid=h;ch=true}}
+  for(const src of[j,m])if(src){if(src.nfree!=null&&Number.isFinite(+src.nfree)){NM.free=dInt(src.nfree,0,4e12);ch=true}if(src.rncard!=null&&Number.isFinite(+src.rncard)){NM.cards=dInt(src.rncard,0,1e6);ch=true}}
+  if(!ch)return;NM.known=true;lsSet(nmKey(),JSON.stringify({f:NM.free,c:NM.cards,h:NM.hid}));
+  if(nickMode==='rename')nickInfo();
+  if(!$('#set').classList.contains('hidden'))syncSet();
+  if(window.PPLSHOP&&PPLSHOP.render)try{PPLSHOP.render()}catch(e){}
+}
+async function nmLoad(){if(!ME)return;const j=await api('/lb/me',{pk:pkey()});if(!j.error)nmSet(j)}
+const nmDays=()=>NM.free>Date.now()?Math.ceil((NM.free-Date.now())/86400e3):0;
+function nickInfo(){
+  const e=$('#nkInfo'),b=$('#nkShop');b.hidden=true;e.classList.remove('warn');
+  if(nickMode!=='rename'||!ME||!NM.known){e.hidden=true;return}
+  const d=nmDays();let t='';
+  if(NM.hid)t=TX('暱稱因被檢舉而隱藏，這次改名免費。');
+  else if(d>0)t=TX('免費改名剩 {n} 天',{n:d});
+  else if(NM.cards>0)t=TX('持有改名卡 {n} 張，每次改名使用 1 張',{n:NM.cards});
+  else{e.classList.add('warn');t=APP?TX('免費改名期已結束，改名需使用 1 張改名卡。'):TX('免費改名期已結束，改名需使用 1 張改名卡（限 App 版購買）。');b.hidden=!APP}
+  e.hidden=false;e.textContent=t;
+}
+$('#nkShop').onclick=()=>{nickClose(false);$('#set').classList.add('hidden');const S=window.PPLSHOP;if(S&&S.openCat){initAudio();S.openCat('rename')}};
 
 /* ---- song select ---- */
 let selF=0,selTok=0,selTm=0;
@@ -3520,7 +3728,7 @@ function frStatus(force){   // what friends see: home / choosing a song / playin
   const s=mode==='duel'?'duel':playing?'play':!$('#duel').classList.contains('hidden')?'duel':!$('#menu').classList.contains('hidden')?'menu':'home';
   const sg=s==='play'&&mode!=='tut'&&mode!=='try'&&song?song.key:null,k=s+'|'+sg;if(!force&&k===FD.last)return;FD.last=k;frSend({t:'st',s,song:sg});
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)frDisconnect();else frConnect()});   // a closed or backgrounded game shows as offline
+document.addEventListener('visibilitychange',()=>{if(document.hidden||UPD)frDisconnect();else frConnect()});   // a closed or backgrounded game shows as offline
 setInterval(()=>{frSend({t:'ping'})},30000);
 setInterval(()=>{frStatus();if(FD.inv)invShow();else if($('#invT').dataset.k==='inv')$('#invT').hidden=true;if(!$('#home').classList.contains('hidden'))frBadge()},1000);
 function frOn(d){
@@ -4134,9 +4342,14 @@ function audioDiag(){
   el.textContent=AC?TX('音訊狀態：{state} · {khz} kHz · 工作階段 {session}',{state:AC.state,khz:Math.round(AC.sampleRate/100)/10,session:ses}):TX('音訊尚未啟動');
 }
 function syncSet(){
-  audioDiag();$('#sNick').textContent=ME?ME.name:TX('（尚未設定暱稱）');$('#bNick').textContent=ME?TX('變更暱稱'):TX('設定暱稱');
+  audioDiag();$('#sNick').textContent=ME?ME.name:TX('（尚未設定暱稱）');
+  {   // after the free days a change needs a rename card: with one the button says so, without one it is off and a line says why (a nickname hidden after reports is still a free change)
+    const b=$('#bNick'),n=$('#bNickNote'),lock=!!ME&&NM.known&&!NM.hid&&nmDays()===0;
+    b.textContent=!ME?TX('設定暱稱'):lock&&NM.cards>0?TX('使用改名卡變更'):TX('變更暱稱');b.disabled=lock&&NM.cards<=0;
+    n.hidden=!(lock&&NM.cards<=0);n.textContent=APP?TX('免費變更期已結束，可於商城購買改名卡。'):TX('免費變更期已結束，改名卡限 App 版購買。');
+  }
   for(const[k,id]of[['mel','vMel'],['bk','vBk'],['fx','vFx']]){$('#'+id).value=SET[k];$('#'+id+'V').textContent=SET[k]}
-  const tg2=(id,on)=>{const b=$('#'+id);b.setAttribute('aria-checked',String(!!on));b.classList.toggle('on',on)};tg2('tFx',SET.lowFx);tg2('tVib',SET.vib);tg2('tMl',SET.ml!==false);tg2('tShade',shadeOn);$('#swShade').style.display=ME?'':'none';
+  const tg2=(id,on)=>{const b=$('#'+id);b.setAttribute('aria-checked',String(!!on));b.classList.toggle('on',on)};tg2('tFx',SET.lowFx);tg2('tVib',SET.vib);tg2('tMl',SET.ml!==false);tg2('tShade',shadeOn);$('#swShade').style.display=ME?'':'none';$('#shNote').style.display=ME?'':'none';
   const ms=Math.round(latS()*1000),lt=(SET.lat==null&&!AC?'':(ms>=0?'+':'')+ms+' ms')+(SET.lat==null?TX('（自動）'):'');   // before the audio has started the device's own delay is not known: no number
   $('#calV').textContent=lt;$('#calCur').textContent=lt;
 }
@@ -4361,7 +4574,7 @@ try{if(sessionStorage.getItem('ppl-reopen')){sessionStorage.removeItem('ppl-reop
   const E=['pointerup','click'],up=()=>{if(!AC)return;syncSet();for(const t of E)$('#set').removeEventListener(t,up,true)};for(const t of E)$('#set').addEventListener(t,up,true)}}}catch(e){}
 try{PPLI18N.back()}catch(e){}   // the page stayed hidden until now (i18n.js), so the home screen never shows for a moment before the settings
 // hooks for shop.js (shop, collection, trial run); the game itself never depends on it
-window.PPLG={lvFrom:o=>lvFrom(o),lvLoad:f=>lvLoad(f),api,pkey,APP,PF,SET,saveSet,lsGet,lsSet,toast,initAudio,esc,get ME(){return ME},showHome,back:lvBack,seen:lvSeen,get lvRet(){return LVRET},set lvRet(v){LVRET=!!v},onTryEnd:null,onMe:null,roomSend(o){if(DU.joined)dsend(o)},busy:()=>st==='play'||st==='ready'||st==='over'||st==='done'||mode==='duel',
+window.PPLG={nmLoad,get NM(){return NM},lvFrom:o=>lvFrom(o),lvLoad:f=>lvLoad(f),api,pkey,APP,PF,SET,saveSet,lsGet,lsSet,toast,initAudio,esc,get ME(){return ME},showHome,back:lvBack,seen:lvSeen,get lvRet(){return LVRET},set lvRet(v){LVRET=!!v},onTryEnd:null,onMe:null,roomSend(o){if(DU.joined)dsend(o)},busy:()=>st==='play'||st==='ready'||st==='over'||st==='done'||mode==='duel',
   startTry(tr){if(!COS)return;initAudio();tryKeep={si,di};COS.state.trial=tr||null;COS.bump();mode='try';startRun(0)}};
 const PBT_ON=!APP&&(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/[?&]pbtest=1(&|$)/.test(location.search));   // the preview-test hooks (__pb.T) exist only on a local host or with ?pbtest=1, never in the store app (its pages are served as capacitor://localhost); any call marks this page load's runs as off the leaderboard
 const PBT=o=>{for(const k of Object.keys(o)){const f=o[k];o[k]=(...a)=>{TAINT=true;if(RUN)RUN.ok=false;return f(...a)}}return o};

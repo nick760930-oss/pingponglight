@@ -475,7 +475,7 @@ async function room(opts = {}) {
 let seatN = 0;
 async function sit(R, P) {   // a seat joins (like fetch does) and signs in
   const w = new FakeWs(), used = R.socks.map(x => x.att.i); let i = 0; while (used.includes(i)) i++;
-  R.ctx.acceptWebSocket(w); w.serializeAttachment({ i, name: '玩家' + (i + 1), ready: false, back: true, vote: null, fin: null, st: null, seen: T });
+  R.ctx.acceptWebSocket(w); w.serializeAttachment({ i, name: '玩家' + (i + 1), ready: false, back: true, vote: null, fin: null, st: null, seen: T, hv: 1 });
   if (P) { await R.arena.webSocketMessage(w, JSON.stringify({ t: 'auth', pk: P.pk })); }
   return w;
 }

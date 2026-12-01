@@ -175,5 +175,42 @@ const codeOf = async p => (await post('/lb/inv', { pk: p.pk })).j.code;
   await post('/lb/delete', { pk: E.pk });
   ok(refs(D2.id).length === 1 && refs(D2.id)[0] === '', 'E deleted: D2 still has the cosmetic once (' + JSON.stringify(refs(D2.id)) + ')');
 }
+// ---- starshade seats in a room (v67): pickShade picks the run, shadeRun replays it, duel.js ordering keeps it out of the places ----
+{
+  const { pickShade, shadeRun } = await import('../src/shade.js');
+  const { ordering, settle } = await import('../src/duel.js');
+  const { progressAt } = await import('../src/ai.js');
+  const BOARD2 = 'twinkle-2', S2 = 'twinkle', D2s = 2, N2 = CHARTS[S2].n[D2s];
+  const mine = await player(), near = await player(), far = await player(), noShade = await player(), hidden = await player(), noLog = await player(), partial = await player();
+  const log2 = () => Array.from({ length: N2 }, (_, i) => i % 11 === 5 ? null : [(i % 9) - 4, 100 + (i % 5) * 10]);
+  const sd2 = (p, score, o = {}) => sql.prepare('INSERT OR REPLACE INTO scores (board, pid, key, acc, err, combo, ts, hid, log, score) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(BOARD2, p.id, 9000e9 + score, o.acc || 9100, 20, 10, o.ts || 1700000000000, 0, o.log === undefined ? JSON.stringify(log2()) : o.log, score);
+  sd2(mine, 50000); sd2(near, 49000); sd2(far, 10000); sd2(noShade, 50001); sd2(hidden, 50002); sd2(noLog, 50003, { log: null }); sd2(partial, 50004, { log: JSON.stringify(log2().slice(2)) });
+  sql.prepare('UPDATE players SET shade = 0 WHERE id = ?').run(noShade.id); sql.prepare('UPDATE players SET hidden = 1 WHERE id = ?').run(hidden.id);
+  let seen = new Set();
+  for (let k = 0; k < 12; k++) { const r = await pickShade(DB, { SHOP_TEST: '0' }, S2, D2s, [mine.id], k); if (r) seen.add(r.pid); }
+  ok(seen.has(near.id) && seen.has(far.id) && seen.size === 2, 'pickShade: only players with a whole log, shade on, nickname shown, and never one of the people in the room (' + [...seen] + ')');
+  const one = await pickShade(DB, { SHOP_TEST: '0' }, S2, D2s, [mine.id, far.id], 0);
+  ok(one && one.pid === near.id && one.name === near.name && one.score === 49000 && one.ts === 1700000000000 && Array.isArray(one.log) && one.log.length === N2 && 'avatar' in one.cos, 'pickShade: the people in the room are left out; the answer has name, score, day and log');
+  ok((await pickShade(DB, { SHOP_TEST: '0' }, S2, D2s, [mine.id, far.id, near.id], 0)) === null, 'pickShade: nobody left -> null (the seat becomes an AI)');
+  ok((await pickShade(DB, {}, S2, 4, [mine.id], 0)) === null && (await pickShade(DB, {}, 'nosuchsong', 0, [], 0)) === null && (await pickShade(null, {}, S2, 0, [], 0)) === null, 'pickShade: no board / bad song / no database -> null');
+  const nobody = await player(), med = await pickShade(DB, {}, S2, D2s, [nobody.id], 0);
+  ok(med && (med.pid === near.id || med.pid === far.id), 'pickShade: a room of people without a record -> the middle of the board');
+  const run = shadeRun(one.log, D2s, one.score, one.acc);
+  ok(run.n === N2 && run.N === N2 && run.st.length === N2 + 1 && run.st[0][0] === 0 && run.st[N2][0] === one.score && run.dead === -1, 'shadeRun: one state per beat, ends on the stored score');
+  let mono = true; for (let k = 1; k <= N2; k++) if (run.st[k][0] < run.st[k - 1][0] || run.st[k][2] < 1 || run.st[k][2] > 100) mono = false;
+  ok(mono && run.res.s === one.score && run.res.acc === 9100 && /^(SSS|SS|S|A|B|C|D|E|F)$/.test(run.res.rk) && run.res.mc >= 1, 'shadeRun: score never goes down, life stays 1..100, result row (' + run.res.rk + ' ' + run.res.mc + ')');
+  const half = progressAt(run, S2, D2s, 2200 + CHARTS[S2].dur / CHARTS[S2].spd[D2s] * 500);
+  ok(half.k > 0 && half.k < N2 && !half.fin && progressAt(run, S2, D2s, 1e9).fin, 'shadeRun: ai.js progressAt moves it with the clock');
+  // ordering: a starshade has no place, is never valid, and does not count as a person
+  const round = { at: 1e9, song: S2, di: D2s, id: 'r1', seats: [{ i: 0, pid: 1 }, { i: 1, pid: 2 }] };
+  const rec = (i, s, extra = {}) => ({ i, name: 'n' + i, fin: { s, ok: true, acc: .9, rank: 'A', mc: 5 }, vr: null, n: N2, s, off: false, ...extra });
+  const o2 = ordering(round, [rec(0, 100), rec(1, 300), rec(2, 200, { sh: 1, sd: 123 })], 1e9 + 1e7);
+  const sh = o2.rows.find(x => x.i === 2);
+  ok(sh && sh.sh === 1 && sh.sd === 123 && !('ai' in sh) && o2.seatInfo.get(2).place === 0 && !o2.seatInfo.get(2).valid && o2.seatInfo.get(0).place + o2.seatInfo.get(1).place === 3, 'ordering: the starshade row is marked sh, has no place, is not valid; the people are placed among themselves');
+  ok(o2.rows.map(x => x.i).join() === '1,2,0' && o2.ai === true, 'ordering: it still sits in the order by score');
+  const round2 = { ...round, seats: [{ i: 0, pid: 1 }] };
+  ok(ordering(round2, [rec(0, 100), rec(1, 200, { sh: 1, sd: 1 })], 1e9 + 1e7).valid === 0 && ordering(round2, [rec(0, 100), rec(1, 200, { sh: 1, sd: 1 })], 1e9 + 1e7).counts === false, 'ordering: a person and a starshade is not a duel');
+}
 console.log(`shade/invites: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

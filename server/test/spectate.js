@@ -7,10 +7,11 @@ const O = 'https://pingponglight.vercel.app';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (c, m) => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + m); };
-async function get(p) { let r; for (let i = 0; i < 8; i++) { r = await fetch(BASE + p, { headers: { Origin: O } }); if (r.status !== 429) break; await sleep(10000); } return r.json(); }
+async function get(p) { const r = await fetch(BASE + p + (p.includes('?') ? '&' : '?') + 'v=67', { headers: { Origin: O } }); if (r.status === 429) throw new Error('rate limited (429) on ' + p + ': raise the local RL limit'); return r.json(); }
 function conn1(code) {
   return new Promise(res => {
     const ws = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + code, { headers: { Origin: O } });
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: 67 })));   // the version first (a socket without a passing hello is not heard)
     ws.msgs = []; ws.status = 0; ws.closed = null;
     ws.on('message', m => ws.msgs.push(JSON.parse(m))); ws.on('close', c => { ws.closed = c; });
     ws.on('open', () => res(ws)); ws.on('error', () => res(ws)); ws.on('unexpected-response', (_, r) => { ws.status = r.statusCode; res(ws); });

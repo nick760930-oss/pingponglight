@@ -1,26 +1,28 @@
 // Tests for the v2 multiplayer server (Arena + Lobby) against the local dev server.
-// Usage: QM_WAIT_MS=3000 node server/test/arena.js [base]
-// Start the server with:  npx wrangler dev --port 8787 --var QM_WAIT_MS:3000
+// Usage: QM_WAIT_MS=3000 FILL_WAIT_MS=1500 node server/test/arena.js [base]
+// Start the server with:  npx wrangler dev --port 8787 --var QM_WAIT_MS:3000 --var FILL_WAIT_MS:1500
 // (QM_WAIT_MS only has an effect on a server running with ALLOW_LOCAL=1; production always waits 15 s.)
 // This script reads QM_WAIT_MS only to know how long to expect the quick-match wait to be (default 15000).
 const WS = require(require('path').join(__dirname, '..', 'node_modules', 'ws'));
 const BASE = process.argv[2] || 'http://127.0.0.1:8787';
 const O = 'https://pingponglight.vercel.app';
 const WAIT = +process.env.QM_WAIT_MS || 15000;
+const FILL = +process.env.FILL_WAIT_MS || 20000;   // the AI fill wait of a person's public room (start the server with --var FILL_WAIT_MS:1500 and run with FILL_WAIT_MS=1500)
 const PH_WAIT = 15500;   // placeholder life in Lobby is 15 s
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const ok = (c, m) => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + m); };
-// the per-IP limiter (30/min) can trip when the suite runs twice in a row: wait and retry on 429
-const get = async (p, origin = O) => { let r; for (let i = 0; i < 8; i++) { r = await fetch(BASE + p, { headers: origin ? { Origin: origin } : {} }); if (r.status !== 429) break; await sleep(10000); } let j = null; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; };
-async function conn(code, origin = O) {
-  for (let i = 0; i < 8; i++) { const w = await conn1(code, origin); if (w.status !== 429) return w; await sleep(10000); }
-  return conn1(code, origin);
-}
-function conn1(code, origin = O) {
+// The per-IP limiter (30 a minute in production) is not retried here: a 429 stops the run with a clear message. Run the dev server with a looser limit (a copy of wrangler.toml whose
+// [[ratelimits]] limit is 100000; production values are not touched) or let a minute pass between runs.
+const NOHELLO = { on: false };
+const V = 67;   // the app version the connections and requests carry; ver = 0 acts as an app before v67 (no v at all)
+const get = async (p, origin = O, ver = V) => { const q = ver ? (p.includes('?') ? '&' : '?') + 'v=' + ver : '', r = await fetch(BASE + p + (/^\/(m|ai)\//.test(p) ? q : ''), { headers: origin ? { Origin: origin } : {} }); if (r.status === 429) throw new Error('rate limited (429) on GET ' + p + ': raise the local RL limit, see the comment at the top'); let j = null; try { j = await r.json(); } catch (e) {} return { status: r.status, j }; };
+async function conn(code, origin = O, ver = V) { const w = await conn1(code, origin, ver); if (w.status === 429) throw new Error('rate limited (429) on ws ' + code + ': raise the local RL limit, see the comment at the top'); return w; }
+function conn1(code, origin = O, ver = V) {
   return new Promise(res => {
-    const ws = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + code, origin ? { headers: { Origin: origin } } : {});
+    const ws = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + code + (ver ? '?v=' + ver : ''), origin ? { headers: { Origin: origin } } : {});
     ws.msgs = []; ws.closed = null; ws.status = 0;
+    if (ver && !NOHELLO.on) ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: ver })));   // an app says its version first (a socket without a passing hello is not heard)
     ws.on('message', m => ws.msgs.push(JSON.parse(m)));
     ws.on('close', c => { ws.closed = c; });
     ws.on('open', () => res(ws)); ws.on('error', () => res(ws)); ws.on('unexpected-response', (_, r) => { ws.status = r.statusCode; res(ws); });
@@ -57,9 +59,9 @@ const pOf = (ws, i) => last(ws, 'room').players.find(p => p.i === i);
 
   // ---- hello, cfg ----
   const c2 = await newRoom('pub=0&max=5&di=1'); const A = await join(c2, 3);
-  S(A[0], { t: 'hello', name: '<b>Ann"</b>' }); await sleep(200);
+  S(A[0], { t: 'hello', v: 67, name: '<b>Ann"</b>' }); await sleep(200);
   ok(!/[<>"]/.test(pOf(A[1], 0).name) && pOf(A[1], 0).name.includes('Ann'), 'hello name sanitised -> ' + pOf(A[1], 0).name);
-  S(A[0], { t: 'hello', name: 'fuck' }); await sleep(200); ok(pOf(A[1], 0).name.includes('Ann'), 'blocked name ignored');
+  S(A[0], { t: 'hello', v: 67, name: 'fuck' }); await sleep(200); ok(pOf(A[1], 0).name.includes('Ann'), 'blocked name ignored');
   const cfg0 = last(A[0], 'room').cfg; ok(cfg0.qm === false && cfg0.max === 5 && cfg0.di === 1 && cfg0.pub === false, 'initial cfg ' + JSON.stringify(cfg0));
   S(A[1], { t: 'cfg', song: 'prelude', di: 3, max: 6 }); await sleep(200);
   const cfg1 = last(A[0], 'room').cfg; ok(cfg1.song === cfg0.song && cfg1.di === 1 && cfg1.max === 5, 'non-host cfg ignored');
@@ -87,7 +89,7 @@ const pOf = (ws, i) => last(ws, 'room').players.find(p => p.i === i);
   ok(st0[0].song === 'prelude' && st0[0].di === 2 && st0[0].n === 3, 'start carries song key / di / n ' + JSON.stringify(st0[0]));
   ok(st0.every(s => s.seed === st0[0].seed && s.at === st0[0].at) && typeof st0[0].seed === 'number', 'start seed and at identical for everyone');
   const lateW = await conn(c2); ok(lateW.status === 423, 'join during play -> 423 (' + lateW.status + ')');
-  S(A[0], { t: 'cfg', di: 0 }); S(A[0], { t: 'hello', name: 'Zed' }); await sleep(200);
+  S(A[0], { t: 'cfg', di: 0 }); S(A[0], { t: 'hello', v: 67, name: 'Zed' }); await sleep(200);
   ok(last(A[0], 'room').phase === 'play' && last(A[0], 'room').cfg.di === 2, 'cfg/hello ignored during play');
 
   // ---- board / atk ----
@@ -185,7 +187,8 @@ const pOf = (ws, i) => last(ws, 'room').players.find(p => p.i === i);
   // ---- /m/rooms ----
   const pa = await newRoom('pub=1&max=6&di=4'), pb = await newRoom('pub=0&max=6&di=4'), pc = await newRoom('pub=1&max=3&di=2');
   const R1 = await join(pa, 1), R2 = await join(pb, 1), R3 = await join(pc, 2); await sleep(400);
-  await sleep(800); S(R1[0], { t: 'hello', name: 'Hosty' }); await sleep(1300);
+  S(R1[0], { t: 'cfg', fill: false });   // (this room is about the listing: no AI may join it while the checks run)
+  await sleep(800); S(R1[0], { t: 'hello', v: 67, name: 'Hosty' }); await sleep(1300);
   let li = (await get('/m/rooms?di=-1')).j.rooms; ok(Array.isArray(li) && li.length <= 30, '/m/rooms returns <= 30 rooms');
   const fa = li.find(x => x.code === pa);
   ok(fa && fa.host === 'Hosty' && fa.di === 4 && fa.n === 1 && fa.max === 6 && fa.phase === 'lobby' && fa.qm === false && typeof fa.song === 'string', 'public room listed with summary ' + JSON.stringify(fa));
@@ -225,16 +228,32 @@ const pOf = (ws, i) => last(ws, 'room').players.find(p => p.i === i);
   Q.forEach(x => { x.msgs.length = 0; });
   S(Q[0], { t: 'fin', s: 50, ok: true, acc: 0.5, rank: 'B', mc: 1 }); S(Q[1], { t: 'fin', s: 40, ok: true, acc: 0.4, rank: 'C', mc: 1 }); await sleep(500);
   let qr = last(Q[0], 'room');
-  ok(last(Q[0], 'res') && qr.phase === 'lobby' && qr.auto === null && qr.players.length === 2 && qr.players.every(p => p.back === false), 'qm after round: lobby, no auto countdown, players back=false ' + JSON.stringify(qr.players));
+  ok(last(Q[0], 'res') && qr.phase === 'lobby' && qr.auto === null && qr.players.filter(p => !p.ai && !p.sh).length === 2 && qr.players.filter(p => !p.ai && !p.sh).every(p => p.back === false), 'qm after round: lobby, no auto countdown, players back=false ' + JSON.stringify(qr.players));
   Q.forEach(x => { x.msgs.length = 0; }); await sleep(WAIT + 1200);
   ok(!last(Q[0], 'start'), 'qm: no new round starts by itself after the wait');
   S(Q[0], { t: 'again' }); await sleep(400);
-  qr = last(Q[1], 'room'); ok(qr && qr.players.find(p => p.i === 0).back === true && qr.players.find(p => p.i === 1).back === false && qr.auto === null, 'one again -> back for that player only, still no countdown');
+  qr = last(Q[1], 'room'); ok(qr && qr.players.find(p => p.i === 0).back === true && qr.players.find(p => p.i === 1).back === false && qr.auto !== null, 'one again -> back for that player only, the wait starts with the first person back (v67)');
   const ta = Date.now(); S(Q[1], { t: 'again' }); await sleep(300);
-  ok(last(Q[0], 'room') && last(Q[0], 'room').auto && last(Q[0], 'room').players.every(p => p.back), 'second again -> countdown begins (room.auto set)');
+  ok(last(Q[0], 'room') && last(Q[0], 'room').auto && last(Q[0], 'room').players.every(p => p.back || p.ai || p.sh), 'second again -> countdown begins (room.auto set)');
   const w2 = await waitFor(() => last(Q[0], 'start') && last(Q[1], 'start'), WAIT + 4000);
   ok(w2 && Date.now() - ta >= WAIT - 800, 'qm 2nd round starts after the wait (' + (Date.now() - ta) + ' ms)');
   closeAll(Q);
+  // quick match "again": one person presses it, the other stays on the result screen and is not pulled into the next round (v67 fix)
+  {
+    const mz = (await get('/m/match?di=4&max=5')).j.code, Z = [await conn(mz), await conn(mz)]; await sleep(300);
+    ok(await waitFor(() => Z.every(x => last(x, 'start')), WAIT + 5000), 'bench: first round starts with both');
+    ok(Array.isArray(last(Z[0], 'start').seats) && last(Z[0], 'start').seats.length === last(Z[0], 'start').n, 'bench: start carries seats (one per seat in the round)');
+    S(Z[0], { t: 'fin', s: 50, ok: true, acc: 0.5, rank: 'B', mc: 1 }); S(Z[1], { t: 'fin', s: 40, ok: true, acc: 0.4, rank: 'C', mc: 1 }); await sleep(500);
+    ok(last(Z[0], 'res') && last(Z[1], 'res'), 'bench: both have the result');
+    Z.forEach(x => { x.msgs.length = 0; });
+    S(Z[0], { t: 'again' });
+    ok(await waitFor(() => last(Z[0], 'start'), WAIT + 6500), 'bench: the one who pressed again gets the next round (AIs fill the rest)');
+    const s2 = last(Z[0], 'start'); ok(s2.seats && !s2.seats.includes(1) && s2.seats.includes(0), 'bench: start.seats leaves the other person out ' + JSON.stringify(s2 && s2.seats));
+    await sleep(800); ok(!last(Z[1], 'start') && !Z[1].msgs.some(m => m.t === 'board'), 'bench: the other one gets no start and no board');
+    S(Z[0], { t: 'fin', s: 60, ok: true, acc: 0.6, rank: 'B', mc: 1 }); await sleep(800);
+    ok(last(Z[0], 'res') && !last(Z[1], 'res'), 'bench: the round ends with the one who played; the other gets no new result');
+    closeAll(Z);
+  }
   // full room starts in about 3 s
   const f1 = (await get('/m/match?di=2&max=3')).j.code; const FQ = [await conn(f1), await conn(f1)]; await sleep(300);
   const f2 = (await get('/m/match?di=2&max=3')).j.code; ok(f1 === f2, 'third matcher lands in same room');
@@ -242,6 +261,47 @@ const pOf = (ws, i) => last(ws, 'room').players.find(p => p.i === i);
   const fel = Date.now() - tf; ok(fs && fel >= 2000 && fel <= 5500 && (WAIT > 3500 ? fel < WAIT : true), 'room reaching max starts after ~3 s (' + fel + ' ms)');
   ok(fs && last(FQ[0], 'start').n === 3, 'start n = 3');
   closeAll(FQ);
+
+  // ---- v67 forced update: a request without v (or an old one) is 426; a connection whose hello has no v is told to update ----
+  {
+    for (const p of ['/m/rooms?di=-1', '/m/match?di=1&max=4', '/m/new?pub=0']) { const r0 = await get(p, O, 0); ok(r0.status === 426 && r0.j && r0.j.error === 'update', 'update: ' + p + ' without v -> 426 (' + r0.status + ')'); }
+    const a1 = await get('/ai/stats', O, 0); ok(a1.status === 426, 'update: /ai/stats without v -> 426 (' + a1.status + ')');
+    const a2 = await fetch(BASE + '/ai/stats?v=67', { headers: { Origin: O } }); const a2j = await a2.json(); ok(a2.status === 200 && a2j.minV === 67, 'update: /ai/stats with v -> minV 67');
+    const vv = await fetch(BASE + '/v', { headers: { Origin: O } }); const vj = await vv.json(); ok(vv.status === 200 && vj.minV === 67 && vj.latest >= vj.minV && /max-age=60/.test(vv.headers.get('cache-control') || ''), 'update: GET /v without v -> { minV, latest }, cacheable 60 s (' + vv.status + ')');
+    const uw = await conn((await get('/m/new?pub=0&max=4&di=1')).j.code); S(uw, { t: 'hello', name: 'Old' }); ok(await waitFor(() => last(uw, 'update') && uw.closed !== null, 3000), 'update: a hello without v gets {t:update} and the connection is closed');
+    {   // no hello, no say: a seat that never sent a passing hello cannot ready up, and is let go after 5 s
+      NOHELLO.on = true; const nh = await conn((await get('/m/new?pub=0&max=2&di=1')).j.code); NOHELLO.on = false;
+      S(nh, { t: 'ready', v: true }); S(nh, { t: 'cfg', di: 0 }); await sleep(500);
+      ok(!last(nh, 'start') && nh.closed === null, 'hello: ready without a hello does not start a round, the socket is still open for now');
+      ok(await waitFor(() => nh.closed !== null, 8000), 'hello: a socket without a hello is let go after about 5 s');
+    }
+    const vr = (await get('/m/rooms?di=-1')).j.rooms; ok(vr.some(x => x.ai === 1), 'update: the list has virtual AI rooms');
+  }
+
+  // ---- AI fill of a person's own public room (v67): FILL_WAIT_MS=1500 node ... (production waits 20 s; the gap between two AIs shrinks with it) ----
+  {
+    const aiN = ws => { const m = last(ws, 'room'); return m ? m.players.filter(p => p.ai).length : -1; }, humN = ws => { const m = last(ws, 'room'); return m ? m.players.filter(p => !p.ai).length : -1; };
+    const rpub = (await get('/m/new?pub=1&max=4&di=1')).j.code, H = await conn(rpub); await sleep(300);
+    ok(aiN(H) === 0, 'fill: a public room starts with no AI');
+    await sleep(FILL * .5); ok(aiN(H) === 0, 'fill: no AI before the wait is over (' + aiN(H) + ')');
+    ok(await waitFor(() => aiN(H) >= 1, FILL + 3000), 'fill: the first AI joins after the wait');
+    ok(await waitFor(() => aiN(H) === 3, FILL * .5 + 4000), 'fill: then one at a time until the room is full (' + aiN(H) + ' AIs, max 4)');
+    const rm0 = last(H, 'room'); ok(rm0.players.length === 4 && rm0.host === rm0.you, 'fill: 4 seats, the host stays the host');
+    const G = await conn(rpub); S(G, { t: 'hello', v: 67, name: 'Guest' }); await sleep(600);
+    ok(humN(H) === 2 && aiN(H) === 2, 'fill: a person walks in and the latest AI gives the seat up (' + humN(H) + ' people, ' + aiN(H) + ' AIs)');
+    await sleep(FILL + 1500); ok(aiN(H) === 2, 'fill: with two people in the room no more AIs come');
+    G.close(); await sleep(600); ok(await waitFor(() => humN(H) === 1, 2000), 'fill: the guest left');
+    ok(await waitFor(() => aiN(H) === 3, FILL + 4000), 'fill: the host alone again: the free seat is filled again');
+    S(H, { t: 'cfg', fill: false }); ok(await waitFor(() => aiN(H) === 0 && last(H, 'room').cfg.fill === false, 2500), 'fill: the switch off removes every AI at once');
+    await sleep(FILL + 1500); ok(aiN(H) === 0, 'fill: and none come back while it is off');
+    S(H, { t: 'cfg', fill: true }); ok(await waitFor(() => aiN(H) >= 1, FILL + 4000), 'fill: switched on again the fill restarts');
+    S(H, { t: 'ready', v: true }); ok(await waitFor(() => last(H, 'start'), 3000) && last(H, 'start').n >= 2, 'fill: the host alone with AIs starts the round by pressing ready');
+    H.close();
+    const rpr = (await get('/m/new?pub=0&max=4&di=1')).j.code, P = await conn(rpr); await sleep(FILL + 2500);
+    ok(aiN(P) === 0 && humN(P) === 1, 'fill: a private room is never filled (' + aiN(P) + ')'); P.close();
+    const rqm = (await get('/m/match?di=1&max=4')).j.code, Qm = await conn(rqm); await sleep(300);
+    ok(last(Qm, 'room') && last(Qm, 'room').cfg.qm === true && last(Qm, 'room').cfg.fill === undefined, 'fill: a quick-match room is not a person-made room (own fill rules)'); Qm.close();
+  }
 
   // ---- abuse ----
   const ca = await newRoom('pub=0&max=4&di=1');

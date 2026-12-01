@@ -17,6 +17,7 @@
 import { CATALOG } from './catalog.js';
 import { grantStmts, sponsorSync } from './cos.js';
 import { LIGHT_PRODUCTS, lightTx } from './level.js';
+import { RENAME_PRODUCT } from './rename.js';
 
 export const BUNDLE_ID = 'com.nocticat.pingponglight';
 // Apple Root CA - G3 (https://www.apple.com/certificateauthority/AppleRootCA-G3.cer), base64 of the DER file.
@@ -135,6 +136,50 @@ export async function verifyJws(jws, root, now = Date.now(), max = MAX_JWS) {   
   } catch (e) { return bad('bad'); }
 }
 
+// ---- the rename card (v67): com.nocticat.pingponglight.rename, a Consumable. Each new transaction adds its quantity to players.rncard (once: the iaptx row gates the card, in one batch);
+// a refund (revocationDate, or the App Store REFUND / REVOKE notification) takes the same quantity back, never below 0; a refund taken back (REFUND_REVERSED) gives it again. Like every consumable it
+// never moves to another player. Sandbox purchases give cards too (App Review has to see it work). -> { status: granted | dup | revoked | taken | bad, product, tx, qty }
+const SBX_RN_CAP = 20;                                         // most rename cards a player's Sandbox purchases can ever give (like level.js SBX_CAP for light); the rest is 'sbxcap' and gives nothing
+async function renameTx(db, pid, t, tx, now, opts) {
+  const qty = Number.isInteger(t.quantity) ? Math.max(1, Math.min(10, t.quantity)) : 1, r = { product: 'rename', tx, qty };
+  const revoked = !!opts.revoke || (Number.isFinite(t.revocationDate) && t.revocationDate > 0);
+  for (let i = 0; i < 2; i++) {
+    const known = await db.prepare('SELECT pid, revoked, qty FROM iaptx WHERE txid = ?1').bind(tx).first();
+    if (opts.reverse) {                                          // the refund was taken back: the cards the refund took come back (only for a transaction we refunded ourselves)
+      if (!known || known.pid !== pid || pid < 1) return { ...r, status: 'bad', err: 'product' };
+      if (!known.revoked) return { ...r, status: 'dup' };
+      const u = await db.prepare('UPDATE iaptx SET revoked = 0 WHERE txid = ?1 AND revoked = 1').bind(tx).run();
+      if (u.meta && u.meta.changes === 1) await db.prepare('UPDATE players SET rncard = rncard + ?2 WHERE id = ?1').bind(pid, known.qty || 1).run();
+      return { ...r, status: 'granted' };
+    }
+    if (!known) {
+      if (revoked) { await db.prepare('INSERT OR IGNORE INTO iaptx (txid, pid, product, env, ts, revoked, amt, qty) VALUES (?1, ?2, ?3, ?4, ?5, 1, 0, ?6)').bind(tx, Math.max(0, pid), 'rename', t.environment, now, qty).run(); return { ...r, status: 'revoked' }; }
+      if (pid < 1) return { ...r, status: 'bad', err: 'noname' };
+      let give = qty;
+      if (t.environment === 'Sandbox') {
+        const used = ((await db.prepare("SELECT COALESCE(SUM(qty), 0) AS n FROM iaptx WHERE pid = ?1 AND product = 'rename' AND env = 'Sandbox' AND revoked = 0").bind(pid).first()) || {}).n | 0;
+        give = Math.max(0, Math.min(qty, SBX_RN_CAP - used));
+        if (give < 1) return { ...r, qty: 0, status: 'sbxcap' };    // nothing given, the transaction is not kept
+        r.qty = give;
+      }
+      const res = await db.batch([
+        db.prepare('INSERT OR IGNORE INTO iaptx (txid, pid, product, env, ts, revoked, amt, qty) VALUES (?1, ?2, ?3, ?4, ?5, 0, 0, ?6)').bind(tx, pid, 'rename', t.environment, now, give),
+        db.prepare('UPDATE players SET rncard = rncard + ?2 WHERE id = ?1 AND changes() = 1').bind(pid, give),   // changes() = rows the INSERT above really added: a repeated transaction adds nothing
+      ]);
+      if (res[0].meta && res[0].meta.changes === 1) return { ...r, status: 'granted' };
+      continue;                                                  // somebody inserted the same transaction first: look at it again
+    }
+    if (known.pid !== pid) return { ...r, status: known.revoked || revoked ? 'revoked' : 'taken' };
+    if (revoked && !known.revoked) {
+      const u = await db.prepare('UPDATE iaptx SET revoked = 1 WHERE txid = ?1 AND revoked = 0').bind(tx).run();
+      if (u.meta && u.meta.changes === 1 && pid > 0) await db.prepare('UPDATE players SET rncard = MAX(0, rncard - ?2) WHERE id = ?1').bind(pid, known.qty || 1).run();
+      return { ...r, status: 'revoked' };
+    }
+    return { ...r, status: known.revoked || revoked ? 'revoked' : 'dup' };
+  }
+  return { ...r, status: 'dup' };
+}
+
 // ---- products ----
 export const PRODUCTS = {};                                // store product id -> catalog item id (the ones that can be bought)
 for (const [id, it] of Object.entries(CATALOG)) if (it.pid && (it.how === 'buy' || it.cat === 'sponsor')) PRODUCTS[it.pid] = id;
@@ -154,11 +199,15 @@ export async function iapProcess(db, root, pid, list, now = Date.now(), opts = {
   for (const jws of list) {
     const v = await verifyJws(jws, root, now);
     if (!v.ok) { out.push({ status: 'bad', err: v.why }); continue; }
-    const t = v.payload, light = LIGHT_PRODUCTS[t.productId], item = PRODUCTS[t.productId], tx = typeof t.transactionId === 'string' ? t.transactionId : t.transactionId != null ? String(t.transactionId) : '';
+    const t = v.payload, light = LIGHT_PRODUCTS[t.productId], item = PRODUCTS[t.productId], rename = t.productId === RENAME_PRODUCT, tx = typeof t.transactionId === 'string' ? t.transactionId : t.transactionId != null ? String(t.transactionId) : '';
     if (t.bundleId !== BUNDLE_ID) { out.push({ status: 'bad', err: 'bundle' }); continue; }
-    if (!item && !light) { out.push({ status: 'bad', err: 'product' }); continue; }
+    if (!item && !light && !rename) { out.push({ status: 'bad', err: 'product' }); continue; }
     if (!/^\d{1,32}$/.test(tx)) { out.push({ status: 'bad', err: 'tx' }); continue; }
     if (t.environment !== 'Sandbox' && t.environment !== 'Production') { out.push({ status: 'bad', err: 'env' }); continue; }
+    if (rename) {
+      if (t.type !== 'Consumable') { out.push({ status: 'bad', err: 'type' }); continue; }
+      out.push(await renameTx(db, pid, t, tx, now, opts)); continue;
+    }
     if (light) {
       if (t.type !== light.type && t.type !== light.alt) { out.push({ status: 'bad', err: 'type' }); continue; }
       if (!ph && pid > 0) { const p = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(pid).first(); ph = p ? p.ph : null; }

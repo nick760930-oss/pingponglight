@@ -196,7 +196,7 @@ function setCombo(it,on){
 C.themePartIds=th=>(th.parts||[]).filter(id=>/^(orb|trail|hit)\./.test(id));
 
 // ---------------------------------------------------------------- ui state
-const SIDE=[['full',TX('完整版')],['theme',TX('主題套組')],['single',TX('單件外觀')],['vis',TX('名牌與頭像')],['emote',TX('對戰表情')],['share',TX('分享圖外框')]];   // no sponsoring (decided 2026-11-16): the tab and the sponsor-only rewards are hidden
+const SIDE=[['full',TX('完整版')],['theme',TX('主題套組')],['single',TX('單件外觀')],['vis',TX('名牌與頭像')],['emote',TX('對戰表情')],['share',TX('分享圖外框')],['rename',TX('改名卡')]];   // no sponsoring (decided 2026-11-16): the tab and the sponsor-only rewards are hidden
 const SUBS={single:[['orb',TX('光球')],['trail',TX('尾跡')],['hit',TX('打擊特效')],['frame',TX('框線')],['bg',TX('背景')]],vis:[['plate',TX('名牌框')],['avatar',TX('頭像')],['title',TX('稱號')]]};
 const UI={view:'shop',cat:'theme',sub:{single:'orb',vis:'plate'},sel:{}};
 const catOf=()=>UI.cat==='single'||UI.cat==='vis'?UI.sub[UI.cat]:UI.cat;
@@ -228,7 +228,7 @@ function render(){
   if(!shopOpen())return;
   const coll=UI.view==='coll';
   $('#shT').textContent=coll?TX('收藏'):TX('商城');$('#shMy').textContent=coll?TX('商城'):TX('收藏');$('#shRes').hidden=coll;
-  const side=SIDE.filter(([k])=>!coll||(k!=='full'&&k!=='sponsor'));
+  const side=SIDE.filter(([k])=>(!coll||(k!=='full'&&k!=='sponsor'&&k!=='rename'))&&(k!=='rename'||MODE==='iap'));   // the rename card is sold in the App only
   if(!side.some(([k])=>k===UI.cat))UI.cat='theme';
   $('#shSide').innerHTML=side.map(([k,t])=>sideBtn(k,t)).join('');
   const subs=SUBS[UI.cat];
@@ -249,8 +249,35 @@ function cell(it){
   return '<button class="shIt'+(sel?' sel':'')+lk+'" data-id="'+it.id+'">'+vis+'<span class="row"><span class="nm">'+esc(it.name)+'</span><span class="pr '+sc+'">'+st+'</span></span>'+(cat==='title'&&!isOwn(it)?'<small>'+esc(it.desc)+'</small>':'')+'</button>'}
 // a thumbnail shows the item itself on top of the current look (themes: the whole bundle)
 function thumbT(it){return it.cat==='theme'?C.previewT(it):C.previewT(it)}
+// the rename card (v67): a consumable, one per rename after the 7 free days; the server counts them (rncard)
+const RN_PID='com.nocticat.pingponglight.rename';
+let rnBusy=false;
+async function rnBuy(){
+  const P=window.PPLIAP;if(rnBusy)return;
+  if(!G.ME){G.toast(TX('請先設定暱稱再購買'));return}
+  if(!P||typeof P.buy!=='function'){G.toast(TX('購買功能尚未就緒，請稍後再試'));return}
+  rnBusy=true;render();
+  let r=null;try{r=await P.buy(RN_PID)}catch(e){r=null}
+  rnBusy=false;
+  if(!r)G.toast(TX('購買沒有完成'));
+  else if(r.noname)G.toast(TX('請先設定暱稱再購買'));
+  else if(r.paid&&!r.ok)G.toast(r.bad?TX('已付款但驗證失敗，下次開啟遊戲時會自動再試；仍未入帳請聯絡我們'):TX('已付款，購買紀錄稍後會自動補上，請勿重複購買'));
+  else if(r.ok){const st=r.results&&r.results[0]&&r.results[0].status;G.toast(st==='revoked'?TX('這筆購買已退款'):TX('購買完成，改名卡 +1'))}
+  else if(r.error==='off')G.toast(TX('目前無法驗證購買，請稍後再試'));
+  else if(r.pending)G.toast(TX('購買等待核准中，核准後會自動取得'));
+  else if(!r.cancelled)G.toast(TX('購買沒有完成'));
+  try{if(G.nmLoad)await G.nmLoad()}catch(e){}
+  render();
+}
+function rnHTML(){
+  const P=window.PPLIAP,has=P&&P.has?P.has(RN_PID):null,price=P&&P.price?P.price(RN_PID):'',ok=has!==false&&!!price,n=G.NM?G.NM.cards:0,d=G.NM&&G.NM.free>Date.now()?Math.ceil((G.NM.free-Date.now())/86400e3):0;
+  return '<div class="shFull"><div class="ic">'+C.emo('🏷️')+'</div><div style="flex:1;min-width:0"><b>'+TX('改名卡')+'</b><br>'+TX('每次變更暱稱使用 1 張。首次設定暱稱後 7 天內可免費變更。')+'</div>'
+    +'<button class="gold" data-rn="1"'+(ok&&!rnBusy&&G.ME?'':' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'
+    +'<div class="shNote">'+(G.NM&&G.NM.known?TX('持有 <b>{n}</b> 張',{n:n})+(d>0?' · '+TX('免費改名剩 {n} 天',{n:d}):''):'')+(G.ME?'':'<br>'+TX('請先設定暱稱再購買'))+'<br>'+TX('無使用期限。')+'</div>';
+}
 function grid(){
   const g=$('#shGrid'),coll=UI.view==='coll';g.className='shGrid';
+  if(UI.cat==='rename'){g.classList.add('one');g.innerHTML=rnHTML();return}
   if(UI.cat==='full'){
     g.classList.add('one');const f=C.byId.full,own=isOwn(f);
     g.innerHTML='<div class="shFull"><div class="ic">'+C.emo('🌌')+'</div><div style="flex:1">'+TX('<b>完整版・{price}</b><br>解除每個星座 30% 的上限：71 首全部可以過關解鎖（免費版 27 首）。之後新增的正式曲目也包含在內。一次買斷，不訂閱、沒有廣告。',{price:MODE==='test'?TX('測試期間免費'):priceTxt(f)})+'</div>'
@@ -287,12 +314,13 @@ function pvT(it){
   return T}
 function selected(){
   const cat=catOf();if(cat==='full')return C.byId.full;
-  if(UI.cat==='sponsor')return null;
+  if(UI.cat==='sponsor'||UI.cat==='rename')return null;
   const id=UI.sel[cat];if(id==='_def')return'def';
   const it=id&&C.byId[id];if(it&&listFor(cat).includes(it))return it;
   const l=listFor(cat);return l[0]||(UI.view==='coll'&&UI.cat==='theme'?'def':null)}
 function pview(){
   const p=$('#shPv'),it=selected();pvStop();
+  if(UI.cat==='rename'){p.innerHTML='<div class="t">'+TX('改名卡')+'</div><div class="d">'+TX('免費期內改名不消耗改名卡。')+'</div>';return}
   if(UI.cat==='sponsor'){p.innerHTML='<div class="t">'+TX('謝謝你')+'</div><div class="d">'+TX('贊助不會讓遊戲變簡單，也不影響排行榜。稱號與外觀只會給一次，之後的贊助是純粹的支持。')+'</div>';return}
   if(UI.cat==='full'){const f=C.byId.full;p.innerHTML='<div class="t">'+TX('買了之後')+'</div><div class="d">'+TX('每個星座 30% 以後的曲目，標籤從「完整版」變成「通過上一首後開放」，照樣一首一首解鎖。')+'</div>'+(isOwn(f)?'<div class="d" style="color:#8fe388">'+TX('你已擁有完整版。')+'</div>':'');return}
   if(it==='def'){p.innerHTML='<div class="big" id="pvC" style="aspect-ratio:19/9"></div><div class="t">'+TX('預設外觀')+'</div><div class="d">'+TX('光球、尾跡、打擊特效、框線、背景全部回到最初的樣子。')+'</div><div class="btns"><button class="pri" data-act="alldef">'+(C.look().allDef&&!C.state.themeCol?TX('使用中'):TX('使用'))+'</button></div>';
@@ -349,6 +377,7 @@ function act(a){
     render()}
 }
 $('#shGrid').addEventListener('click',e=>{
+  if(e.target.closest('[data-rn]')){rnBuy();return}
   const bb=e.target.closest('[data-buy]');
   if(bb){const it=C.byId[bb.dataset.buy];if(it)buy(it);return}
   const c=e.target.closest('.shIt[data-id]');if(!c)return;

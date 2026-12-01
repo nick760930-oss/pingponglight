@@ -18,6 +18,8 @@ import { moderate } from './moderate.js';
 import { handleBug, bugSweep } from './bugs.js';
 import { handleShop, handleIapNotify } from './shop.js';
 import { handleLv, levelSweep, misconfigured } from './level.js';
+import { handleAi, aiSweep } from './aiapi.js';
+import * as AI from './ai.js';
 export { Hub } from './friends.js';   // presence Durable Object (friends)
 export { Arena, Lobby } from './arena.js';   // v2 multiplayer rooms (2..8) and lobby
 const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';          // no 0/O/1/I/L
@@ -26,7 +28,8 @@ const PROD = /^(https:\/\/pingponglight\.vercel\.app|capacitor:\/\/localhost)$/,
 const okOrigin = (o, env) => !!o && (PROD.test(o) || (env.ALLOW_LOCAL === '1' && LOCAL.test(o)));
 const BASE_H = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 const cors = o => ({ ...BASE_H, 'Access-Control-Allow-Origin': o, Vary: 'Origin' });
-const code4 = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => ALPH[b % ALPH.length]).join('');
+const code4raw = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => ALPH[b % ALPH.length]).join('');
+const code4 = () => { let c = code4raw(); for (let k = 0; k < 20 && AI.aiCodes(Date.now()).has(c); k++) c = code4raw(); return c; };   // never a code a virtual AI room uses (v67)
 const MAX_MSG = 512;                 // largest legitimate message is ~120 bytes
 const BUCKET = 30, REFILL = 8;       // per socket: burst 30, then 8 messages/s (normal peak is ~3/s)
 const MAX_DROPS = 60;                // dropped messages before the socket is closed
@@ -52,7 +55,7 @@ async function limited(env, key) {    // true when this key is over its limit
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([friendSweep(env), moderate(env, 20), bugSweep(env), reportSweep(env), levelSweep(env)])); },   // hourly (wrangler.toml [triggers])
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([friendSweep(env), moderate(env, 20), bugSweep(env), reportSweep(env), levelSweep(env), aiSweep(env)])); },   // hourly (wrangler.toml [triggers])
   async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get('Origin');
     if (misconfigured(env)) { console.error('IAP_ON=1 and SHOP_TEST=1 at the same time: purchases would be live while every item is free. Refusing all requests (set SHOP_TEST to 0).'); return new Response('misconfigured', { status: 503, headers: BASE_H }); }
@@ -62,6 +65,12 @@ export default {
       const H = admin ? BASE_H : cors(origin);
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
       return handleLb(req, env, url.pathname, clientKey(req), origin, H, limited);
+    }
+    if (url.pathname.startsWith('/ai/')) {           // AI opponents: stats, top 100, profile card, my rank (src/aiapi.js)
+      if (!okOrigin(origin, env)) return new Response('forbidden', { status: 403, headers: BASE_H });
+      const H = cors(origin);
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
+      return handleAi(req, env, url.pathname, clientKey(req), H, limited);
     }
     if (url.pathname.startsWith('/bug/')) {          // bug reports from testers (src/bugs.js)
       if (!okOrigin(origin, env)) return new Response('forbidden', { status: 403, headers: BASE_H });
@@ -98,10 +107,12 @@ export default {
     if (req.method !== 'GET') return new Response('method not allowed', { status: 405, headers: BASE_H });
     if (url.pathname === '/' || url.pathname === '/health') return new Response('PingPongLight duel server', { headers: BASE_H });
     if (!okOrigin(origin, env)) return new Response('forbidden', { status: 403, headers: BASE_H });
+    if (url.pathname === '/v') return Response.json(AI.versionInfo(), { headers: { ...cors(origin), 'Cache-Control': 'public, max-age=60' } });   // forced update: the page asks at start, on return to the foreground and every 10 minutes; needs no v, is never answered 426
     const who = clientKey(req);
     if (url.pathname.startsWith('/m/')) {              // v2 multiplayer (see docs/multiplayer-protocol.md)
       if (!env.ARENA || !env.LOBBY) return new Response('off', { status: 503, headers: BASE_H });
       const H = cors(origin), P = url.searchParams, num = (k, d, lo, hi) => P.has(k) ? int(P.get(k), lo, hi) : d;
+      if (!url.pathname.startsWith('/m/ws/') && !(num('v', 0, 0, 9999) >= AI.MIN_V)) return Response.json({ error: 'update' }, { status: 426, headers: H });   // forced update: every request of the multiplayer part carries v (src/ai.js MIN_V); an app that does not is told to update (a connection says its v in its hello, see arena.js)
       const claim = async (code, o) => (await (await env.ARENA.get(env.ARENA.idFromName(code)).fetch('https://arena/claim', { method: 'POST', body: JSON.stringify(o) })).json()).ok;
       const lob = (path, init) => env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch('https://lobby' + path, init);
       if (url.pathname === '/m/new') {
@@ -112,8 +123,13 @@ export default {
       }
       if (url.pathname === '/m/rooms') {
         if (await limited(env, 'mrooms:' + who)) return Response.json({ error: 'slow down' }, { status: 429, headers: { ...H, 'Retry-After': '60' } });
-        const r = await lob('/list?di=' + num('di', -1, -1, 4) + (P.get('space') === '1' ? '&space=1' : ''));
-        return Response.json(await r.json(), { headers: H });
+        const di = num('di', -1, -1, 4), space = P.get('space') === '1';
+        const r = await (await lob('/list?di=' + di + (space ? '&space=1' : ''))).json();
+        // virtual AI rooms (nothing exists until somebody walks in through /m/ws/CODE): a new set every minute, never with a code a real room uses
+        const real = Array.isArray(r.rooms) ? r.rooms : [], used = new Set(real.map(x => x.code).concat(Array.isArray(r.codes) ? r.codes : [])), now = Date.now();
+        const virt = AI.aiRoomsAt(Math.floor(now / 60000)).filter(x => !used.has(x.code) && (di < 0 || x.di === di) && !(space && x.n >= x.max))
+          .map(x => ({ code: x.code, host: x.name, name: x.name, song: x.song, di: x.di, n: x.n, max: x.max, phase: 'lobby', qm: false, ai: 1, aid: x.aid }));
+        return Response.json({ rooms: real.concat(virt).slice(0, 30) }, { headers: H });
       }
       if (url.pathname === '/m/match') {
         if (await limited(env, 'mnew:' + who)) return Response.json({ error: 'slow down' }, { status: 429, headers: { ...H, 'Retry-After': '60' } });
@@ -130,6 +146,8 @@ export default {
       if (mw) {
         if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: BASE_H });
         if (await limited(env, 'mws:' + who)) return new Response('slow down', { status: 429, headers: { ...BASE_H, 'Retry-After': '60' } });
+        const spec = AI.aiRoomByCode(mw[1], Date.now());   // a listed AI room: it is created now, with its host AI (a live room with that code is left as it is)
+        if (spec) { try { await claim(mw[1], { ai: { song: spec.song, di: spec.di, max: spec.max, ais: spec.ais } }); } catch (e) {} }
         return env.ARENA.get(env.ARENA.idFromName(mw[1])).fetch(req);
       }
       return new Response('not found', { status: 404, headers: BASE_H });

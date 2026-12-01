@@ -332,6 +332,10 @@ export class Hub {
     }
     if (req.method !== 'POST' || !url.pathname.startsWith('/i/')) return new Response('not found', { status: 404 });
     let b; try { b = await req.json(); } catch (e) { return Response.json({ error: 'bad' }, { status: 400 }); }
+    if (url.pathname === '/i/count') {                      // { } -> { n }: how many signed-in players are connected right now (GET /ai/stats); nothing else about them
+      const ids = new Set(); for (const w of this.socks()) { const a = this.info(w); if (a.pid) ids.add(a.pid); }
+      return Response.json({ n: ids.size });
+    }
     if (url.pathname === '/i/status') {                     // { ids } -> { on: { id: { st, song } } } for the ones online
       const want = new Set(Array.isArray(b.ids) ? b.ids : []), on = {};
       for (const w of this.socks()) {

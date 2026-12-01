@@ -1,5 +1,5 @@
 // PingPongLight service worker: offline support for the static site.
-const CACHE = 'ppl-v66';
+const CACHE = 'ppl-v67';
 const PRECACHE = [
   './',
   'index.html',

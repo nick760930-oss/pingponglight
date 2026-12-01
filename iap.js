@@ -14,7 +14,7 @@ const inflight=new Map();                                          // txid -> Pr
 
 // light (level system): three consumable bottles and the monthly pass. The game's level page (game.js) buys them through the same buy();
 // the server's answer carries the new light, which is handed to game.js (PPLG.lvFrom) at once
-const LIGHT=['com.nocticat.pingponglight.light.s','com.nocticat.pingponglight.light.m','com.nocticat.pingponglight.light.l','com.nocticat.pingponglight.pass'];
+const LIGHT=['com.nocticat.pingponglight.light.s','com.nocticat.pingponglight.light.m','com.nocticat.pingponglight.light.l','com.nocticat.pingponglight.pass','com.nocticat.pingponglight.rename'];   // v67: the rename card (consumable) is listed with them so its store price is loaded
 const pids=()=>C.items.filter(i=>i.pid).map(i=>i.pid).concat(LIGHT);
 const lvFrom=st=>{try{if(st&&typeof G.lvFrom==='function')G.lvFrom(st)}catch(e){}};
 async function loadProducts(){

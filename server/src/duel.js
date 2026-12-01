@@ -83,14 +83,18 @@ export function ordering(round, recs, now) {
     const sn = snap.get(r.i), pid = sn && !sn.dup && sn.pid ? sn.pid : 0;
     const valid = !!pid && (vr ? vr.n >= need : (!r.fin && !!r.off && (r.n || 0) >= need));   // no log: only a seat that left without finishing (a legacy phone with a fin is never valid)
     const grp = r.fin ? (o.ok ? 0 : 1) : (r.off ? 3 : 2);
-    return { r, o, vr, pid, valid, grp };
+    return { r, o, vr, pid, valid, grp, ai: r.ai ? 1 : 0, sh: r.sh ? 1 : 0 };    // an AI seat (v67) has no account: never valid, never counted; a starshade seat (another player's stored run) neither
   });
   eff.sort((a, b) => a.grp - b.grp || b.o.s - a.o.s || a.r.i - b.r.i);
   const valid = eff.filter(e => e.valid).length;
   const dur = c ? c.dur / c.spd[round.di] * 900 : Infinity;
   const counts = valid >= 2 && now - round.at >= dur;
-  const seatInfo = new Map(eff.map((e, k) => [e.r.i, { place: k + 1, eff: e.o, valid: e.valid, pid: e.pid, vr: e.vr, fin: e.r.fin, off: !!e.r.off, n: e.r.n || 0, ls: e.r.s || 0 }]));
-  return { rows: eff.map(e => ({ i: e.r.i, name: e.r.name, cos: e.r.cos, ...e.o, v: counts && e.valid ? 1 : 0 })), seatInfo, valid, counts, N };
+  // v67: AIs sit in the result like anybody, but the places that count (duelp, rank, experience) are the places among the real seats only (place 0 = an AI seat).
+  // solo = exactly one valid real seat with AI seats in the round and the song long enough gone: no duel is written, the seat gets the single-player clear experience (level.js aiSoloXp)
+  let hk = 0;
+  const seatInfo = new Map(eff.map(e => [e.r.i, { place: e.ai || e.sh ? 0 : ++hk, eff: e.o, valid: e.valid, pid: e.pid, vr: e.vr, fin: e.r.fin, off: !!e.r.off, n: e.r.n || 0, ls: e.r.s || 0 }]));
+  const hasAi = eff.some(e => e.ai || e.sh), solo = valid === 1 && hasAi && now - round.at >= dur ? eff.find(e => e.valid) : null;
+  return { rows: eff.map(e => ({ i: e.r.i, name: e.r.name, cos: e.r.cos, ...e.o, v: counts && e.valid ? 1 : 0, ...(e.ai ? { ai: 1, aid: e.r.aid } : e.sh ? { sh: 1, sd: e.r.sd } : {}) })), seatInfo, valid, counts, N, ai: hasAi, solo: solo ? { i: solo.r.i, pid: solo.pid, vr: solo.vr, ok: !!solo.o.ok } : null };
 }
 
 // What a settled round needs from the database (settle's `facts`):

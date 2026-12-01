@@ -9,6 +9,7 @@ import { testMode, cosOf, owns, grantStmts, SLOTS } from './cos.js';
 import { NA, achRecalc, achLocal, achList } from './ach.js';
 import { loadRoot, iapProcess, iapNotify } from './iap.js';
 import { progState } from './level.js';
+import { renameInfo } from './rename.js';
 
 const MAX_BODY = 16384, MAX_IAP_BODY = 90000, MAX_JWS = 16;
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
@@ -24,11 +25,11 @@ export async function shopState(db, env, pl) {
     db.prepare('SELECT COALESCE(SUM(amt), 0) AS s FROM iaptx WHERE pid = ?1 AND revoked = 0').bind(pl.id).first(),
   ]);
   const owned = own.results.map(r => r.item).filter(i => CATALOG[i]), c = eq.get(pl.id) || { avatar: '', plate: '', title: '', cmc: 0 };
-  const a = await achList(db, pl.id), lv = pl.ph ? await progState(db, pl.ph, Date.now(), false) : null;   // level and light (src/level.js): the app updates its light total after a purchase from this
+  const a = await achList(db, pl.id), lv = pl.ph ? await progState(db, pl.ph, Date.now(), false) : null, ri = await renameInfo(db, pl.id, Date.now());   // level and light (src/level.js): the app updates its light total after a purchase from this
   return {
     mode: t ? 'test' : 'web', id: pl.id, owned, full: owned.includes('full'), sponsor: sp ? sp.s : 0,
     equip: { avatar: c.avatar, plate: c.plate, title: c.title }, cmc: c.cmc,
-    ach: a.list, pts: a.pts, na: NA, ...(lv ? { light: lv.light, lv } : {}),
+    ach: a.list, pts: a.pts, na: NA, ...(lv ? { light: lv.light, lv } : {}), ...(ri ? { nfree: ri.nfree, free: ri.free, rncard: ri.rncard } : {}),   // rename cards (v67)
   };
 }
 

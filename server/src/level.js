@@ -10,6 +10,7 @@
 import { CHARTS } from './charts.js';
 import { CATALOG } from './catalog.js';
 import { grantStmts } from './cos.js';
+import { renameInfo } from './rename.js';
 
 export const XP_BASE = [30, 45, 70, 20, 105];            // by difficulty index (DIFFS order: 簡單 普通 困難 入門 專家)
 export const MULT_COST = { 1: 0, 2: 5, 3: 10, 4: 15 };
@@ -141,7 +142,7 @@ export async function settle(db, ph, pid, now, o) {
     if (kind === 'clear') {
       const m = Number.isInteger(o.m) && o.m >= 1 && o.m <= 4 ? o.m : 1, total = L.nat + row.sub + row.paid;
       for (used = m; used > 1; used--) if (MULT_COST[used] <= total && dsp0 + MULT_COST[used] <= DAY_SPEND_CAP) break;   // the highest multiplier that can be paid for (x1 is free)
-      cost = MULT_COST[used]; mult = m;
+      cost = MULT_COST[used]; mult = o.keepMult ? row.mult : m;   // a round with AI seats (m = 1) keeps the multiplier the player chose
       gain = xpClear(o.song, o.d, o.acc, used, half); base = xpClear(o.song, o.d, o.acc, 1, half); secs = playSecs(o.song, o.d);
       if (from.lv === 1) { gain = Math.max(gain, needAt(1) - row.xp); if (used === 1) base = gain; }   // the first clear lifts a level-1 player to level 2 (at least): a short, low-accuracy clear still gets there
     } else if (kind === 'duel') {                              // a duel round the server judged: x2..x3.5, no light spent
@@ -318,6 +319,20 @@ export async function duelXp(db, res, start, now) {
   return out;
 }
 
+// One real player in a round with AI seats (the round does not count as a duel: no duels / duelp rows, no rank points): the experience of a single-player clear of this chart,
+// without any light multiplier (m = 1, nothing is spent), once per round and player (duelxp). The caller has checked what a clear needs (a log that passed duelJudge, the whole song, 90 % of its length gone).
+// -> { pid, lv } or null (already given, no such player, no progress table)
+export async function aiSoloXp(db, round, pid, acc, now) {
+  try {
+    const p = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(pid).first(); if (!p) return null;
+    const g = await db.prepare('INSERT OR IGNORE INTO duelxp (did, pid, ts) VALUES (?1, ?2, ?3)').bind(round.id, pid, now).run();
+    if (!g.meta || g.meta.changes !== 1) return null;
+    const lv = await settle(db, p.ph, pid, now, { song: round.song, d: round.di, kind: 'clear', m: 1, keepMult: true, acc, start: round.at });
+    if (!lv) { await db.prepare('DELETE FROM duelxp WHERE did = ?1 AND pid = ?2').bind(round.id, pid).run(); return null; }
+    return { pid, lv };
+  } catch (e) { try { await db.prepare('DELETE FROM duelxp WHERE did = ?1 AND pid = ?2').bind(round.id, pid).run(); } catch (e2) {} return null; }
+}
+
 // ---- HTTP: /lv/me ----
 const MAX_BODY = 2048;
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
@@ -338,6 +353,7 @@ export async function handleLv(req, env, path, who, H, limited) {
     const row = await ensureProg(db, ph, now);
     const pl = await db.prepare('SELECT id FROM players WHERE ph = ?1').bind(ph).first();
     if (pl) { try { await lvCatchUp(db, ph, pl.id, now); } catch (e) {} }
-    return json({ lv: lvState(row, now) });
+    const ri = pl ? await renameInfo(db, pl.id, now) : null;   // rename card state of a registered player: nfree (end of the free period, ms), free (ms left), rncard (cards held)
+    return json({ lv: lvState(row, now), ...(ri ? { nfree: ri.nfree, free: ri.free, rncard: ri.rncard } : {}) });
   } catch (e) { return json({ error: 'off' }, 503); }
 }

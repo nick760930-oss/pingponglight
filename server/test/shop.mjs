@@ -180,8 +180,8 @@ async function suiteA(PKI) {
   r = await post('/fr/list', { pk: c.pk }); const fr = r.j.friends.find(x => x.id === d2.id);
   ok(fr && fr.avatar === 'avatar.moonnote' && fr.plate === '' && fr.title === '' && fr.cmc > 0, 'friend list carries avatar, plate, title, cmc');
   ok((await post('/ach/sync', { pk: c.pk })).j.ach.some(a => a.id === '雙星相遇'), '雙星相遇 (first friend) earned on sync');
-  const room = await (await fetch(BASE + '/m/new?pub=0&max=4&di=1', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } })).json();
-  const ws = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + room.code, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => res(w)); w.on('error', () => res(w)); });
+  const room = await (await fetch(BASE + '/m/new?pub=0&max=4&di=1&v=67', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } })).json();
+  const ws = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + room.code, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => { w.send(JSON.stringify({ t: 'hello', v: 67 })); res(w); }); w.on('error', () => res(w)); });
   ws.send(JSON.stringify({ t: 'auth', pk: c.pk })); await sleep(800);
   const seat = (ws.msgs.filter(m => m.t === 'room').pop() || { players: [] }).players[0];
   ok(seat && seat.plate === '' && seat.avatar === '' && seat.title === T('新星') && seat.cmc > 0, 'room seat carries avatar, plate, title, cmc: ' + JSON.stringify(seat));
@@ -223,7 +223,7 @@ async function suiteA(PKI) {
     ok((await post('/shop/state', { pk: X.pk })).j.equip.avatar === 'avatar.jelly', 'state keeps showing it to the buyer');
     await submit(X.pk, 'green', 0, perfect('green', 0)); r = await post('/lb/board', { song: 'green', d: 0 }); row = r.j.top.find(x => x.id === X.id);
     ok(row && row.avatar === '', 'the leaderboard shows the default avatar for a sandbox item');
-    const wx = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + room.code, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => res(w)); w.on('error', () => res(w)); });
+    const wx = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + room.code, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => { w.send(JSON.stringify({ t: 'hello', v: 67 })); res(w); }); w.on('error', () => res(w)); });
     wx.send(JSON.stringify({ t: 'auth', pk: X.pk })); await sleep(800);
     const sx0 = (wx.msgs.filter(m => m.t === 'room').pop() || { players: [] }).players[0]; ok(sx0 && sx0.avatar === '', 'a room seat shows the default avatar for a sandbox item: ' + JSON.stringify(sx0)); wx.close();
     r = await post('/iap/verify', { pk: X.pk, jws: sx({ productId: 'com.nocticat.pingponglight.sponsor.300', type: 'Consumable' }) });

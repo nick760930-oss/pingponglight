@@ -138,6 +138,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .mini b,.lbl b{font-variant-numeric:tabular-nums}
 .m1{color:#ffd36b}.m2{color:#d7deef}.m3{color:#e0a87a}
 .sdet .grow{flex:1 1 auto}
+.bm{display:contents}   /* the best result and the top 3: one block on short screens (see max-height:440px) */
 .sdet .act{display:flex;gap:8px}
 .sdet .act .pri{flex:1 1 auto;font-size:var(--f-lg);letter-spacing:.12em}
 @media (max-height:380px){.sr{min-height:44px}.sdet{gap:5px}.sdet h3{font-size:var(--f-lg)}.best .bk{font-size:22px}}
@@ -157,6 +158,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .lbl .opt{display:flex;gap:8px;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--ln-weak);background:rgba(255,255,255,.03)}
 .lbme{min-height:40px;border:1px solid var(--ln-acc);border-radius:var(--r-m);background:rgba(124,240,255,.07)}
 .lbme .nmc{font-weight:700}
+.lbme>.mnote{grid-column:1/-1;font-weight:400;color:#8a93c0;text-align:left;padding:6px 0;line-height:1.35}   /* a one-line note takes the whole row (it used to sit in the narrow name column and wrap with a blank on the left) */
 .lbn{margin:0;font-size:var(--f-xs);color:#8a93c0;text-align:center}
 .lbmsg{padding:20px;text-align:center;color:var(--dim);font-size:var(--f-md)}
 /* result: leaderboard line */
@@ -521,8 +523,8 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .lrw .rk{position:absolute;left:7px;top:5px;font-size:15px;font-weight:800;color:#c3caf0;width:16px;text-align:center}
 .lrw .nm{position:absolute;left:30px;top:5px;right:64px;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrw .ss{position:absolute;right:8px;top:5px;font-size:12.5px;font-variant-numeric:tabular-nums;color:#dfe3ff;font-weight:600}
-.lrw .jd{position:absolute;right:8px;top:20px;font-size:9.5px;font-weight:800;opacity:0;white-space:nowrap}
-.lrw .cb{position:absolute;left:30px;top:21px;font-size:9.5px;font-weight:800;line-height:12px;letter-spacing:.04em;white-space:nowrap;
+.lrw .jd{position:absolute;right:8px;top:20px;font-size:10px;font-weight:800;opacity:0;white-space:nowrap}
+.lrw .cb{position:absolute;left:30px;top:21px;font-size:10px;font-weight:800;line-height:12px;letter-spacing:.04em;white-space:nowrap;
   background:linear-gradient(90deg,#ff9a4a 0,#ffd36b 35%,#fff 50%,#ffd36b 65%,#ff9a4a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
   animation:mpCbs 1.1s linear infinite,mpCbg .55s ease-in-out infinite alternate}
 @keyframes mpCbs{from{background-position:120% 0}to{background-position:-100% 0}}
@@ -542,13 +544,13 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .lrw.fire{animation:mpFire .5s infinite,mpJit .09s infinite}
 @keyframes mpFire{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(255,170,60,.55),0 0 6px rgba(255,150,40,.25)}50%{box-shadow:inset 0 0 0 2px #ffd36b,0 0 16px 3px rgba(255,160,50,.75)}}
 @keyframes mpJit{0%,100%{transform:translate(0,0)}25%{transform:translate(-1px,.5px)}50%{transform:translate(1px,-.5px)}75%{transform:translate(-.5px,-.5px)}}
-.mplad.cmp .lrw .nm{top:3px}.mplad.cmp .lrw .ss{top:3px}.mplad.cmp .lrw .cb{top:18px;font-size:9px;line-height:10px}.mplad.cmp .lrw .jd{top:18px}.mplad.cmp .lrw .bar{height:3px}
+.mplad.cmp .lrw .nm{top:3px}.mplad.cmp .lrw .ss{top:3px}.mplad.cmp .lrw .cb{top:18px;font-size:10px;line-height:10px}.mplad.cmp .lrw .jd{top:18px}.mplad.cmp .lrw .bar{height:3px}
 #menu.room .sdet>*{flex-shrink:0}#menu.room .sdet>.grow{flex-shrink:1}
 .mpk{position:absolute;width:8px;left:-10px;border:2px solid #ff6f95;border-right:0;border-radius:8px 0 0 8px;opacity:0;transition:top .45s,height .45s,opacity .3s}
 .mpk.on{opacity:1;animation:mpLk .5s infinite alternate}@keyframes mpLk{to{border-color:#ffd36b;filter:drop-shadow(0 0 4px #ff6f95)}}
-.lrw .gp{position:absolute;left:30px;top:21px;font-size:9.5px;font-weight:800;line-height:12px;white-space:nowrap;display:flex;gap:6px}.lrw.me .cb{display:none}
-.lrw .gp .cool{color:#7cf0ff}.lrw .gp .hot{color:#ff6f95;text-shadow:0 0 8px rgba(255,80,130,.8)}.mplad.cmp .lrw .gp{top:18px;font-size:9px;line-height:10px}
-.mplad.cmp .lrw .cb,.mplad.cmp .lrw .gp{top:auto;bottom:1px}.mplad.cmp .lrw .bar{left:78px;right:56px;bottom:5px}.mplad.cmp .lrw.me .bar{left:86px}.mplad.cmp .lrw .jd{top:auto;bottom:4px;font-size:8.5px;line-height:10px}.mplad.cmp .lrw .nm,.mplad.cmp .lrw .ss{top:2px;font-size:11.5px;line-height:14px}
+.lrw .gp{position:absolute;left:30px;top:21px;font-size:10px;font-weight:800;line-height:12px;white-space:nowrap;display:flex;gap:6px}.lrw.me .cb{display:none}
+.lrw .gp .cool{color:#7cf0ff}.lrw .gp .hot{color:#ff6f95;text-shadow:0 0 8px rgba(255,80,130,.8)}.mplad.cmp .lrw .gp{top:18px;font-size:10px;line-height:10px}
+.mplad.cmp .lrw .cb,.mplad.cmp .lrw .gp{top:auto;bottom:1px}.mplad.cmp .lrw .bar{left:78px;right:56px;bottom:5px}.mplad.cmp .lrw.me .bar{left:86px}.mplad.cmp .lrw .jd{top:auto;bottom:4px;font-size:10px;line-height:10px}.mplad.cmp .lrw .nm,.mplad.cmp .lrw .ss{top:2px;font-size:11.5px;line-height:14px}
 .mpsp{position:absolute;left:0;top:0;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 4px 1px var(--pc);opacity:0}
 .mpsp.big{width:4px;height:4px;background:var(--pc);box-shadow:0 0 6px var(--pc)}
 .mpfr{position:fixed;pointer-events:none;border-radius:8px;opacity:0;box-shadow:0 0 0 2px rgba(255,95,162,.85),0 0 30px rgba(255,95,162,.5)}
@@ -602,8 +604,8 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dbtn{display:flex;gap:8px;margin-top:auto}.dbtn button{flex:1;min-width:0;padding:0 6px}
 @media (max-height:420px){#end.duel .res{padding:8px 12px}.dtr{height:24px;font-size:var(--f-sm)}.dres{font-size:34px;margin-top:4px}.pod .bk{font-size:18px;line-height:1}.pod .p1 .bk{height:46px}.pod .p2 .bk{height:34px}.pod .p3 .bk{height:26px}.dbtn button{min-height:var(--bh-m)}}
 .dtr{flex:0 0 auto}@media (max-height:345px){.dtr{height:21px;font-size:var(--f-xs)}.dres{font-size:28px}.dme{font-size:var(--f-xs)}}
-@media (max-width:640px){#end.duel .dend{grid-template-columns:170px minmax(0,1fr);gap:10px}.dtr{grid-template-columns:18px minmax(0,1fr) 62px 30px 40px}.dtr>:nth-child(6){display:none}.dres{font-size:30px}}
-@media (max-width:640px){html[lang="en"] .dtr,html[lang="ja"] .dtr{grid-template-columns:18px minmax(0,1fr) 56px 50px 40px}}
+@media (max-width:780px){#end.duel .dend{grid-template-columns:170px minmax(0,1fr);gap:10px}.dtr{grid-template-columns:18px minmax(0,1fr) 62px 30px 58px}.dtr>:nth-child(6){display:none}.dres{font-size:30px}}
+@media (max-width:780px){html[lang="en"] .dtr,html[lang="ja"] .dtr{grid-template-columns:18px minmax(0,1fr) 56px 50px 58px}}
 @media (max-width:620px){.mpj{grid-template-columns:1fr}}
 .dpl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .dpl span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--ln);font-size:var(--f-base)}
@@ -982,7 +984,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 @media (max-height:430px){#shHud{font-size:12.5px}#shHud b{font-size:15px}#shHud .pl{padding:1px 10px}}
 .shtag{display:inline-block;font-style:normal;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:7px;background:rgba(190,170,255,.18);color:#d9ccff;border:1px solid rgba(190,170,255,.5)}
 .shc,.chc{max-width:420px;text-align:center}.shaT,.chK{font-size:18px;font-weight:800}.shaS{color:var(--dim);font-size:13px;margin:6px 0 12px}.shaP{font-size:13px;margin:0 0 4px}
-#chGo:disabled{opacity:.6;cursor:default}.chK{font-size:14px;font-weight:600;color:var(--dim)}.chS{font-size:22px;font-weight:800;margin:6px 0}.chG,.chT{font-size:13px;color:var(--dim);margin:2px 0}.chT{color:#ffd36b}
+#bNick:disabled{opacity:.45;cursor:default}#bNick:disabled:active{transform:none}#chGo:disabled{opacity:.6;cursor:default}.chK{font-size:14px;font-weight:600;color:var(--dim)}.chS{font-size:22px;font-weight:800;margin:6px 0}.chG,.chT{font-size:13px;color:var(--dim);margin:2px 0}.chT{color:#ffd36b}
 .rch{text-align:left;font-size:14px;font-weight:800;margin:4px 0 0;padding:3px 12px;border-radius:999px;display:inline-block;background:rgba(255,211,107,.16);color:#ffd36b}.rch.no{background:rgba(255,120,140,.14);color:#ff9aa8}.rch[hidden]{display:none}
 .rchal{margin-top:10px;width:100%}.rchal[hidden]{display:none}
 .ivB{padding:6px 4px;text-align:left;max-width:560px}.ivB h3{margin:0 0 6px;font-size:16px}.ivCode{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.ivCode b{font-size:24px;letter-spacing:5px;color:var(--accent)}
@@ -1003,6 +1005,88 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 @media (max-height:410px){#lvp{padding-top:8px}#lvp .back{min-height:32px}}   /* v66: phones on their side (375 to 402 tall) with a 21px home bar: the header gives the road a little height back */
 @media (max-height:380px){.lvN .pv{height:32px}.lvDot{height:16px}}   /* v66: 667x375 / 812x375: every road node keeps its status line at least 8px above the bottom edge in zh, ja and en */
 .lvShRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}.lvShare{margin-top:0}   /* as wide as the card above it */
+
+/* ---- v67: AI opponents (AI tag, lobby line, AI board, AI star card, rename info) ---- */
+.aitg{display:inline-flex;align-items:center;flex:0 0 auto;font-style:normal;font-size:10.5px;font-weight:800;line-height:1;letter-spacing:.04em;padding:2px 5px;margin-left:5px;border-radius:5px;color:#c9b6ff;background:rgba(150,120,255,.16);border:1px solid rgba(176,150,255,.55);vertical-align:middle}
+.rm .nm,.seat .nm,.lrw .nm,.aiRc .vs{display:flex;align-items:center;min-width:0}
+.rm .nm .nt,.seat .nm .nt,.lrw .nm .nt,.aiRc .vs .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lrw .nm .aitg{margin-left:4px;padding:1px 4px;font-size:10px}
+/* a phrase an AI (or a person) says while the race or the result is on: a bubble on that seat's row, about 2 s (game.js mpSayFloat) */
+.lrw .sayb,.dtr .sayb{position:absolute;z-index:6;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:10px;background:linear-gradient(160deg,#22285a,#12143a);border:1px solid var(--ln-acc);box-shadow:0 0 12px rgba(80,120,255,.4);color:var(--fg);font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;pointer-events:none;animation:sayOut 2.2s ease-out forwards}
+.lrw .sayb{inset:0}.dtr .sayb{right:4px;top:2px;bottom:2px;max-width:62%}
+.sayb .sn{display:flex;align-items:center;min-width:0;flex:0 0 auto;max-width:48%;color:#c3caf0}.sayb .sn .nt{overflow:hidden;text-overflow:ellipsis;min-width:0}.sayb .sn .aitg{margin-left:3px;padding:1px 3px}
+.sayb .sp{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.sayb img{height:1.1em;vertical-align:-.2em}
+.dtr{position:relative}
+@keyframes sayOut{0%{opacity:0;transform:translateY(3px)}10%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.lrw .sayb,.dtr .sayb{animation:none}}
+.seat .nm .aitg{margin-left:4px}
+.aitg.sh{color:#9fe8ff;background:rgba(96,200,255,.14);border-color:rgba(120,210,255,.55)}.pod .pc .pn .aitg{margin-left:4px}
+.who .aitg{margin-left:0}.aiw{cursor:pointer}.aiw:focus-visible{outline:2px solid var(--accent);border-radius:var(--r-s)}
+.mpstat{text-align:center;font-size:var(--f-sm);color:var(--dim);margin:0 40px 2px;line-height:1.4}
+.mpr h3 #dAiTop{margin-left:auto}
+.lbk{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lbtab{display:flex;gap:6px}.lbtab button{border-radius:999px;color:#cfd5f5;background:rgba(255,255,255,.05);border:1px solid var(--ln);white-space:nowrap}.lbtab button.on{background:rgba(124,240,255,.13);color:var(--accent);border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:700}
+.lbl .lbrow.aib{cursor:pointer}.lbl .lbrow.aib:hover{background:rgba(255,255,255,.04)}.lbl .lbrow.aib:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lbl .lbrow.aib .gt{color:#8a93c0;text-align:center}
+.lbl .lbrow .nmc .who{max-width:100%}
+.lbl .lbrow .nmc .who .aitg{flex:0 0 auto}
+#aip{z-index:7;background:radial-gradient(70% 85% at 20% 40%,var(--pg2,rgba(124,240,255,.14)),transparent 72%),#03040c;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+#aip .lvInfo .nn{display:inline-flex;align-items:center;justify-content:center;gap:0}
+.lvEq button.ro{pointer-events:none}
+.aiT{display:flex;flex-direction:column;gap:4px}
+.aiTr{display:grid;grid-template-columns:minmax(52px,.8fr) 1.2fr 1.2fr minmax(56px,.8fr);gap:6px;align-items:center;padding:0 10px;min-height:34px;border-radius:var(--r-m);background:rgba(255,255,255,.04);font-size:var(--f-md);font-variant-numeric:tabular-nums}
+.aiTr.hd{min-height:20px;background:none;font-size:var(--f-xs);color:var(--dim)}
+.aiTr>span:nth-child(n+2){text-align:right}
+.aiFv{display:flex;flex-wrap:wrap;gap:6px}.aiFv span{padding:6px 12px;border-radius:999px;border:1px solid var(--ln);background:rgba(255,255,255,.05);font-size:var(--f-md)}
+.aiRc{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:6px 10px;border-radius:var(--r-m);background:rgba(255,255,255,.04);font-size:var(--f-md)}
+.aiRc b{font-size:var(--f-md);text-align:center}.aiRc b.w{color:#8fe388}.aiRc b.l{color:#ff8a9a}
+.aiRc .mt{font-size:var(--f-sm);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}.aiRc .dt{font-size:var(--f-xs);color:var(--dim);white-space:nowrap}
+.nkinfo{color:#7cf0ff!important}.nkinfo.warn{color:#ffb86b!important}
+.sws .shnote{flex:1 1 150px;min-width:0;font-size:var(--f-xs);color:var(--dim);line-height:1.4;text-align:left;align-self:center}
+@media (max-height:480px){.mpstat{font-size:var(--f-xs);margin-bottom:0}.aiTr{min-height:28px}.aiRc{padding:4px 10px}.lbk{gap:8px}}
+@media (max-width:700px){.aiRc{grid-template-columns:26px minmax(0,1fr) auto}.aiRc .dt{display:none}.aiRc .mt{max-width:34vw}}
+/* v67: on short screens (up to 440 px high: every phone held sideways) the song page's right-hand panel (title, facts, level buttons, practice, light multiplier, best, top 3, buttons) and the room's panel never scroll:
+   tighter spacing and type, the same information (text stays 11 px or more) */
+@media (max-height:440px){
+#menu{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.sel{gap:4px}
+#menu .selTop{gap:10px}
+#menu .selTop .back{min-height:30px;padding:0 12px;font-size:var(--f-md)}
+#menu .tabs button{padding:5px 2px 4px}
+#menu .sdet,#menu:not(.room) .sdet{gap:2px;padding-left:12px;overflow-y:auto}
+#menu:not(.room) .bm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 8px;align-items:start;border-top:1px solid var(--ln-weak);padding-top:1px}
+#menu:not(.room) .bm .mini{border-top:0;border-left:1px solid var(--ln-weak);padding-left:8px}
+#menu:not(.room) .bm .mini>div{grid-template-columns:14px minmax(0,1fr) auto}
+#menu:not(.room) .bm .mini>div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu .sdet h3{font-size:var(--f-lg);line-height:1.15}
+#menu .sdet .kicker{font-size:var(--f-xs);letter-spacing:.06em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu .sdet .mt{font-size:var(--f-xs);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu .sdet .seg button{min-height:32px;padding-top:2px;padding-bottom:2px;line-height:1.15}
+#menu .sdet .seg button small{line-height:1.1}
+#menu .pracw{padding:0 8px;gap:2px}
+#menu .pracw button.tog{height:32px}
+#menu .pracw button.tog::before{top:3px}#menu .pracw button.tog::after{top:6px}
+#menu .pracw .pr .mseg button{min-height:26px}
+#menu .pracw .px{line-height:1.3}
+#menu .mulw{gap:1px}
+#menu .mulh{font-size:var(--f-xs)}
+#menu .mseg button{min-height:30px;padding-top:1px;padding-bottom:1px;line-height:1.15}
+#menu .mulx{line-height:1.25}
+#menu .best{gap:6px;line-height:1.3;font-size:var(--f-xs);min-width:0}
+#menu .best .bk{font-size:20px;min-width:20px}
+#menu .mini{font-size:var(--f-xs)}
+#menu .mini>div{padding:1px 0;gap:6px}
+#menu .mini>p{margin:2px 0}
+@media (max-width:700px){#menu .sdet{width:280px}}
+#menu .sdet .act{gap:6px;padding-top:1px}
+#menu .sdet .act .pri,#menu .sdet .act button{min-height:34px;padding:0 14px}
+#menu.room #bSay{min-height:34px}
+#menu.room .selTop{gap:8px}
+#menu.room #rseats{gap:6px 5px;padding-top:6px}
+#menu.room .rnote{font-size:var(--f-xs);line-height:1.3;min-height:0}
+#menu.room .ttl{gap:0 8px}
+#menu.room .sdet{gap:1px}
+}
 </style>
 </head>
 <body>
@@ -1057,10 +1141,11 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
       <p class="tip" id="sT"></p>
       <div class="seg" id="diffs"></div>
       <div class="pracw" id="pracW" hidden></div>
+      <div class="pracw" id="fillW" hidden></div>
       <div class="rnote" id="rnote"></div>
       <div class="mulw" id="mulW"><div class="mulh"><span>光能倍率</span><span class="lgt" id="mulL"></span></div><div class="mseg" id="mulS" role="group" aria-label="光能倍率"></div><div class="mulx" id="mulX"></div></div>
-      <div class="best" id="sB"></div>
-      <div class="mini" id="sMini"></div>
+      <div class="bm"><div class="best" id="sB"></div>
+      <div class="mini" id="sMini"></div></div>
       <div class="grow"></div>
       <div class="act"><button id="bSay" aria-label="快速發言" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-8l-4.5 3.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M8 10.8h.01M12 10.8h.01M16 10.8h.01" stroke-width="2.6"/></svg></button><button id="bLb">排行榜</button><button class="pri" id="bGo">開始</button></div>
     </div>
@@ -1118,6 +1203,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 <div class="ov hidden" id="duel"><div class="card mpc">
   <button class="xbtn" id="dX" aria-label="關閉">✕</button>
   <div class="kicker">多人對戰 · 2～8 人</div>
+  <div class="mpstat" id="dStat" hidden></div>
   <div class="row" hidden><input id="dName" placeholder="最多 8 個中文字或 16 個英數字" autocomplete="nickname"></div>
   <div id="dJoin" class="mpj">
     <div class="mpq">
@@ -1128,18 +1214,13 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
       <div class="row"><input id="dCode" maxlength="4" placeholder="房號" autocomplete="off" inputmode="latin" aria-label="房號"><button id="dGo">加入</button></div>
     </div>
     <div class="mpr">
-      <h3>公開房間 <button class="sm" id="rRef">重新整理</button></h3>
+      <h3>公開房間 <button class="sm" id="rRef">重新整理</button><button class="sm" id="dAiTop">AI 榜</button></h3>
       <div class="rlist" id="dRooms"><div class="lbmsg">載入中⋯</div></div>
     </div>
   </div>
   <p id="dMsg" style="color:#ffb86b;font-size:13px;min-height:1.2em"></p>
 </div></div>
 
-<div class="ov hidden" id="shAsk"><div class="card shc" role="dialog" aria-modal="true" aria-labelledby="shaT">
-  <div class="shaT" id="shaT">正在尋找對手⋯</div><div class="shaS" id="shaS"></div>
-  <p class="shaP">目前沒有可配對的玩家，可改與其他玩家的最佳紀錄對戰。</p>
-  <div class="row"><button class="pri" id="shaGo">與星影對戰</button><button id="shaWait">繼續等待</button></div>
-</div></div>
 <div class="ov hidden" id="chv"><div class="card chc" role="dialog" aria-modal="true" aria-labelledby="chK">
   <div class="chK" id="chK"></div><div class="chS" id="chS"></div><div class="chG" id="chG">分數超過即挑戰成功。</div><div class="chT" id="chT" hidden>首次遊玩將先進行約 1 分鐘的新手教學。</div>
   <div class="row"><button class="pri" id="chGo">接受挑戰</button><button id="chNo">返回主畫面</button></div>
@@ -1184,9 +1265,11 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
     <span class="sw"><label id="lMl" for="tMl">音樂隨連擊變化</label><button class="tog" id="tMl" role="switch" aria-labelledby="lMl"></button></span>
     <span class="sw"><label id="lVib" for="tVib">震動回饋</label><button class="tog" id="tVib" role="switch" aria-labelledby="lVib"></button></span>
     <span class="sw" id="swShade"><label id="lShade" for="tShade">我的紀錄可當星影</label><button class="tog" id="tShade" role="switch" aria-labelledby="lShade"></button></span>
+    <span class="shnote" id="shNote">你的最佳紀錄可能以星影形式出現在其他玩家的遊戲中。</span>
   </div>
   <div class="srow" id="langRow"><label id="lLang">語言 Language</label><div class="seg" id="langSeg" role="radiogroup" aria-labelledby="lLang"></div></div>
   <div class="srow"><label>暱稱</label><span class="v" id="sNick" style="flex:1 1 auto;text-align:left;margin-left:6px"></span><button id="bNick">變更暱稱</button></div>
+  <p class="nkm" id="bNickNote" hidden style="margin:-2px 0 6px;font-size:var(--f-xs);color:#ffd36b"></p>
   <div class="srow"><label>延遲補償</label><button id="bCal">校準</button><span class="v" id="calV" style="flex:1 1 auto;text-align:left;margin-left:6px"></span></div>
   <p id="aDiag" hidden></p>
   <div class="row"><button class="warn" id="bWipe">刪除我的線上資料</button></div>
@@ -1204,11 +1287,11 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 <div id="err" style="display:none;position:fixed;left:12px;right:12px;bottom:10px;z-index:20;background:rgba(60,10,25,.95);border:1px solid #ff7a93;border-radius:12px;padding:8px 12px;font-size:12px;color:#ffd0d8;text-align:left"><span id="errT"></span> <button id="errR" style="margin-left:8px;padding:4px 12px;font-size:12px">重新載入</button></div>
 <div class="ov hidden" id="lbv"><div class="card lbc">
   <button class="xbtn" id="lbX" aria-label="關閉">✕</button>
-  <div class="lbh"><div><div class="kicker">排行榜 · 前 100 名</div><h3 id="lbT"></h3></div><div class="seg" id="lbD"></div></div>
+  <div class="lbh"><div><div class="lbk"><div class="kicker">排行榜 · 前 100 名</div><div class="lbtab" id="lbTab"></div></div><h3 id="lbT"></h3></div><div class="seg" id="lbD"></div></div>
   <div class="lbrow lbcol"><span>名次</span><span>玩家</span><span>精準度</span><span>分數</span><span>最高連擊</span><span></span></div>
   <div class="lbl" id="lbL"></div>
   <div class="lbrow lbme" id="lbMe" hidden></div>
-  <p class="lbn">依精準度排名，精準度相同時依分數排序。按「⋯」可檢舉不雅暱稱，或僅對自己隱藏該玩家。</p>
+  <p class="lbn" id="lbN">依精準度排名，精準度相同時依分數排序。按「⋯」可檢舉不雅暱稱，或僅對自己隱藏該玩家。</p>
 </div></div>
 
 <div class="ov hidden" id="fcv"><div class="card">
@@ -1224,9 +1307,15 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
   <h2 id="nkT">請設定暱稱</h2>
   <p>暱稱將顯示於排行榜與好友名單，不得與他人重複。</p>
   <div class="row"><input id="nkIn" placeholder="最多 8 個中文字或 16 個英數字" autocomplete="nickname" enterkeyhint="done"></div>
+  <p class="nkm nkinfo" id="nkInfo" hidden></p>
   <p class="nkm" id="nkMsg"></p>
   <p class="small">無須註冊，僅上傳暱稱與成績。請勿使用真實姓名。之後可於「設定」變更暱稱，或刪除所有線上資料。</p>
-  <div class="row"><button id="nkSkip" hidden>暫不設定，離線遊玩</button><button class="pri" id="nkGo">確定</button></div>
+  <div class="row"><button id="nkSkip" hidden>暫不設定，離線遊玩</button><button id="nkShop" hidden>前往商城</button><button class="pri" id="nkGo">確定</button></div>
+</div></div>
+
+<div class="ov hidden" id="aip"><div class="shw">
+  <div class="shTop"><button id="aiBk" class="back">‹ 返回</button><h2>AI 星卡</h2><span class="shsp"></span></div>
+  <div class="lvBody"><aside class="lvSide" id="aiSide"></aside><section class="lvMain"><div class="lvTop" id="aiTop"></div><div class="achtabs" id="aiTabs" role="tablist" aria-label="AI 星卡分頁"></div><div class="lvList" id="aiList"></div></section></div>
 </div></div>
 
 <div class="ov hidden" id="frv"><div class="frw">
