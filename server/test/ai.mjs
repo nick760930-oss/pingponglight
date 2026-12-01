@@ -520,12 +520,12 @@ const count = t => q1(`SELECT COUNT(*) c FROM ${t}`).c;
   r = await lb('/lb/name', { pk, name: name(3) }); ok(r.s === 200 && r.j.ok && r.j.rncard === 0, 'hidden rename: the rename is free with no card and after the free days (' + r.s + ')');
   ok(q1('SELECT hidden FROM players WHERE id = ?', id).hidden === 0 && q1('SELECT COUNT(*) c FROM reports WHERE pid = ? AND done = 0', id).c === 0 && q1('SELECT COUNT(*) c FROM reports WHERE pid = ? AND done = 1', id).c === 3, 'hidden rename: the hiding is gone, the 3 old reports are kept but marked done');
   ok(q1('SELECT hfix FROM players WHERE id = ?', id).hfix === T, 'hidden rename: the time of the free fix is kept (hfix)');
-  // the same networks reporting again do not count (their reports are still there), three new networks do
+  // the same reporters report the new nickname again (v67.1: a done report does not block them), three of them hide it
   { const Rp = [await player(), await player(), await player()];
     const rep = async who => { const rr = await handleLb(new Request('http://t/lb/report', { method: 'POST', body: JSON.stringify({ id, pk: Rp[who].pk }) }), env, '/lb/report', '198.51.100.' + (who + 1), null, {}, async () => false); return rr.status; };
-    sql.prepare('DELETE FROM reports WHERE pid = ?').run(id); for (let k = 0; k < 3; k++) sql.prepare('INSERT INTO reports (pid, by, ts, rp, done) VALUES (?, ?, ?, ?, 1)').run(id, 'by' + k, T, Rp[k].id);
+    sql.prepare('DELETE FROM reports WHERE pid = ?').run(id); for (let k = 0; k < 3; k++) sql.prepare('INSERT INTO reports (pid, by, ts, rp, done) VALUES (?, ?, ?, ?, 1)').run(id, 'by' + k, T - (T % 2), Rp[k].id);
     for (let k = 0; k < 3; k++) await rep(k);
-    ok(q1('SELECT hidden FROM players WHERE id = ?', id).hidden === 0 && q1('SELECT COUNT(*) c FROM reports WHERE pid = ?', id).c >= 3, 'hidden rename: the same reporters again are ignored, the nickname stays visible'); }
+    ok(q1('SELECT hidden FROM players WHERE id = ?', id).hidden === 1 && q1('SELECT COUNT(*) c FROM reports WHERE pid = ? AND done = 0', id).c === 3, 'hidden rename: the same reporters can report the new nickname (v67.1), three open reports hide it again'); }
   r = await lb('/lb/me', { pk }); ok(!('hid' in r.j.me), 'hidden rename: /lb/me no longer says hid');
   r = await lb('/lb/name', { pk, name: name(4) }); ok(r.s === 402 && r.j.why === 'card', 'hidden rename: the next rename costs a card again');
   // hidden again within 30 days of the free fix: not free this time (no card -> 402), /lb/me does not promise it; after 30 days it is free again

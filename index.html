@@ -80,7 +80,10 @@ button.pri{background:linear-gradient(90deg,#3fd8ff,#8f6bff);border-color:transp
 /* one selected look everywhere: accent ring, faint accent fill, a light dot in front (the gradient is kept for each screen's main button) */
 .chip.sel,.seg button.on,.ddo.on,button.tg.on,.achtabs button.on{background:rgba(124,240,255,.13);color:var(--accent);border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:700}
 .chip.sel::before,.ddo.on>span:first-child::before,button.tg.on::before,.achtabs button.on::before{content:"";display:inline-block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
-.seg button.on::before{content:"";flex:0 0 auto;width:5px;height:5px;margin-bottom:2px;border-radius:50%;background:var(--accent)}
+.chip.sel{position:relative}.chip.sel::before{position:absolute;left:50%;top:5px;margin:0 0 0 -3px;vertical-align:baseline}   /* v67.1: the same for the quick-match level pills: the dot no longer pushes the text down */
+.seg button.on::before,.mseg button.on::before{content:"";position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}   /* v67.1: the dot sits on the button's upper edge and takes no room: the text is centred the same on or off */
+.seg button,.mseg button{position:relative}
+.seg button.on:has(small)::before,.mseg button.on:has(small)::before{display:none}   /* two-line buttons (name + small caption) have no room above the text for the dot: the ring, the fill and the accent colour show the choice */
 button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-weight:700}button.acc:hover{background:rgba(124,240,255,.12)}
 .chip small{opacity:.75;margin-left:4px;font-weight:400}
 /* song select: one song per row, grouped by era; details and the leaderboard preview on the right */
@@ -501,6 +504,10 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 #menu.room .ttl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
 #menu.room .ttl h3{flex:0 1 auto;min-width:0;font-size:var(--f-lg)}
 #menu.room #sK{order:0;flex:0 1 auto;min-width:0;font-size:var(--f-xs);letter-spacing:.08em}   /* the blue facts line beside the title; a long title pushes it below */
+@media (max-height:400px){#menu.room .rnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25}}   /* v67.1: the waiting hint of a host alone in a public room made the info column scroll in English at 667 wide: two lines at most (the whole text is the element's title) */
+@media (max-height:380px){#menu.room .rnote{-webkit-line-clamp:1}#menu.room .pracw button.tog{height:30px;min-height:30px}#menu.room .pracw button.tog::before{top:2px}#menu.room .pracw button.tog::after{top:5px}}   /* 375 high phones with the home-indicator inset (21) have 226 px for the column: one hint line, switches 2 px lower */
+@media (max-width:899px){#menu.room.rh .rhd .rt{display:none}}   /* v67.1: the host's top bar (back, title, room, four controls) is wider than the screen: the mode and head count are already shown by the Public switch, the seats and the max list */
+@media (max-width:719px){#menu.room.rh .selTop h2{display:none}}   /* narrowest: the title goes too (the room number stays) */
 @media (max-width:640px){#menu.room .selTop,#menu.room .rset{flex-wrap:wrap}}   /* very small phones: the top bar may take two lines again (the panel then scrolls) */
 @media (max-height:400px){.seat{padding:3px 8px}.seat.empty{min-height:34px}#menu.room #rseats{gap:8px 5px;padding-top:8px}}
 @media (max-width:700px){.seat{padding:3px 6px;column-gap:5px}.seat .nm{font-size:var(--f-xs)}}
@@ -585,10 +592,6 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dres{font-size:42px;font-weight:800;letter-spacing:.12em;margin:8px 0 0;line-height:1.1;color:#fff;text-shadow:0 0 6px var(--c),0 0 18px var(--c),0 0 36px var(--c);white-space:nowrap}
 .dres.sm{font-size:24px;letter-spacing:.06em}
 .dsc{font-size:var(--f-md);color:#c3caf0}.dsc b{font-size:var(--f-xl);color:#fff;margin-right:6px;font-variant-numeric:tabular-nums}
-.pod{display:flex;align-items:flex-end;gap:6px;width:100%;max-width:240px;margin-top:auto;padding-top:8px}
-.pod .pc{flex:1;min-width:0;text-align:center;font-size:var(--f-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pod .bk{border-radius:8px 8px 0 0;display:grid;place-items:center;font-size:22px;font-weight:900;margin-top:4px;background:#2a3170}
-.pod .p1 .bk{height:60px;background:linear-gradient(180deg,#6b5320,#3e3220);color:#ffd36b}.pod .p2 .bk{height:44px}.pod .p3 .bk{height:32px}
 .dr{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dtab{display:grid;gap:2px}
 .dtr{display:grid;grid-template-columns:22px minmax(0,1fr) 72px 40px 54px 62px;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:var(--r-m);font-size:var(--f-md)}
@@ -602,9 +605,9 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dxp{display:flex;align-items:center;gap:6px;font-size:var(--f-sm);color:var(--dim);padding:2px 8px}.dxp[hidden]{display:none}.dxp b{color:#b49bff}
 .dnote{font-size:var(--f-sm);color:#ffd36b;padding:0 8px;min-height:1.2em}
 .dbtn{display:flex;gap:8px;margin-top:auto}.dbtn button{flex:1;min-width:0;padding:0 6px}
-@media (max-height:420px){#end.duel .res{padding:8px 12px}.dtr{height:24px;font-size:var(--f-sm)}.dres{font-size:34px;margin-top:4px}.pod .bk{font-size:18px;line-height:1}.pod .p1 .bk{height:46px}.pod .p2 .bk{height:34px}.pod .p3 .bk{height:26px}.dbtn button{min-height:var(--bh-m)}}
+@media (max-height:420px){#end.duel .res{padding:8px 12px}.dtr{height:24px;font-size:var(--f-sm)}.dres{font-size:34px;margin-top:4px}.dbtn button{min-height:var(--bh-m)}}
 .dtr{flex:0 0 auto}@media (max-height:345px){.dtr{height:21px;font-size:var(--f-xs)}.dres{font-size:28px}.dme{font-size:var(--f-xs)}}
-@media (max-width:780px){#end.duel .dend{grid-template-columns:170px minmax(0,1fr);gap:10px}.dtr{grid-template-columns:18px minmax(0,1fr) 62px 30px 58px}.dtr>:nth-child(6){display:none}.dres{font-size:30px}}
+@media (max-width:780px){#end.duel .dend{grid-template-columns:186px minmax(0,1fr);gap:10px}.dtr{grid-template-columns:18px minmax(0,1fr) 62px 30px 58px}.dtr>:nth-child(6){display:none}.dres{font-size:30px}}
 @media (max-width:780px){html[lang="en"] .dtr,html[lang="ja"] .dtr{grid-template-columns:18px minmax(0,1fr) 56px 50px 58px}}
 @media (max-width:620px){.mpj{grid-template-columns:1fr}}
 .dpl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
@@ -664,7 +667,20 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .fr .nm>.wn,.fr .nm>.cx-plate{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr .nm>.cx-tt{flex:0 1000 auto}   /* v65 fix3: when the row is short the title gives way first (frFit hides it when it is only a sliver); the nickname keeps its width and ends in … only when it cannot fit alone */
 #frReq .cx-avw{vertical-align:middle;margin-right:2px}
 .dmv .dh .cx-avw{flex:0 0 auto}
-.pod .pc{display:flex;flex-direction:column;align-items:center;gap:2px}.pod .pc .pn{display:flex;align-items:center;justify-content:center;max-width:100%;min-width:0}.pod .pc .pn{flex-wrap:wrap;row-gap:2px}.pod .pc{overflow:visible}.pod .pc .pn .cx-tt{margin-left:0}
+/* the podium (v67.1): up to three pedestals (1 in the middle and the highest, 2 left, 3 right, only the ones that exist), the avatar above each, the nickname on one line (it ends in an ellipsis), the AI / starshade tag right under it,
+   the place number on the pedestal; the title chip only where there is room (a big screen) */
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:100%;max-width:240px;margin-top:auto;padding-top:6px}
+.pod .pc{flex:1 1 0;min-width:0;max-width:96px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;overflow:visible}
+.pod .pc .cx-avw{flex:0 0 auto}
+.pod .pc .pn{display:flex;flex-direction:column;align-items:center;max-width:100%;min-width:0;font-size:var(--f-xs);line-height:1.25;white-space:nowrap}
+.pod .pc .pn>.wn,.pod .pc .pn>.cx-plate{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .pc .pn>.cx-plate{padding-left:3px;padding-right:3px}.pod .pc .pn .cx-plate .wn{display:block;overflow:hidden;text-overflow:ellipsis}
+.pod .pc .pn .cx-tt{display:none;margin:2px 0 0}
+.pod .pc .pt{display:block;line-height:1;margin-top:1px}.pod .pc .pt .aitg{margin:0}
+.pod .bk{align-self:stretch;margin-top:3px;border-radius:8px 8px 0 0;display:grid;place-items:center;font-size:20px;line-height:1;font-weight:900;color:#cfd5f5;background:linear-gradient(180deg,#3a4390,#262d68);border:1px solid rgba(160,175,255,.28);border-bottom:0}
+.pod .p1 .bk{height:50px;background:linear-gradient(180deg,#8a6a22,#4a3a1e);color:#ffd36b;border-color:rgba(255,211,107,.5)}.pod .p2 .bk{height:38px}.pod .p3 .bk{height:28px;background:linear-gradient(180deg,#5d4033,#34261f);color:#f2b98d;border-color:rgba(242,185,141,.35)}
+@media (max-height:420px){.pod .bk{font-size:16px}.pod .p1 .bk{height:38px}.pod .p2 .bk{height:30px}.pod .p3 .bk{height:22px}}
+@media (min-width:1100px) and (min-height:560px){.pod{max-width:300px}.pod .pc{max-width:120px}.pod .pc .pn .cx-tt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}}
 #shop{padding:max(8px,env(safe-area-inset-top)) max(16px,calc(var(--sr) + 10px)) max(8px,env(safe-area-inset-bottom)) max(16px,calc(var(--sl) + 10px));align-items:stretch}
 .shw{width:100%;max-width:1000px;height:100%;margin:0 auto;display:flex;flex-direction:column;gap:6px;min-height:0}
 .shTop{display:flex;align-items:center;gap:8px;flex:0 0 auto}.shTop h2{margin:0;font-size:var(--f-lg);letter-spacing:.06em;white-space:nowrap}.shsp{flex:1}
@@ -777,7 +793,6 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .mseg button:active{transform:none}
 .mseg button.on{background:rgba(124,240,255,.13);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:700}
 .mseg button.on small{color:#9fdcec}
-.mseg button.on::before{content:"";flex:0 0 auto;width:5px;height:5px;margin-bottom:1px;border-radius:50%;background:var(--accent)}
 .mseg button.off{opacity:.38}
 .mulx{font-size:var(--f-xs);line-height:1.45;color:#9aa3d6}
 .mulx b{color:#ffd36b}.mulx .w{color:#ffb86b}

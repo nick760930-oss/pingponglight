@@ -34,7 +34,7 @@ import { FREE_MS, renameInfo } from './rename.js';
 import { daystatBump } from './aiapi.js';
 import { dayOf as twDay } from './ai.js';
 
-const DIFFS = 5, TICKET_MAX_MS = 3 * 3600e3, MAX_BODY = 16384, TOP = 100, HIDE_AT = 3, BOARD_CACHE_S = 30, FIX_GAP = 30 * 86400e3;
+const DIFFS = 5, TICKET_MAX_MS = 3 * 3600e3, MAX_BODY = 16384, TOP = 100, HIDE_AT = 3, BOARD_CACHE_S = 30, FIX_GAP = 30 * 86400e3, REREPORT_MS = 30 * 86400e3;
 const MAX_ERR = 400, MISS = null;                      // ms; a missed beat is null in the log (0 = a miss the shield absorbed)
 // Run tickets: new ones are song.d.ts.nonce.pid.sig (6 parts, single use, recorded in the runs table); old ones have 5 parts (no pid).
 // A legacy ticket can still be used (it only updates the best score: no run count, no totals, no achievements). Set this to false to stop accepting them.
@@ -212,12 +212,12 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     let cur = null; try { cur = await db.prepare('SELECT id, name, nfree, rncard, hidden, hfix FROM players WHERE ph = ?1').bind(ph).first(); } catch (e) { cur = await db.prepare('SELECT id, name FROM players WHERE ph = ?1').bind(ph).first(); }   // (no migration 0014: no cards, no limit)
     const hasCols = !cur || cur.nfree !== undefined, nfree = cur && hasCols ? (cur.nfree === null ? now + FREE_MS : cur.nfree) : now + FREE_MS, change = !!cur && cur.name !== name;
     // a nickname hidden after reports (players.hidden = 1) is a name the player has to change: that one rename is free (no card, no 7-day limit) and lifts the hiding; the old reports stay but are marked done
-    // (they no longer count and the same networks cannot report again); such a free fix is possible once in 30 days (players.hfix), the next rename is normal
+    // (they no longer count; from v67.1 the same reporters may report the new nickname again, see /lb/report); such a free fix is possible once in 30 days (players.hfix), the next rename is normal
     const fix = !!cur && cur.hidden === 1 && change && !(now < nfree) && now - (+cur.hfix || 0) >= FIX_GAP;   // (in the free days the rename is free anyway: it does not use up the free fix)
     const needCard = hasCols && change && !fix && !(now < nfree);
     if (needCard && !((cur.rncard | 0) > 0)) return json({ error: 'name', why: 'card', nfree, free: 0, rncard: cur.rncard | 0 }, 402);
-    // any rename that goes through (free days, a rename card, the free fix of a hidden nickname) is one batch: the new name, the lifting of the hiding and the old reports marked done (they no longer count, and the same
-    // networks cannot report again); only the free fix of a hidden nickname is limited (once in 30 days, hfix). The follow-up statements only act when the name really is the new one. A failed statement is not swallowed.
+    // any rename that goes through (free days, a rename card, the free fix of a hidden nickname) is one batch: the new name, the lifting of the hiding and the old reports marked done (they no longer count; the same reporters may
+    // report the new nickname again, /lb/report); the lifting of the hiding is decided in SQL; only the free fix of a hidden nickname is limited (once in 30 days, hfix). The follow-up statements only act when the name really is the new one. A failed statement is not swallowed.
     const st = [];
     if (!cur) st.push(db.prepare(`INSERT INTO players (ph, name, nkey, created, seen${hasCols ? ', nfree' : ''}) VALUES (?1, ?2, ?3, ?4, ?4${hasCols ? ', ?5' : ''})`).bind(...[ph, name, nk, now, ...(hasCols ? [now + FREE_MS] : [])]));
     else if (needCard) st.push(db.prepare('UPDATE players SET name = ?2, nkey = ?3, rncard = rncard - 1, nfree = COALESCE(nfree, ?4) WHERE ph = ?1 AND rncard > 0').bind(ph, name, nk, nfree));
@@ -225,10 +225,9 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     else st.push(db.prepare('UPDATE players SET name = ?2, nkey = ?3 WHERE ph = ?1').bind(ph, name, nk));
     if (cur && change) {
       st.push(db.prepare('UPDATE reports SET done = 1 WHERE pid = ?1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND name = ?2)').bind(cur.id, name));
-      if (cur.hidden === 1) {
-        st.push(db.prepare(fix ? 'UPDATE players SET hidden = 0, hfix = ?3 WHERE id = ?1 AND name = ?2' : 'UPDATE players SET hidden = 0 WHERE id = ?1 AND name = ?2').bind(...(fix ? [cur.id, name, now] : [cur.id, name])));
-        st.push(db.prepare('UPDATE scores SET hid = 0 WHERE pid = ?1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND name = ?2)').bind(cur.id, name));
-      }
+      // the lifting is decided in SQL (hidden = 1 at the moment of the batch), not by the hidden flag read above: a report that hid the nickname after that read is lifted too (v67.1); only the free fix (hfix) depends on the earlier read
+      st.push(db.prepare(fix ? 'UPDATE players SET hidden = 0, hfix = ?3 WHERE id = ?1 AND name = ?2 AND hidden = 1' : 'UPDATE players SET hidden = 0 WHERE id = ?1 AND name = ?2 AND hidden = 1').bind(...(fix ? [cur.id, name, now] : [cur.id, name])));
+      st.push(db.prepare('UPDATE scores SET hid = 0 WHERE pid = ?1 AND hid = 1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND name = ?2 AND hidden = 0)').bind(cur.id, name));
     }
     let br;
     try { br = await db.batch(st); } catch (e) { if (/UNIQUE|constraint/i.test(String((e && e.message) || e))) return json({ error: 'name', why: 'taken' }, 409); throw e; }   // lost a race for the same name (nothing was charged: the batch failed as a whole); anything else is an error, not hidden
@@ -360,9 +359,16 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     if (!rp) return json({ error: 'noname' }, 400);
     if (rp.id === id || !(await db.prepare('SELECT 1 FROM players WHERE id = ?1').bind(id).first())) return json({ ok: true });
     const by = await sha('rep:' + who + ':' + env.LB_SECRET);
-    await db.prepare('INSERT OR IGNORE INTO reports (pid, by, ts, rp) VALUES (?1, ?2, ?3, ?4)').bind(id, by, now, rp.id).run();
+    // a report that was marked done (the nickname was changed since) no longer blocks the same reporter or network: the old row goes and the new report is written (v67.1); a report that is still open is not counted twice.
+    // Limit: a reporter (or network) may report the same player again once in 30 days after a done report. A report made again that way is stored with an odd ts (an ordinary one with an even ts; one millisecond, nothing else reads it);
+    // while such a done report is younger than 30 days a further report is ignored without a word (the answer is the usual one)
+    const done = 'pid = ?1 AND done = 1 AND (by = ?2 OR rp = ?3)';
+    const prev = await db.prepare(`SELECT 1 AS x FROM reports WHERE ${done}`).bind(id, by, rp.id).first();
+    if (prev && await db.prepare(`SELECT 1 AS x FROM reports WHERE ${done} AND ts % 2 = 1 AND ts > ?4`).bind(id, by, rp.id, now - REREPORT_MS).first()) return json({ ok: true });
+    await db.batch([db.prepare(`DELETE FROM reports WHERE ${done}`).bind(id, by, rp.id),
+      db.prepare('INSERT OR IGNORE INTO reports (pid, by, ts, rp) VALUES (?1, ?2, ?3, ?4)').bind(id, by, now - (now % 2) + (prev ? 1 : 0), rp.id)]);
     const n = await db.prepare('SELECT COUNT(*) AS n FROM reports WHERE pid = ?1 AND done = 0').bind(id).first();
-    if (n && n.n >= HIDE_AT) await setHidden(db, id, 1);
+    if (n && n.n >= HIDE_AT) await setHidden(db, id, 1, HIDE_AT);   // (hidden only if the open reports are still enough at that moment: a rename in between marks them done)
     return json({ ok: true });
   }
 
@@ -439,8 +445,10 @@ export async function reportSweep(env) {              // hourly (cron): nickname
   if (!env.LB) return;
   try { await env.LB.prepare('DELETE FROM reports WHERE ts < ?1 AND pid NOT IN (SELECT id FROM players WHERE hidden = 1)').bind(Date.now() - 365 * 86400e3).run(); } catch (e) {}   // the next hour tries again; the other hourly jobs go on
 }
-async function setHidden(db, id, v) {
-  await db.batch([db.prepare('UPDATE players SET hidden = ?2 WHERE id = ?1').bind(id, v), db.prepare('UPDATE scores SET hid = ?2 WHERE pid = ?1').bind(id, v)]);
+async function setHidden(db, id, v, need) {   // need: hide only while at least that many open reports exist (decided in SQL)
+  await db.batch(need ? [db.prepare('UPDATE players SET hidden = 1 WHERE id = ?1 AND (SELECT COUNT(*) FROM reports WHERE pid = ?1 AND done = 0) >= ?2').bind(id, need),
+      db.prepare('UPDATE scores SET hid = 1 WHERE pid = ?1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND hidden = 1)').bind(id)]
+    : [db.prepare('UPDATE players SET hidden = ?2 WHERE id = ?1').bind(id, v), db.prepare('UPDATE scores SET hid = ?2 WHERE pid = ?1').bind(id, v)]);
   const bs = (await db.prepare('SELECT board FROM scores WHERE pid = ?1').bind(id).all()).results;
   for (const r of bs) await dropCache(r.board);
 }

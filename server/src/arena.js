@@ -49,7 +49,10 @@ export class Arena {
   fillGap() { const k = this.fillWait() / FILL_WAIT; return Math.max(50, Math.round((FILL_GAP[0] + crypto.getRandomValues(new Uint32Array(1))[0] % (FILL_GAP[1] - FILL_GAP[0] + 1)) * k)); }
   fillOk(cfg) { return !!cfg && !cfg.qm && !!cfg.pub && !cfg.hostAi && cfg.fill !== false; }   // a person's public room with the AI fill on (private rooms, quick matches and AI rooms never fill)
   info(w) { try { return w.deserializeAttachment() || {}; } catch (e) { return {}; } }
-  socks() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && !this.info(w).gone); }
+  // rawSocks: every open connection, also one whose hello has not passed the version check yet (hv missing): only for seat numbers, the room-full check and the hello timer.
+  // socks: the seats that count (v67.1): a connection counts for the host, 'everybody ready', the free seats, the room list and every broadcast only once its hello has passed (ping is answered before that, nothing else)
+  rawSocks() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && !this.info(w).gone); }
+  socks() { return this.rawSocks().filter(w => this.info(w).hv); }
   get(k, d) { return this.ctx.storage.get(k).then(v => v === undefined ? d : v); }
   send(w, o) { try { w.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { for (const w of this.socks()) this.send(w, o); }
@@ -83,8 +86,8 @@ export class Arena {
     return rows;
   }
   async aiFill(now, cfg) {                            // after the wait: the empty seats get AIs, around the strength of the people in the room
-    const all = this.socks(), s = all.filter(w => this.info(w).back), ais = await this.aiSeats(); let need = Math.min(8, cfg.max) - all.length - ais.length; if (need <= 0) return;   // s: the people who will play (back in the room); a seat held by one who stayed on the result screen is not offered
-    const add = [], used = all.map(w => this.info(w).i).concat(ais.map(x => x.i)), seat = () => { let i = 0; while (used.includes(i)) i++; used.push(i); return i; };
+    const all = this.socks(), s = all.filter(w => this.info(w).back), ais = await this.aiSeats(); let need = Math.min(8, cfg.max) - this.rawSocks().length - ais.length; if (need <= 0) return;   // (a connection that has not said hello yet already holds a seat)   // s: the people who will play (back in the room); a seat held by one who stayed on the result screen is not offered
+    const add = [], used = this.rawSocks().map(w => this.info(w).i).concat(ais.map(x => x.i)), seat = () => { let i = 0; while (used.includes(i)) i++; used.push(i); return i; };
     // v67: the first empty seat goes to a starshade when this song and difficulty have one that fits (a person's best run, never one of the people here); the rest are AIs
     if (!ais.some(x => x.sh) && this.env.LB) {
       const pids = s.map(w => this.info(w).pid).filter(Boolean), sh = await pickShade(this.env.LB, this.env, cfg.song, cfg.di, pids, AI.hash(now, s.length, cfg.di, 0x70));
@@ -148,7 +151,7 @@ export class Arena {
       // an AI room (o.ai) may take a code nobody is connected to even when it is still reserved, but only when that code was an AI room before (cfg.hostAi) or has no room at all: the AI room a player
       // left a moment ago would otherwise come back as an empty room without its host; a private or ordinary room is never replaced
       const was = await this.get('cfg'), again = !!(o.ai && typeof o.ai === 'object') && (!was || !!was.hostAi);
-      if (this.socks().length || (held && now - held < RESERVE_MS && !again)) return Response.json({ ok: false });
+      if (this.rawSocks().length || (held && now - held < RESERVE_MS && !again)) return Response.json({ ok: false });
       const qm = !!o.qm, cfg = { song: rndSong(), di: int(o.di, 0, 4), pub: qm || !!o.pub, max: int(o.max, 2, 8), vote: false, qm };
       let ais = [];
       const sp = o.ai;                                // an AI room from the lobby list (index.js, only when somebody walks in): its host and seats are made by ai.js aiRoomsAt
@@ -168,7 +171,7 @@ export class Arena {
       return Response.json({ ok: true });
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
-    const live = this.socks();
+    const live = this.rawSocks();                     // (a connection that has not said hello yet still holds its seat number and a place)
     if (!live.length) {                               // empty room: only joinable if reserved recently
       const resv = await this.get('resv');
       if (!resv || now - resv > RESERVE_MS) return new Response('no such room', { status: 404 });
@@ -189,7 +192,7 @@ export class Arena {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ i, name: '玩家' + (i + 1), ready: false, back: true, vote: null, fin: null, st: null, seen: now, born: now });   // hv (set by a hello that passed the version check) is still missing: nothing but ping is answered until then, and HELLO_MS later the socket is let go
     if (cfg.hostAi && !live.length && ais.length) await this.aiSays('hello', now, 800, 2200);   // the first person walks into an AI room: some of its AIs greet
-    await this.afterChange(now);
+    await this.sched(now);                            // (the room, the lobby list and the timers hear of this seat when its hello has passed; until then only the hello timer runs)
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -260,13 +263,13 @@ export class Arena {
   // AI fill of a person's own public room (v67): the timer 'fl' = { at, q } runs while the host is alone in the room (phase lobby); q = the AIs picked for the empty seats (one pickFill call, so they spread around the host's level)
   async fillUpdate(now) {
     const cfg = await this.get('cfg'), phase = await this.get('phase', 'lobby'), s = this.socks(); let fl = await this.get('fl', null);
-    const free = cfg ? Math.min(8, cfg.max) - s.length - (await this.aiSeats()).length : 0;
+    const free = cfg ? Math.min(8, cfg.max) - this.rawSocks().length - (await this.aiSeats()).length : 0;   // (seats are counted with the connections still without a hello; "the host alone" counts only the people that said hello)
     if (!(this.fillOk(cfg) && phase === 'lobby' && s.length === 1 && free > 0)) { if (fl) await this.ctx.storage.put('fl', null); return; }
     if (!fl) { const ais = await this.aiSeats(); await this.ctx.storage.put('fl', { at: now + (ais.length ? this.fillGap() : this.fillWait()), q: [] }); }
   }
   async fillRun(now) {
     const fl = await this.get('fl', null); if (!fl || now < fl.at - 20) return;
-    const cfg = await this.get('cfg'), phase = await this.get('phase', 'lobby'), s = this.socks(), ais = await this.aiSeats(), free = cfg ? Math.min(8, cfg.max) - s.length - ais.length : 0;
+    const cfg = await this.get('cfg'), phase = await this.get('phase', 'lobby'), s = this.socks(), ais = await this.aiSeats(), free = cfg ? Math.min(8, cfg.max) - this.rawSocks().length - ais.length : 0;
     if (!(this.fillOk(cfg) && phase === 'lobby' && s.length === 1 && free > 0)) { await this.ctx.storage.put('fl', null); return; }
     let q = (fl.q || []).filter(a => !ais.some(x => x.aid === a));
     if (!q.length) {
@@ -274,20 +277,20 @@ export class Arena {
       q = AI.pickFill(free, center === null ? AI.DEFAULT_CENTER : center, cfg.di, now, ais.map(x => x.aid), AI.hash(now, ais.length, cfg.di, 0x71));
     }
     const aid = q.shift(); if (!aid) { await this.ctx.storage.put('fl', null); return; }
-    const used = s.map(w => this.info(w).i).concat(ais.map(x => x.i)); let i = 0; while (used.includes(i)) i++;
+    const used = this.rawSocks().map(w => this.info(w).i).concat(ais.map(x => x.i)); let i = 0; while (used.includes(i)) i++;
     await this.ctx.storage.put({ ais: ais.concat([{ i, aid }]), fl: free - 1 > 0 ? { at: now + this.fillGap(), q } : null });
     await this.aiSays('hello', now, 300, 900, i);       // the newcomer greets by its own character
     await this.room(); await this.upsert();
   }
   async sched(now) {
-    if (!this.socks().length) return;
+    if (!this.rawSocks().length) return;
     const auto = await this.get('auto', null); let at = now + SWEEP_MS;
     if (auto && auto.at < at) at = Math.max(auto.at, now + 50);
     if ((await this.get('pend', [])).length) at = Math.min(at, now + PEND_MS);
     if ((await this.get('phase', 'lobby')) === 'play' && (await this.aiSeats()).length) at = Math.min(at, now + TICK_MS);   // AIs play: the board moves
     const q = await this.get('asay', []); if (q.length) at = Math.min(at, Math.max(now + 50, q[0].at));
     const fl = await this.get('fl', null); if (fl) at = Math.min(at, Math.max(now + 50, fl.at));
-    for (const w of this.socks()) { const x = this.info(w); if (!x.hv) at = Math.min(at, Math.max(now + 50, (x.born ?? x.seen ?? now) + HELLO_MS + 20)); }   // a socket still without its hello is let go on time
+    for (const w of this.rawSocks()) { const x = this.info(w); if (!x.hv) at = Math.min(at, Math.max(now + 50, (x.born ?? x.seen ?? now) + HELLO_MS + 20)); }   // a socket still without its hello is let go on time
     await this.ctx.storage.setAlarm(at);
   }
 
@@ -488,19 +491,20 @@ export class Arena {
     const a = this.info(ws); if (a.gone) return;
     a.gone = true; try { ws.serializeAttachment(a); } catch (e) {}
     this.rate.delete(ws); try { ws.close(why ? 1008 : 1000, why || 'bye'); } catch (e) {}
-    const now = Date.now(), phase = await this.get('phase', 'lobby');
-    if (phase === 'play' && !a.bench) {
+    const now = Date.now(), phase = await this.get('phase', 'lobby'), seated = !!a.hv;   // (a connection that never passed its hello was no seat: nobody is told it left, it is no result row)
+    if (seated && phase === 'play' && !a.bench) {
       const gone = await this.get('gone', []); gone.push({ i: a.i, name: a.name, cos: a.cos, fin: a.fin || null, s: a.fin ? a.fin.s : (a.st ? a.st[0] : 0), pid: a.pid || 0, n: a.st ? a.st[3] : 0, vr: a.vr || null });
       await this.ctx.storage.put('gone', gone);
     }
-    this.all({ t: 'left', i: a.i });
-    this.endWatch(a.i); if (this.watching(ws) >= 0) this.wcnt(this.watching(ws));   // those watching this seat are let go; the seat this one watched has one viewer less
-    if (!this.socks().length) {
+    if (seated) this.all({ t: 'left', i: a.i });
+    if (seated) { this.endWatch(a.i); if (this.watching(ws) >= 0) this.wcnt(this.watching(ws)); }   // those watching this seat are let go; the seat this one watched has one viewer less
+    if (!this.rawSocks().length) {   // (a connection still on its way to its hello keeps the room as it is: it may be the next player)
       await this.ctx.storage.put({ phase: 'lobby', auto: null, gone: [], round: null, resv: now, ais: [], asay: [], aiStale: false, fl: null });   // nobody is left: no AI stays either
       await this.ctx.storage.delete(LG_KEYS); this.aiMem = null;          // everybody left in the middle of a round: no raw log stays behind
       await this.upsert(); return;
     }
     await this.ctx.storage.put('resv', now);
+    if (!seated) { await this.fillUpdate(now); await this.room(); await this.upsert(); await this.sched(now); return; }   // no seat was lost, but a newcomer may have made an AI give its seat up at the connect: the others and the lobby hear of that now
     if (phase === 'play' && !this.plays().length) {   // everybody who was playing left; the ones left on their result screen get an empty room
       await this.ctx.storage.put({ phase: 'lobby', auto: null, gone: [], round: null, ais: [], asay: [], aiStale: false }); await this.ctx.storage.delete(LG_KEYS); this.aiMem = null;
       for (const w of this.socks()) { const x = this.info(w); delete x.bench; w.serializeAttachment(x); }
@@ -532,7 +536,11 @@ export class Arena {
     switch (d.t) {
       case 'hello': {
         if (!(Number.isInteger(d.v) && d.v >= AI.MIN_V)) { this.send(ws, { t: 'update' }); await this.drop(ws, 'update'); return; }   // forced update: an app that does not send v >= MIN_V is told so and let go
-        if (!a.hv) { a.hv = 1; ws.serializeAttachment(a); await this.fillUpdate(now); await this.sched(now); }   // (the socket is only counted as live from here: the AI fill timer of a new room starts now)
+        if (!a.hv) {
+          a.hv = 1;
+          if (phase === 'play') { a.bench = true; a.back = true; }   // its hello came after the round had begun: it never got {t:'start'}, so it sits this round out on the result screen (and is back for the next one)
+          ws.serializeAttachment(a); await this.afterChange(now);
+        }   // (the socket is only counted as a seat from here: the host, the room list, the AI fill timer and the room broadcast all start now)
         if (phase !== 'lobby') return;
         const n = cleanName(d.name, NAME_MAX * 2); if (!n || n === a.name || nameProblem(n)) return;
         a.name = n; ws.serializeAttachment(a); await this.room();
@@ -668,12 +676,12 @@ export class Arena {
 
   async alarm() {
     const now = Date.now();
-    for (const w of this.socks()) if (now - (this.info(w).seen || 0) > IDLE_MS) await this.drop(w, 'idle');
-    for (const w of this.socks()) { const x = this.info(w); if (!x.hv && !x.gone && now - (x.born ?? x.seen ?? now) >= HELLO_MS) await this.drop(w, 'no hello'); }
+    for (const w of this.rawSocks()) if (now - (this.info(w).seen || 0) > IDLE_MS) await this.drop(w, 'idle');
+    for (const w of this.rawSocks()) { const x = this.info(w); if (!x.hv && !x.gone && now - (x.born ?? x.seen ?? now) >= HELLO_MS) await this.drop(w, 'no hello'); }
     await this.flushPend(now);
     await this.fillRun(now);
     { const invs = await this.get('invs', []), live = invs.filter(x => x.exp > now); if (live.length !== invs.length) await this.ctx.storage.put('invs', live); }   // expired invites
-    const s = this.socks(); if (!s.length) return;
+    const s = this.socks(); if (!s.length) { if (this.rawSocks().length) await this.sched(now); return; }   // (only connections that have not said hello: the hello timer goes on)
     const phase = await this.get('phase', 'lobby'), auto = await this.get('auto', null), round = await this.get('round', null);
     if (phase === 'lobby' && auto && now >= auto.at - 20 && s.filter(w => this.info(w).back).length >= 1) {
       const cfg = await this.get('cfg');
@@ -690,7 +698,8 @@ export class Arena {
       if (phase === 'play') await this.aiTick(now);
       if (!fast || now - this.lastSweep >= SWEEP_MS) { this.lastSweep = now; await this.ctx.storage.put('resv', now); await this.upsert(); }
     }
-    if (this.socks().length) { await this.sayRun(now); await this.sched(now); }
+    if (this.socks().length) await this.sayRun(now);
+    if (this.rawSocks().length) await this.sched(now);
   }
 }
 

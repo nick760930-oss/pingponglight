@@ -129,5 +129,54 @@ const age = (t, days) => sql.prepare('UPDATE reports SET ts = ? WHERE pid = ?').
   ok(un.j.ok && hidden(T) === 0 && rows(T).length === 0, 'un-hide clears the flag and the reports');
 }
 
+
+// ---- v67.1: a report marked done (the nickname was changed) does not block the same reporter or network from reporting the new nickname ----
+{
+  const T = await player(), A = await player(), B = await player(), C = await player();
+  await report(A, T, '192.0.2.1'); await report(B, T, '192.0.2.2'); await report(C, T, '192.0.2.3');
+  ok(hidden(T) === 1 && q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 0', T.id).n === 3, 'three open reports hide');
+  const nn = nick(++pn);
+  const rn = await post('/lb/name', { pk: T.pk, name: nn });
+  ok(rn.s === 200 && hidden(T) === 0 && q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 0', T.id).n === 0 && q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 1', T.id).n === 3, 'the rename lifts the hiding and marks the 3 reports done');
+  await report(A, T, '192.0.2.1');   // the same reporter, the same network
+  ok(q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 0', T.id).n === 1, 'the same reporter and network can report the new nickname');
+  ok(q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 1', T.id).n === 2, 'the old done row of that reporter was replaced, the others stay');
+  await report(A, T, '192.0.2.1');   // a duplicate while the report is open
+  await report(A, T, '192.0.2.9');   // the same reporter from another network
+  ok(q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 0', T.id).n === 1, 'an open report is not counted twice');
+  await report(B, T, '192.0.2.4');   // another reporter, a network that has not reported before
+  ok(hidden(T) === 0, 'two open reports do not hide');
+  await report(C, T, '192.0.2.2');   // C reports from the network B used before: the done row of that network is replaced
+  ok(hidden(T) === 1 && q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 0', T.id).n === 3, 'the third open report hides the new nickname again');
+  const list = await post('/lb/admin', { token: (env.LB_ADMIN = 'reports-test-admin'), op: 'reports' });
+  ok(list.j.rows.some(x => x.id === T.id && x.n === 3), 'the admin list counts only open reports (done ones are not listed)');
+  ok(!q1('SELECT 1 x FROM reports WHERE pid = ? AND done = 1 AND rp IN (?, ?, ?)', T.id, A.id, B.id, C.id), 'no done row is left for the reporters who reported again');
+}
+
+
+// ---- v67.1: the same reporter may report the same player again once in 30 days after a done report ----
+{
+  const T = await player(), A = await player(), B = await player();
+  const open = x => q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 0', x.id).n;
+  await report(A, T, '192.0.2.31');
+  ok(open(T) === 1 && rows(T)[0].ts % 2 === 0, 'an ordinary report has an even ts');
+  await post('/lb/name', { pk: T.pk, name: nick(++pn) });
+  ok(open(T) === 0, 'rename: the report is done');
+  const r1 = await report(A, T, '192.0.2.31');
+  ok(r1.s === 200 && r1.j.ok && open(T) === 1 && rows(T)[0].ts % 2 === 1, 'first report again: accepted (odd ts)');
+  await post('/lb/name', { pk: T.pk, name: nick(++pn) });
+  ok(open(T) === 0 && q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND done = 1', T.id).n === 1, 'second rename: done again');
+  const r2 = await report(A, T, '192.0.2.31');
+  ok(r2.s === 200 && r2.j.ok === true && Object.keys(r2.j).join() === 'ok' && open(T) === 0, 'a second report within 30 days is ignored, the answer is the usual one');
+  const r2b = await report(A, T, '192.0.2.99');
+  ok(r2b.j.ok === true && open(T) === 0, 'the same reporter from another network is ignored too');
+  const rb = await report(B, T, '192.0.2.32');
+  ok(open(T) === 1, 'another reporter is not held back by it');
+  sql.prepare('UPDATE reports SET done = 1 WHERE pid = ?').run(T.id);
+  sql.prepare('UPDATE reports SET ts = ? WHERE pid = ? AND rp = ?').run(Date.now() - 31 * DAY - ((Date.now() - 31 * DAY) % 2) + 1, T.id, A.id);
+  await report(A, T, '192.0.2.31');
+  ok(q1('SELECT COUNT(*) n FROM reports WHERE pid = ? AND rp = ? AND done = 0', T.id, A.id).n === 1, 'after 30 days a report again is accepted');
+}
+
 console.log(fail ? 'FAILED ' + fail + ' of ' + (pass + fail) : 'reports: ' + pass + ' checks passed');
 process.exit(fail ? 1 : 0);

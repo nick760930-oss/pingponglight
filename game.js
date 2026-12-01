@@ -32,7 +32,18 @@ const SET=Object.assign({mel:80,bk:80,fx:80,lowFx:RM,vib:true,lat:null,ml:true},
 function saveSet(){lsSet('ppl-set',JSON.stringify(SET))}
 const evA=(n,d)=>{try{if(window.PPLA)window.PPLA.ev(n,d)}catch(e){}};   // achievements decided on this device (ach.js; the game never depends on it)
 let runPaused=false,runMute0=false;   // this run: was it paused and resumed, did it start with the music turned off (achievements 喘口氣 / 心中有歌)
-function applyVol(){if(!AC)return;busMel.gain.value=SET.mel/80;busBk.gain.value=SET.bk/80;busFx.gain.value=SET.fx/80}
+// v67.1 audio: a gain is never set with a bare .value while something sounds (a click) and never cut to nothing: every change is a short anchored ramp
+function ramp(par,v,tc){try{const n=AC.currentTime;par.cancelScheduledValues(n);par.setValueAtTime(par.value,n);par.setTargetAtTime(v,n,tc)}catch(e){}}   // (the anchor keeps the level where it is: no jump in a browser that drops it on cancel)
+function applyVol(){if(!AC)return;if(AC.state==='running'){ramp(busMel.gain,SET.mel/80,.02);ramp(busBk.gain,SET.bk/80,.02);ramp(busFx.gain,SET.fx/80,.02)}else{busMel.gain.value=SET.mel/80;busBk.gain.value=SET.bk/80;busFx.gain.value=SET.fx/80}}
+// pause and the forced-update screen: the master fades out in about 60 ms and only then is the context suspended (a suspend at full level clicks on the device); every resume brings the master back
+const SOFT={tm:0,on:false};
+function softSuspend(){
+  if(!AC||AC.state!=='running'||!AC.suspend)return;
+  if(master){ramp(master.gain,0,.012);SOFT.on=true}
+  clearTimeout(SOFT.tm);const ac=AC;SOFT.tm=setTimeout(()=>{SOFT.tm=0;if(ac===AC&&SOFT.on&&ac.state==='running'){try{const q=ac.suspend();if(q&&q.catch)q.catch(()=>{})}catch(e){}}},70);
+}
+function masterUp(){clearTimeout(SOFT.tm);SOFT.tm=0;if(SOFT.on&&AC&&master&&!bugOn()&&!(document.hidden)){SOFT.on=false;ramp(master.gain,MASTER_G,.02)}else if(SOFT.on&&!AC)SOFT.on=false}
+function acResume(){masterUp();if(AC&&AC.resume){const p=AC.resume();if(p&&p.catch)p.catch(()=>{});return p}}
 // audio latency compensation (s): sounds are scheduled this much earlier so they are HEARD on the beat
 function latS(){if(SET.lat!=null)return clamp(SET.lat,-100,400)/1000;if(!AC)return 0;return clamp((AC.outputLatency||AC.baseLatency||0),0,.3)}
 // the app shell cannot save a downloaded file: offer the score card only where the system share sheet takes images
@@ -75,7 +86,7 @@ function unlockAudio(){
   if(isIOS&&!ses){try{if(!silentEl){silentEl=new Audio(wavUri());silentEl.loop=true;silentEl.volume=1;silentEl.setAttribute('playsinline','')}
       const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   if(AC){
-    if(AC.state!=='running'&&AC.resume){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}
+    masterUp();if(AC.state!=='running'&&AC.resume){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}
     try{const bf=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=bf;src.connect(AC.destination);src.start(0)}catch(e){}
   }
 }
@@ -104,7 +115,7 @@ function initAudio(force){
     const comp=AC.createDynamicsCompressor();
     comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.25;
     const lim=AC.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
-    const out=AC.createGain();out.gain.value=1;   // sustained limiting lands at about 0.87-0.90 here; only the loudest peaks touch the clipper's soft zone
+    const out=AC.createGain();out.gain.value=.98;   // sustained limiting lands at about 0.87-0.90 here; only the loudest peaks touch the clipper's soft zone
     const sat=AC.createWaveShaper(),cv2=new Float32Array(1025);   // soft clipper: unity below 0.8, smooth above (the curve spans inputs -1..1)
     for(let i=0;i<1025;i++){const x=i/512-1,a=Math.abs(x);cv2[i]=Math.sign(x)*(a<.8?a:.8+.2*(1-(1-(a-.8)/.2)**2))}   // knee: slope 1 at 0.8, flat at 1.0
     sat.curve=cv2;
@@ -116,7 +127,7 @@ function initAudio(force){
     bkLP=AC.createBiquadFilter();bkLP.type='lowpass';bkLP.Q.value=-3.01;bkLP.frequency.value=AC.sampleRate/2;busBk.connect(bkLP);
     for(const[b,send]of[[busMel,.3],[bkLP,.2],[busFx,.25]]){b.connect(master);const sg=AC.createGain();sg.gain.value=send;b.connect(sg);sg.connect(wet);if(b===busMel)melSend=sg}
     applyVol();
-    AC.onstatechange=audioStatus;
+    AC.onstatechange=()=>{audioStatus();if(AC&&AC.state==='running'&&SOFT.on)masterUp()};
   }catch(e){AC=null}
   unlockAudio();
 }
@@ -261,7 +272,7 @@ function cvoice(midi,when,dur,vol){   // counter-melody: soft, rounder timbre, a
 }
 function cutAll(){
   if(!AC)return;const now=AC.currentTime;
-  for(const v of live)if(v.end>now){try{v.g.gain.cancelScheduledValues(now);v.g.gain.setTargetAtTime(.0001,now,.025)}catch(e){}}
+  for(const v of live)if(v.end>now){ramp(v.g.gain,.0001,.025)}
   live.length=0;
 }
 /* ---- menu music: an original slow piano piece (D major, 72 BPM, 8-bar loop) for the home, song-select and duel-lobby screens.
@@ -301,7 +312,7 @@ function homeTick(){
   // first start: let the piano samples load and decode before the music begins (decoding them while it plays crackled
   // on the iPhone, and the opening bars came out as synth); after 4 s it starts anyway
   if(want&&!HM.on&&HM.ld!==2){if(!HM.ld){HM.ld=1;Promise.race([loadInst('piano'),new Promise(r=>setTimeout(r,4000))]).then(()=>{HM.ld=2})}return}
-  if(want!==HM.on){HM.on=want;HM.g.gain.cancelScheduledValues(now);HM.g.gain.setTargetAtTime(want?.55:0,now,want?.9:.12);   // ~5 dB under gameplay music
+  if(want!==HM.on){HM.on=want;ramp(HM.g.gain,want?.55:0,want?.9:.12);   // ~5 dB under gameplay music
     if(want){HM.next=now+.2;HM.step=0;HM.loop=0;loadInst('piano')}
     else{const og=HM.g;setTimeout(()=>{try{og.disconnect()}catch(e){}},2600);HM.g=AC.createGain();HM.g.gain.value=0;HM.g.connect(busBk)}}   // notes already queued fade out on the old node, a restart never doubles them
   if(!HM.on)return;
@@ -315,7 +326,7 @@ setInterval(homeTick,150);
 const PV={g:null,s:null,n:null,i:0,t0:0,stop:0,tok:0},PV_LEN=20;
 const pvWant=()=>!!AC&&AC.state==='running'&&st==='menu'&&mode==='normal'&&!$('#menu').classList.contains('hidden')&&!document.hidden;
 function pvEnd(){
-  if(PV.g&&AC){const g=PV.g,now=AC.currentTime;g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.12);setTimeout(()=>{try{g.disconnect()}catch(e){}},1500)}
+  if(PV.g&&AC){const g=PV.g;ramp(g.gain,0,.12);setTimeout(()=>{try{g.disconnect()}catch(e){}},1500)}
   PV.g=null;PV.s=null;PV.n=null;PV.tok++;
 }
 function pvPlay(s){
@@ -514,7 +525,7 @@ function mlTick(){   // backing filter + melody reverb follow the layer (only to
   if(k===mlFx)return;mlFx=k;
   const now=AC.currentTime;
   bkLP.frequency.cancelScheduledValues(now);bkLP.frequency.setTargetAtTime(!full&&mlv<1?1300:AC.sampleRate/2,now,.25);   // at Nyquist the filter is exactly transparent
-  melSend.gain.cancelScheduledValues(now);melSend.gain.setTargetAtTime(!full&&mlv>=3?.48:.3,now,.3);
+  ramp(melSend.gain,!full&&mlv>=3?.48:.3,.3);
 }
 let di=(v=>isNaN(v)?1:Math.min(DIFFS.length-1,Math.max(0,v)))(parseInt(lsGet('pmb6-di')||'1',10)),SPD=1;
 D=DIFFS[di];
@@ -666,7 +677,7 @@ function ballWant(b){
 async function launch(){
   st='starting';
   initAudio();
-  if(AC&&AC.state!=='running'&&AC.resume){try{await Promise.race([AC.resume(),new Promise(r=>setTimeout(r,900))])}catch(e){}}
+  if(AC&&AC.state!=='running'&&AC.resume){masterUp();try{await Promise.race([AC.resume(),new Promise(r=>setTimeout(r,900))])}catch(e){}}
   useAC=!!(AC&&AC.state==='running');
   if(useAC)gAC=AC.currentTime+.08;else gT=-.08;
   tickQ=[LEADIN-1.5,LEADIN-1,LEADIN-.5];
@@ -718,7 +729,7 @@ function pauseGame(){
   if(st==='ready'||st==='starting'){if(!paused){paused=true;resumeCD=0;showPauseMenu()}return}
   if(st!=='play'||(paused&&!resumeCD))return;
   holdMusic();paused=true;resumeCD=0;runPaused=true;
-  if(AC&&AC.state==='running'&&AC.suspend){try{const q=AC.suspend();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
+  softSuspend();
   showPauseMenu();
 }
 function showPauseMenu(){$('#bQuit').textContent=mode==='tut'?TX('離開教學'):mode==='try'?TX('結束試玩'):mode==='prac'?TX('結束練習'):TX('離開');$('#pause').classList.remove('hidden')}
@@ -728,9 +739,9 @@ function resumeGame(){   // audio resumes inside the tap (iOS needs a gesture); 
   if(tutHold&&st==='play'){tutHold.menu=false;$('#pause').classList.add('hidden');return}   // back to the tutorial stop it was opened over
   if(st!=='play'){paused=false;$('#pause').classList.add('hidden');return}
   $('#pause').classList.add('hidden');resumeCD=1.5;
-  unlockAudio();if(AC&&AC.resume){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}
+  unlockAudio();acResume();
 }
-function doResume(){resumeCD=0;paused=false;unlockAudio();if(AC&&AC.resume){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}}
+function doResume(){resumeCD=0;paused=false;unlockAudio();acResume()}
 function hushAll(){
   if(mode==='duel'&&st==='play'){over(TX('離開遊戲'));}
   if(st==='play'){if(!paused||resumeCD)holdMusic();paused=true;resumeCD=0;if(tutHold)tutHold.menu=true;showPauseMenu()}
@@ -1000,7 +1011,7 @@ let tryKeep=null;   // the song and level the player had picked before a trial r
 function tryEnd(){   // back to the shop after a trial run (nothing is recorded: no score, rank, leaderboard or progress)
   setMedia(false);cutAll();hudShow(false);mode='normal';balls=[];tg=[];resolved=0;st='home';hud();hfx=[];
   paused=false;resumeCD=0;exitT=0;   // ended from the pause menu: nothing may stay frozen (dimmed screen, slow redraws, suspended audio)
-  if(AC&&AC.state==='suspended'&&AC.resume){try{const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
+  if(AC)acResume();   // (always: a soft-suspended pause leaves the master at 0, whatever state the context is in)
   if(tryKeep){si=tryKeep.si;di=tryKeep.di;tryKeep=null}D=DIFFS[di];
   if(COS){COS.state.trial=null;COS.bump()}
   for(const o of['#end','#pause'])$(o).classList.add('hidden');
@@ -1581,13 +1592,13 @@ function tutStart(k,b,o){
   cutAll();freezeG=GB();
   const t=offset+(freezeG-LEADIN)*SPD;bi=bkList.findIndex(n=>n[0]/100>=t-.01);if(bi<0)bi=bkList.length;
   paused=true;resumeCD=0;runPaused=true;
-  if(AC&&AC.state==='running'&&AC.suspend){try{const q=AC.suspend();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
+  softSuspend();
   tutHold={k,n:tutN,b,o:o||null,menu:false,t0:performance.now(),err:0,tp:null,btn:null};
   return true;
 }
 function tutGo(){   // the stop is answered: one beat of count-in (the game clock is still frozen), then play goes on
   tutHold=null;resumeCD=.5;
-  unlockAudio();if(AC&&AC.resume){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}
+  unlockAudio();acResume();
 }
 // lays the next tutorial item on the ball's own way: right after a beat is settled the ball has a whole beat ahead, so the item goes where the
 // ball will be about half way (ballAt follows the top and bottom walls), away from the line, the walls and every meteor: it is always eaten
@@ -1874,7 +1885,7 @@ const DIN={tok:60,t:0};
 function dAllow(t){if(t!=='board'&&t!=='atk')return true;const now=performance.now();DIN.tok=Math.min(60,DIN.tok+(now-DIN.t)/1000*30);DIN.t=now;if(DIN.tok>=1){DIN.tok--;return true}return false}
 const duelNow=()=>Date.now()+DU.off;
 function dsend(o){try{if(DU.ws&&DU.ws.readyState===1)DU.ws.send(typeof o==='string'?o:JSON.stringify(o))}catch(e){}}
-function dmsg(t){$('#dMsg').textContent=t||'';$('#rnote').textContent=t||''}
+function dmsg(t){$('#dMsg').textContent=t||'';$('#rnote').textContent=t||'';$('#rnote').title=t||''}
 const mpHost=()=>DU.you===DU.host&&!DU.cfg.qm;
 const AIT='<em class="aitg">AI</em>';   // v67: every AI carries this tag next to its name (lobby, seats, scoreboard, results, star card, AI board)
 const mpAiOf=i=>{const m=DU.raceAi&&mode==='duel'?DU.raceAi:DU.aiS;return m&&Object.prototype.hasOwnProperty.call(m,i)?m[i]:-1};   // seat -> aid, or -1 for a person
@@ -1905,7 +1916,7 @@ function updateNeeded(){
   try{if(DU.ws)duelClose(true)}catch(e){}
   try{hushAll()}catch(e){}
   try{setMedia(false);stopSilent()}catch(e){}
-  try{if(AC&&AC.suspend&&AC.state==='running')AC.suspend()}catch(e){}
+  try{softSuspend()}catch(e){}
   try{frDisconnect()}catch(e){}
   const o=document.createElement('div');o.id='updOv';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','updT');o.setAttribute('aria-describedby','updD');
   o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#080a18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 24px;text-align:center;color:#e8ecff;touch-action:none';
@@ -2089,7 +2100,7 @@ function mpRoomUI(){
   if(!C.vote&&C.song!==RSEL.song){const k=songIdx(C.song);if(k>=0)si=k}   // the host picked a song: everyone's page follows
   RSEL.song=C.song;
   $('#selT').textContent=C.qm?TX('快速配對'):C.vote?TX('投票選曲'):host?TX('選擇遊玩曲目'):TX('遊玩曲目');
-  $('#rhd').innerHTML=TX('房號<b>{code}</b>',{code:esc(DU.code)})+(C.qm?TX('快速配對'):C.pub?TX('公開'):TX('私人'))+' · '+TX('{n} / {max} 人',{n:n,max:C.max});
+  $('#rhd').innerHTML=TX('房號<b>{code}</b>',{code:esc(DU.code)})+'<span class="rt">'+(C.qm?TX('快速配對'):C.pub?TX('公開'):TX('私人'))+' · '+TX('{n} / {max} 人',{n:n,max:C.max})+'</span>';$('#menu').classList.toggle('rh',host);   // v67.1: .rt (the mode and the head count) and, on the narrowest screens, the title give way in the host's crowded top bar
   for(const id of['dMax','dPub','dVote'])$('#'+id).hidden=!host;
   if(host){DMAX.set([2,3,4,5,6,7,8].filter(m=>m>=Math.max(2,n)).map(m=>({v:m,text:TX('上限 {n} 人',{n:m})})),C.max);
     $('#dPub').textContent=TX('公開');$('#dPub').classList.toggle('on',C.pub);$('#dVote').textContent=TX('投票選曲');$('#dVote').classList.toggle('on',C.vote)}
@@ -2559,9 +2570,10 @@ function duelResult(){
   t=pos===1?TX('冠軍！'):pos>0?TX('第 {n} 名',{n:pos}):'—';
   const col=pos===1?'#ffd36b':pos===2||pos===3?'#cfe6ff':'#8fb2ff';
   res.className='dres';res.style.setProperty('--c',col);res.textContent=t;
+  res.style.fontSize='';for(let fs=parseFloat(getComputedStyle(res).fontSize);res.offsetWidth>res.parentElement.clientWidth&&fs>16;){fs-=2;res.style.fontSize=fs+'px'}   // v67.1: a long headline (Champion!) shrinks to the column instead of running out of it
   sc.innerHTML='<b>'+m.s.toLocaleString()+'</b>'+(m.ok?TX('評級 {rank}',{rank:esc(m.rank)})+' · '+TX('精準 {acc}',{acc:pct(Math.round(m.acc*10000))}):TX('出局'));
-  const top=[L[1],L[0],L[2]];
-  $('#dePod').innerHTML=top.map((x,k)=>x?'<div class="pc p'+[2,1,3][k]+'">'+whoAv(mpPl(x),56)+'<span class="pn">'+whoNm(mpPl(x),x.name)+(mpIsAi(x)?AIT:mpIsSh(x)?SHT:'')+'</span><div class="bk">'+[2,1,3][k]+'</div></div>':'<div class="pc"></div>').join('');
+  const top=[[2,L[1]],[1,L[0]],[3,L[2]]].filter(x=>x[1]),av=innerHeight<=420?36:innerHeight<=480?44:innerHeight>=620?64:56;   // v67.1: only the pedestals that exist; the avatar shrinks on short screens
+  $('#dePod').innerHTML=top.map(([pl,x])=>'<div class="pc p'+pl+'">'+whoAv(mpPl(x),av)+'<span class="pn">'+whoNm(mpPl(x),x.name)+'</span>'+(mpIsAi(x)||mpIsSh(x)?'<span class="pt">'+(mpIsAi(x)?AIT:SHT)+'</span>':'')+'<div class="bk">'+pl+'</div></div>').join('');
   const gone=new Set(DU.board.filter(b=>b.gone&&!b.fin).map(b=>b.i));
   $('#deT').innerHTML=hd+R.map((x,k)=>{const off=gone.has(x.i)&&!x.ok;return tr(multi?(mpIsVirt(x)?'·':hum.indexOf(x)+1):k+1,x,(x.i===DU.you?' me':'')+(x.ok?'':' out'),off?TX('離線@@gone'):x.ok?esc(x.rank):TX('出局'),x.mc,x.i===DU.you?(x.ok?pct(Math.round(x.acc*10000)):''):x.ok?(x.s-m.s>0?'+':'')+(x.s-m.s).toLocaleString():'')}).join('');
   $('#deN').textContent='';mpEndNote();

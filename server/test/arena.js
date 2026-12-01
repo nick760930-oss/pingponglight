@@ -275,6 +275,55 @@ const pOf = (ws, i) => last(ws, 'room').players.find(p => p.i === i);
       ok(!last(nh, 'start') && nh.closed === null, 'hello: ready without a hello does not start a round, the socket is still open for now');
       ok(await waitFor(() => nh.closed !== null, 8000), 'hello: a socket without a hello is let go after about 5 s');
     }
+    {   // v67.1: a connection without a passing hello is no seat: not the host, not in the room message, not needed for 'everybody ready', nobody is told when it leaves
+      const rc = (await get('/m/new?pub=0&max=4&di=1')).j.code;
+      NOHELLO.on = true; const ng = await conn(rc); NOHELLO.on = false; await sleep(150);   // seat number 0, no hello
+      const hA = await conn(rc), hB = await conn(rc); await sleep(500);
+      const rmA = last(hA, 'room');
+      ok(rmA && rmA.players.length === 2 && !rmA.players.some(p => p.i === 0), 'nohello: the room message lists only the two that said hello (' + (rmA && rmA.players.map(p => p.i)) + ')');
+      ok(rmA && rmA.host === rmA.you && rmA.you === 1, 'nohello: the host is the first one that said hello, not the silent connection (host ' + (rmA && rmA.host) + ', you ' + (rmA && rmA.you) + ')');
+      ok(!ng.msgs.some(m => m.t === 'room'), 'nohello: the silent connection is sent no room message');
+      S(hA, { t: 'ready', v: true }); S(hB, { t: 'ready', v: true });
+      ok(await waitFor(() => last(hA, 'start') && last(hB, 'start'), 2500) && ng.closed === null, 'nohello: everybody who said hello is ready, the round starts without waiting for the silent connection');
+      ok(!(last(hA, 'start').seats || []).includes(0) && last(hA, 'start').n === 2, 'nohello: it is not a seat in the round');
+      ok(await waitFor(() => ng.readyState >= 2, 8000), 'nohello: it is let go after about 5 s (the close frame has been sent)');
+      ok(!hA.msgs.some(m => m.t === 'left' && m.i === 0), 'nohello: nobody is told that it left');
+      closeAll([hA, hB]);
+    }
+    {   // the silent connection takes no seat of the free-seat count either: an AI-room style fill is not asked here, but the host of a one-person room is the person
+      const rc = (await get('/m/new?pub=0&max=3&di=1')).j.code;
+      NOHELLO.on = true; const n1 = await conn(rc), n2 = await conn(rc); NOHELLO.on = false; await sleep(100);
+      const hC = await conn(rc); await sleep(400); const rc3 = last(hC, 'room');
+      ok(rc3 && rc3.players.length === 1 && rc3.host === rc3.you && rc3.you === 2, 'nohello: two silent connections around: one seat, the host is that person (you ' + (rc3 && rc3.you) + ')');
+      const hD = await conn(rc); ok(hD.status === 409, 'nohello: the room is still full for another connection (the silent ones keep their place for 5 s) (' + hD.status + ')');
+      await waitFor(() => n1.closed !== null && n2.closed !== null, 8000); const hE = await conn(rc); await sleep(300);
+      ok(live(hE) && last(hE, 'room') && last(hE, 'room').players.length === 2, 'nohello: after they are let go the place is free again');
+      closeAll([hC, hD, hE]);
+    }
+    {   // a connection made before the round whose hello only comes after the start: it never got {t:'start'}, so it must not be a contestant (no stuck round, no extra result row)
+      const rc = (await get('/m/new?pub=0&max=4&di=1')).j.code;
+      NOHELLO.on = true; const lg = await conn(rc); NOHELLO.on = false; await sleep(150);
+      const hA = await conn(rc), hB = await conn(rc); await sleep(400);
+      S(hA, { t: 'ready', v: true }); S(hB, { t: 'ready', v: true });
+      ok(await waitFor(() => last(hA, 'start') && last(hB, 'start'), 2500), 'late hello: the round starts without the silent connection');
+      S(lg, { t: 'hello', v: 67 }); await sleep(400);
+      ok(!last(lg, 'start'), 'late hello: the connection that said hello after the start got no start message');
+      S(hA, { t: 'fin', s: 500, ok: true, acc: 90, rank: 'A', mc: 5 }); S(hB, { t: 'fin', s: 400, ok: true, acc: 80, rank: 'B', mc: 4 });
+      ok(await waitFor(() => last(hA, 'res') && last(hB, 'res'), 3000), 'late hello: both players finish and the results come (the round is not stuck)');
+      const rs = last(hA, 'res'), rows = rs ? rs.r : [];
+      ok(rows.length === 2 && !rows.some(x => x[0] === 0 || x.i === 0), 'late hello: the result has two rows, none for the late connection (' + JSON.stringify(rows).slice(0, 120) + ')');
+      ok(live(lg), 'late hello: the late connection stays in the room');
+      closeAll([lg, hA, hB]);
+    }
+    {   // free seats are counted with the connections that have not said hello yet: a filled public room never goes past its max, and no seat number is >= max
+      const rc = (await get('/m/new?pub=1&max=3&di=1')).j.code;
+      NOHELLO.on = true; const sg = await conn(rc); NOHELLO.on = false; await sleep(100);
+      const hH = await conn(rc); await sleep(300);
+      await sleep(FILL * 2 + 800);   // the fill has run (one free seat: the silent connection holds one); it is let go after 5 s, so look before that
+      const rm = last(hH, 'room'), ids = rm ? rm.players.map(p => p.i) : [];
+      ok(rm && rm.players.filter(p => p.ai).length === 1 && Math.max(...ids) <= 2, 'fill: a silent connection holds a seat: one AI only, seat numbers below max (' + ids + ')');
+      closeAll([sg, hH]);
+    }
     const vr = (await get('/m/rooms?di=-1')).j.rooms; ok(vr.some(x => x.ai === 1), 'update: the list has virtual AI rooms');
   }
 
