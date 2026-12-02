@@ -106,7 +106,7 @@ export class Arena {
   }
   async sayRun(now) {
     const q = await this.get('asay', []); if (!q.length) return;
-    const ais = await this.aiSeats(), keep = []; let sent = 0;
+    const ais = await this.aiSeats(), keep = [], more = []; let sent = 0;
     for (const it of q) {
       if (it.at > now) { keep.push(it); continue; }
       if (!ais.some(a => a.i === it.i)) continue;     // that AI has left
@@ -114,7 +114,9 @@ export class Arena {
       if (now - (this.aiLast.seat.get(it.i) || 0) < AI_SAY_SEAT) continue;   // this one spoke a moment ago: dropped
       this.aiLast.room = now; this.aiLast.seat.set(it.i, now); sent++;
       this.allPlay({ t: 'say', i: it.i, k: it.k });   // in a round only the people playing hear it (a person left on the result screen is not in it)
+      if (!it.rp) { const c = this.aiChain(it, ais, now); if (c) more.push(c); }   // an AI phrase may draw one answer from another AI (an answer draws none)
     }
+    if (more.length) keep.push(...more), keep.sort((a, b) => a.at - b.at), keep.length = Math.min(keep.length, AI_SAY_MAX);
     await this.ctx.storage.put('asay', keep);
   }
   // each AI may react to an event (kind: hello / praise / fail / gg); lo + up to span ms later. only: the one seat that may speak (undefined = every AI, each by its own chance)
@@ -126,6 +128,16 @@ export class Arena {
       if (k >= 0) items.push({ at: now + lo + Math.floor(r() * span), i: a.i, k });
     }
     await this.sayLater(items);
+  }
+  // an AI phrase just went out: at most ONE other AI (not the sender, not the shadow seat) answers 1.5..4 s later, each by its own small chance (AI.sayChainP). The answer carries rp so it never chains.
+  aiChain(it, ais, now) {
+    for (const a of ais) {
+      if (a.sh || a.i === it.i) continue;
+      const r = AI.rngOf(a.aid, now, it.i, it.k, 0x64); if (r() >= AI.sayChainP(a.aid)) continue;
+      const k = AI.sayReply(a.aid, it.k, r, true); if (k < 0) continue;
+      return { at: now + 1500 + Math.floor(r() * 2500), i: a.i, k, rp: 1 };
+    }
+    return null;
   }
   async aiReply(key, now) {                           // a person sent a phrase to the room: some AIs answer after 1..4 s
     const ais = await this.aiSeats(), items = [];

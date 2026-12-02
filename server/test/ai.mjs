@@ -721,6 +721,53 @@ const count = t => q1(`SELECT COUNT(*) c FROM ${t}`).c;
   const sm2 = await R.arena.summary(); ok(sm2.ai === 1 && sm2.aid === spec.aid, 'host AI: the summary is an AI room');
 }
 
+// =============================== an AI phrase may draw one answer from another AI ===============================
+{
+  newDb(); const A = await player(); addScores(A.id, 1, 4, 9300); T += 7 * 60000;
+  const R = await qroom(8, 1); const wa = await sit(R, A); await tick(R, 8100);
+  const ais0 = await R.ctx.storage.get('ais'); ok(ais0.length === 7, 'chain: 7 AIs sit (' + ais0.length + ')');
+  const sh = { ...ais0[6], sh: { pid: 1, name: 'x', score: 1, acc: 1, ts: 1, log: [], cos: null } };
+  await R.ctx.storage.put('ais', ais0.slice(0, 6).concat([sh]));       // the last seat is a shadow
+  const ais = await R.ctx.storage.get('ais'), from = ais[0];
+  let withReply = 0, multi = 0, shReply = 0, selfReply = 0, chained = 0, badAt = 0, N = 400; const exp = ais.filter(a => !a.sh && a.i !== from.i).map(a => AI.sayChainP(a.aid));
+  ok(exp.every(p => p >= .08 && p <= .2), 'chain: each AI chance is within 8..20% (' + exp.map(x => x.toFixed(2)).join(',') + ')');
+  const spans = AI.sayChainP(1) >= .08; ok(spans, 'chain: sayChainP is defined');
+  for (let n = 0; n < N; n++) {
+    T += 20000; R.arena.aiLast = { room: 0, seat: new Map() };
+    await R.ctx.storage.put('asay', [{ at: T, i: from.i, k: 14 + (n % 4) }]);
+    await R.arena.sayRun(T);
+    const q = await R.ctx.storage.get('asay');
+    if (q.length > 1) multi++; if (q.length) { withReply++; const it = q[0]; if (it.i === from.i) selfReply++; if (it.i === sh.i) shReply++; if (!it.rp) badAt++; if (it.at < T + 1500 || it.at > T + 4000) badAt++; }
+    // later: the answer goes out (room gap passed), and nothing follows it
+    const sent0 = wa.count('say'); await R.arena.sayRun(T + 4100); const q2 = await R.ctx.storage.get('asay');
+    if (q2.length) chained++;
+    if (q.length && wa.count('say') !== sent0 + 1) chained += 100;
+  }
+  ok(multi === 0, 'chain: never more than one answer per phrase (' + multi + ')');
+  ok(selfReply === 0 && shReply === 0, 'chain: not the sender, not the shadow seat (' + selfReply + ',' + shReply + ')');
+  ok(badAt === 0, 'chain: the answer comes 1.5..4 s later (' + badAt + ' off)');
+  ok(chained === 0, 'chain: an answer is sent and draws no further answer (' + chained + ')');
+  const rate = withReply / N, p0 = 1 - exp.reduce((m, p) => m * (1 - p), 1);
+  ok(withReply > 0 && Math.abs(rate - p0) < .12, 'chain: answer rate ' + rate.toFixed(3) + ' near the expected ' + p0.toFixed(3) + ' (some drop for a bad reply pick)');
+  // deterministic: the same moment gives the same result
+  const run1 = async () => { R.arena.aiLast = { room: 0, seat: new Map() }; await R.ctx.storage.put('asay', [{ at: T, i: from.i, k: 15 }]); await R.arena.sayRun(T); return JSON.stringify(await R.ctx.storage.get('asay')); };
+  ok(await run1() === await run1(), 'chain: the same moment gives the same answer');
+  // rate limits still hold: an answerer that spoke 1 s ago is dropped, and the room gap still spaces things out
+  let held = 0, tried = 0;
+  for (let n = 0; n < 300 && tried < 20; n++) {
+    T += 20000; R.arena.aiLast = { room: 0, seat: new Map() };
+    await R.ctx.storage.put('asay', [{ at: T, i: from.i, k: 14 + (n % 4) }]); await R.arena.sayRun(T);
+    const q = await R.ctx.storage.get('asay'); if (!q.length) continue; tried++;
+    R.arena.aiLast.seat.set(q[0].i, T + 3000);           // that AI "spoke" just before its answer is due
+    const s0 = wa.count('say'); await R.arena.sayRun(T + 4100);
+    if (wa.count('say') === s0 && !(await R.ctx.storage.get('asay')).length) held++;
+  }
+  ok(tried >= 5 && held === tried, 'chain: an answerer inside its 6 s seat gap is dropped (' + held + '/' + tried + ')');
+  T += 20000; R.arena.aiLast = { room: T, seat: new Map() };
+  await R.ctx.storage.put('asay', [{ at: T, i: from.i, k: 14 }]); const s1 = wa.count('say'); await R.arena.sayRun(T + 500);
+  ok(wa.count('say') === s1 && (await R.ctx.storage.get('asay')).length === 1, 'chain: inside the 2 s room gap a phrase waits and is not sent');
+}
+
 // =============================== the old settlement still works ===============================
 {
   newDb(); const A = await player(), B = await player(); addScores(A.id, 1, 4, 9300); addScores(B.id, 1, 4, 9300);

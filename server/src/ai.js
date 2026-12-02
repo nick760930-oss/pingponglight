@@ -292,9 +292,15 @@ export function sayPick(aid, kind, r) {
   return list[Math.floor(r() * list.length)];
 }
 // the reply to a phrase a player sent to the room, or -1 (not every time)
-export function sayReply(aid, key, r) {
-  const p = profile(aid).pers; if (r() > clamp(SAY_P.reply(p), .05, .8)) return -1;
+// always: skip the chance roll (the caller already rolled, e.g. sayChainP for an AI answering another AI)
+export function sayReply(aid, key, r, always) {
+  const p = profile(aid).pers; if (!always && r() > clamp(SAY_P.reply(p), .05, .8)) return -1;
   const kd = sayKind(key);
   const list = kd === 'hello' ? SAYK.hello : kd === 'ready' ? SAYK.ready : kd === 'gg' ? [25, 26, 29] : kd === 'pick' ? SAYK.pick : kd === 'taunt' ? (p.comp > .6 ? SAYK.taunt : [14, 17]) : SAYK.react;
   return list[Math.floor(r() * list.length)];
+}
+// the chance (0.08 .. 0.20) that this AI answers a phrase another AI just sent: warm and funny AIs more, calm and slow ones less
+export function sayChainP(aid) {
+  const p = profile(aid).pers;
+  return clamp(.06 + .1 * p.enth + .08 * p.fun - .05 * p.calm - .03 * p.slow, .08, .2);
 }
