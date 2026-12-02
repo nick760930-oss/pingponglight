@@ -432,7 +432,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .mt em.rt{font-style:normal;margin-left:6px;padding:0 6px;border-radius:var(--r-s);background:rgba(255,211,107,.15);color:#ffd36b;font-size:var(--f-xs)}
 /* friends and room chat: same look as the song dropdown (.ddp) and the pill buttons */
 .fr .dm{position:relative;flex:0 0 auto;min-width:44px;min-height:40px;padding:0 10px;font-size:var(--f-lg)}
-.fr .dm.nw:after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#7cf0ff;box-shadow:0 0 6px #7cf0ff}
+.fr .dm.nw:after{content:'';position:absolute;left:auto;transform:none;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#7cf0ff;box-shadow:0 0 6px #7cf0ff}
 .fr .last{display:block;font-size:var(--f-xs);color:#ffd36b;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fr .last.nw{color:#7cf0ff;font-weight:700}
 .frpop,.qp,.dmv{background:linear-gradient(160deg,#22285a,#0e1028);border:1px solid var(--ln);box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 30px rgba(80,120,255,.25);color:var(--fg)}
@@ -723,6 +723,28 @@ button.gold:hover{background:linear-gradient(90deg,#ffe08a,#ffad55)}
 .shEmpty{color:var(--dim);font-size:var(--f-sm);padding:18px 6px;grid-column:1/-1;text-align:center}
 #shDlg{z-index:7}#shDlg .card{background:#10143a}#shDlg .card{max-width:360px;padding:14px 18px;text-align:center}#shDlg h3{margin:2px 0 6px;font-size:var(--f-lg)}#shDlg p{font-size:var(--f-sm)}
 #shDlg .r{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+/* v68: the consent box before a purchase, the confirm dialog (delete), the "working" cover while a payment runs */
+#agDlg,#cfDlg{z-index:8}#agDlg .card,#cfDlg .card{background:#10143a;max-width:420px;padding:14px 18px;text-align:center}#agDlg h3,#cfDlg h3{margin:2px 0 8px;font-size:var(--f-lg)}
+#cfDlg p{font-size:var(--f-sm);line-height:1.5;text-align:left;margin:0 0 4px}
+#agDlg .r,#cfDlg .r{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#agDlg .ag{display:flex;gap:10px;align-items:flex-start;padding:8px;font-size:var(--f-sm);line-height:1.45;color:#cfd5f5;cursor:pointer;text-align:left}#agDlg .ag input{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#7cf0ff}
+#busyOv{z-index:9;background:rgba(3,4,12,.55)}#busyOv .busy{display:flex;align-items:center;gap:12px;padding:12px 22px;border-radius:var(--r-l);background:#141a3f;border:1px solid var(--ln-acc);font-size:var(--f-base)}
+#busyOv .spin{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:3px solid rgba(124,240,255,.25);border-top-color:var(--accent);animation:pplSpin .8s linear infinite}@keyframes pplSpin{to{transform:rotate(360deg)}}
+/* v68: a short note (purchase done, failed ...) sits at the bottom: at the top it covered the title bar of the shop and of every page */
+#invT[data-k="note"]{top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px))}
+/* v68 layout: E5 star card on a short phone, A7 no dot on the language control, A4 close button vs AI board, A8 result-table titles, A3 settings/select on 667 */
+@media (max-height:400px) and (max-width:720px){.lvHn{display:none!important}}
+#langSeg button.on::before{display:none}
+.mpr h3{padding-right:48px}
+.dtr .cx-tt{display:none}
+@media (max-height:400px){.card.set{padding-top:4px;padding-bottom:4px}.set h2{margin:0 0 2px;font-size:var(--f-lg)}.set .srow{margin-top:1px;margin-bottom:1px;min-height:0}.set .shnote{display:none}.set .sws{margin-top:-2px;row-gap:0}.set .srow input[type=range]{margin:-6px 0}.set .sws .sw{min-height:0}.cwr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cwr>.srow{flex:1 1 auto;width:auto}.cwr>.row{flex:0 0 auto;margin:0}.cwr>.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l b" "m b";align-items:center;column-gap:8px;row-gap:0}.cwr>.srow label{grid-area:l}.cwr #contactMail{display:block;grid-area:m;font-size:10px;line-height:1.1;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cwr>.srow button{grid-area:b;margin-left:auto}.set #bNickNote{margin:0}}
+/* v68 A1: a transparent hit area of at least 44x44 around every small control (the look and the layout do not change). .tog, .vial and .xbtn already have their own. */
+:where(button:not(.tog,.vial,.xbtn,.skyHint)){position:relative}
+button:where(:not(.tog,.vial,.xbtn,.skyHint))::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:var(--hh,max(100%,44px));transform:translate(-50%,calc(-50% + var(--hy,0px)))}
+/* the hit areas of neighbours must not cross: --hy moves the area away from the neighbour that is too close, --hh sets its height */
+#bRec{--hy:2px}#shSide button{--hh:calc(100% + 7px)}#shop aside button{--hh:calc(100% + 11px)}#langSeg button{--hy:-4px}#bNick{--hy:1px}#diffs button{--hy:-2px}.eq8 button:not(.w13):not(.w7){--hy:-2px}.eq8 .w13,.eq8 .w7{--hy:2px}
+.srow input[type=range]{height:30px}#dCode,#frIn{min-height:44px}
+@media (max-width:700px){.sr{gap:8px}.sr .mt{white-space:normal;line-height:1.25}.sr .mt i{margin-left:3px}.pips{gap:2px}.sr .rk{min-width:12px}}
 @media (max-width:700px){.shBody{grid-template-columns:92px minmax(0,1fr) 168px;gap:8px}.shSide button{padding:6px 8px;font-size:var(--f-sm)}.shGrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 /* ---- achievements (ach.js) ---- */
 .tier{display:inline-block;font-size:var(--f-xs);font-weight:800;padding:1px 7px;border-radius:var(--r-s);vertical-align:1px}
@@ -1173,6 +1195,9 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
   <div class="shBody"><nav class="shSide" id="shSide" aria-label="商品分類"></nav><div class="shMain"><div class="shSub" id="shSub"></div><div class="shGrid" id="shGrid"></div></div><aside class="shPv" id="shPv" aria-live="polite"></aside></div>
 </div></div>
 <div class="ov hidden" id="shDlg"><div class="card"><button class="xbtn" id="shDx" aria-label="關閉">✕</button><h3 id="shDt"></h3><p id="shDp"></p><div class="r" id="shDr"></div></div></div>
+<div class="ov hidden" id="agDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="agT"><h3 id="agT">購買前請確認</h3><label class="ag"><input type="checkbox" id="agCk"><span id="agTx"></span></label><div class="r"><button id="agNo">取消</button><button class="pri" id="agGo" disabled>同意並購買</button></div></div></div>
+<div class="ov hidden" id="cfDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="cfT"><h3 id="cfT"></h3><p id="cfP"></p><div class="r"><button id="cfNo"></button><button class="warn" id="cfGo"></button></div></div></div>
+<div class="ov hidden" id="busyOv" role="status" aria-live="polite" tabindex="-1"><div class="busy"><i class="spin" aria-hidden="true"></i><span id="busyTx">處理中⋯</span></div></div>
 
 <div class="ov hidden" id="ach"><div class="shw">
   <div class="shTop"><button id="acBk" class="back">‹ 返回</button><h2>成就</h2><span class="shsp"></span></div>
@@ -1287,7 +1312,10 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
   <p class="nkm" id="bNickNote" hidden style="margin:-2px 0 6px;font-size:var(--f-xs);color:#ffd36b"></p>
   <div class="srow"><label>延遲補償</label><button id="bCal">校準</button><span class="v" id="calV" style="flex:1 1 auto;text-align:left;margin-left:6px"></span></div>
   <p id="aDiag" hidden></p>
+  <div class="cwr">
+  <div class="srow" id="contactRow"><label>聯絡我們</label><span class="v" id="contactMail" style="flex:1 1 auto;text-align:left;margin-left:6px"></span><button id="bContact">寄信給我們</button></div>
   <div class="row"><button class="warn" id="bWipe">刪除我的線上資料</button></div>
+  </div>
 </div></div>
 
 <div class="ov hidden" id="cal"><div class="card" style="max-width:460px">

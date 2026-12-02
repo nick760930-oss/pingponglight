@@ -869,7 +869,7 @@ THEMES.forEach(([k,n,h,d,T])=>{
   const parts=[];for(const s of ['bg','frame','orb','trail','hit']){if(T[s]&&T[s]!==DEFK[s])parts.push(s+'.'+T[s])}
   if(T.share)parts.push('share.'+T.share);
   I('theme.'+k,'theme',n,d,h,h==='buy'?P90:0,{parts,T:Object.assign({bg:'stars',frame:'glow',orb:'circle',trail:'ribbon',hit:'ring',c1:'#7cf0ff',c2:'#8f6bff'},T),limited:!!T.limited,
-    note:parts.length?(()=>{const m=parts.filter(p=>p.indexOf('share.')!==0).length;return TX('內含 {n} 件，單買 {m} 件要 NT${price}',{n:parts.length,m,price:m*30})})():''})});
+    note:parts.length?TX('內含 {n} 件外觀',{n:parts.length}):''})});
 // ---- name plates (css = the plate itself; avatar and nickname sit inside) ----
 [['basic','基本','default','預設名牌框。','background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)'],
  ['glow','冷光','buy','淡淡的藍色冷光。','background:rgba(124,240,255,.14);border:1px solid #3fd8ff;box-shadow:0 0 10px rgba(63,216,255,.5)',{also:'ach:半程'}],
@@ -1046,7 +1046,7 @@ function setKeep(id,v){if(v)state.keep[id]=1;else delete state.keep[id];bump()}
 function comboCols(h,sat,g){const gold=g>.5,hh=h;return{c1:gold?'#ffd36b':hsl2hex(hh,sat,sat?62:88),c2:gold?'#fff1c2':hsl2hex(hh+20,sat,sat?72:96)}}
 // the achievement id (what how / also hold) is never renamed; the name shown to players comes from ach-data.js (PPLACH), when it differs
 function achName(id){const D=window.PPLACH,a=D&&D.list&&D.list.find(x=>x.id===id),o=I18&&I18.ach(id);return o&&o.name||(a?a.name:id)}
-function howText(it){const h=it.how;return it.retired?TX('已停止取得（原本持有者保留）'):h==='default'?TX('預設'):h==='buy'?'NT$'+it.price:h==='sponsor'?TX('贊助'):h==='invite'?TX('邀請好友獲得'):h.indexOf('ach:')===0?TX('成就：{name}',{name:achName(h.slice(4))}):h.indexOf('lv:')===0?TX('達到 Lv {n} 獲得',{n:h.slice(3)}):h}
+function howText(it){const h=it.how;return it.retired?TX('已停止取得（原本持有者保留）'):h==='default'?TX('預設'):h==='buy'?TX('購買'):h==='sponsor'?TX('贊助'):h==='invite'?TX('邀請好友獲得'):h.indexOf('ach:')===0?TX('成就：{name}',{name:achName(h.slice(4))}):h.indexOf('lv:')===0?TX('達到 Lv {n} 獲得',{n:h.slice(3)}):h}
 // every id a purchase of `it` hands out (a theme gives its parts; sponsorship gives the title/avatar/plate)
 function grants(it){
   if(!it)return[];if(it.cat==='theme')return [it.id].concat(it.parts||[]);
@@ -1085,6 +1085,8 @@ function nameHTML(plateId,name,titleId){
   return '<span class="cx-plate np'+(p.cls?' '+p.cls:'')+'" style="'+(p.css||'')+'"><span class="wn">'+esc(name)+'</span></span>'+t}
 // ---- previews: one still frame as an image (cached), or a live scene on a canvas ----
 const thumbCache={};
+const thumbBlobs=new Set();let thumbVer=null;   // keys of the thumbnails that live as object URLs; when the AI background version changes they are revoked (the old pictures are never asked for again)
+function thumbVerCheck(){const v=window.PPLAIBG?PPLAIBG.ver:0;if(thumbVer!==null&&v!==thumbVer){for(const k of thumbBlobs){try{URL.revokeObjectURL(thumbCache[k])}catch(e){}delete thumbCache[k]}thumbBlobs.clear()}thumbVer=v}
 // v65 fix3: the hit-effect close-up. The effect is played on its own, on a big off-screen canvas (the contact point well inside it, no ball, no wall),
 // the frame where it covers the most is kept, and the picture is cropped around what was really drawn - so nothing is cut by an edge and a 49x30 cell still shows its shape.
 function hitThumb(T,w,h,dpr){
@@ -1112,9 +1114,12 @@ function hitThumb(T,w,h,dpr){
     ox.drawImage(keep,sx,sy,cw,ch,0,0,o.width,o.height)}
   try{return o.toDataURL()}catch(e){return ''}
 }
-function thumb(T,w,h,dpr,zoom){
+function thumbNow(T,w,h,dpr,zoom){
   dpr=dpr||1;const key=JSON.stringify(T)+'|'+w+'x'+h+'x'+dpr+'|'+(zoom||'')+'|'+(window.PPLAIBG?PPLAIBG.ver:0);if(thumbCache[key])return thumbCache[key];
   if(zoom==='hit'&&T.hit)return thumbCache[key]=hitThumb(T,w,h,dpr);
+  let url='';try{const c=thumbCv(T,w,h,dpr,zoom);if(c)url=c.toDataURL()}catch(e){}
+  return thumbCache[key]=url}
+function thumbCv(T,w,h,dpr,zoom){   // draws the picture and returns its canvas (the PNG encoding is left to the caller: thumbNow encodes at once, thumbRun lets toBlob do it off the main thread)
   const cv=document.createElement('canvas');cv._w=w;cv._h=h;cv._dpr=dpr;
   const s=scene(cv,Object.assign({tier:T.tier!=null?T.tier:2},T));s.t=1.1;s.ph=.15;s.skipBG=true;
   // v65 close-ups (zoom = 'orb' | 'trail' | 'hit'): one part, enlarged around the ball, so a 49x30 cell still tells parts apart
@@ -1122,15 +1127,43 @@ function thumb(T,w,h,dpr,zoom){
   if(zoom==='hit'){let n=0;for(;n<200;n++){step(s,1/30);if(s.fl>=.85)break}rest=1}
   for(let i=0;i<rest;i++)step(s,1/30);
   s.skipBG=false;step(s,1/30);
-  let url='';
   try{
     if(zoom&&s.px!=null){
       const LH=180,k=cv.height/LH,Z=zoom==='orb'?3:zoom==='trail'?2.2:4.6,cw=LH*cv._w/cv._h/Z,ch=LH/Z;
       const cx=zoom==='hit'?s.hx:zoom==='trail'?s.px-s.dir*cw*.28:s.px,cy=zoom==='hit'?s.hy:s.py;
       const sx=Math.max(0,Math.min(cv.width-cw*k,(cx-cw/2)*k)),sy=Math.max(0,Math.min(cv.height-ch*k,(cy-ch/2)*k));
-      const o=document.createElement('canvas');o.width=Math.round(w*dpr);o.height=Math.round(h*dpr);o.getContext('2d').drawImage(cv,sx,sy,cw*k,ch*k,0,0,o.width,o.height);url=o.toDataURL()}
-    else url=cv.toDataURL()}catch(e){}
-  return thumbCache[key]=url}
+      const o=document.createElement('canvas');o.width=Math.round(w*dpr);o.height=Math.round(h*dpr);o.getContext('2d').drawImage(cv,sx,sy,cw*k,ch*k,0,0,o.width,o.height);return o}
+    return cv}catch(e){return null}}
+// v68: a thumbnail used to be drawn and PNG-encoded on the spot, so opening the shop or the star card held the main thread for up to a second (the music ran dry and the audio thread was starved).
+// Now thumb() answers at once: a cached picture as before, otherwise an empty picture of the same size that is replaced in the page when the real one is ready.
+// The pictures are made one per timer tick (in the order they were asked for), each result is kept in thumbCache, so the second visit costs nothing.
+const thumbQ=[],thumbWait=new Map();let thumbT=0;
+function thumbRun(){
+  thumbT=0;thumbVerCheck();const t0=performance.now();
+  while(thumbQ.length){
+    const a=thumbQ.shift(),ph=thumbWait.get(a.key);
+    const fin=url=>{thumbWait.delete(a.key);if(url&&ph)for(const im of document.querySelectorAll('img[data-th]')){if(im.dataset.th===ph.id){im.removeAttribute('data-th');im.src=url}}};
+    if(thumbCache[a.key]){fin(thumbCache[a.key]);continue}
+    if(a.zoom==='hit'&&a.T.hit){let u='';try{u=thumbNow(a.T,a.w,a.h,a.dpr,a.zoom)}catch(e){}fin(u)}
+    else{
+      let c=null;try{c=thumbCv(a.T,a.w,a.h,a.dpr||1,a.zoom)}catch(e){}
+      if(!c)fin('');
+      else if(c.toBlob)try{c.toBlob(bl=>{let u='';try{u=bl?URL.createObjectURL(bl):c.toDataURL()}catch(e){}if(u){thumbCache[a.key]=u;if(bl)thumbBlobs.add(a.key)}fin(u)})}catch(e){fin('')}
+      else{let u='';try{u=c.toDataURL()}catch(e){}if(u)thumbCache[a.key]=u;fin(u)}
+    }
+    if(performance.now()-t0>5)break;   // a slice of one picture (a few ms to a few tens of ms): the page can draw and play between two pictures
+  }
+  if(thumbQ.length)thumbT=setTimeout(thumbRun,0);
+}
+let thumbSeq=0;
+function thumb(T,w,h,dpr,zoom){
+  thumbVerCheck();
+  dpr=dpr||1;const key=JSON.stringify(T)+'|'+w+'x'+h+'x'+dpr+'|'+(zoom||'')+'|'+(window.PPLAIBG?PPLAIBG.ver:0);
+  if(thumbCache[key])return thumbCache[key];
+  let ph=thumbWait.get(key);
+  if(!ph){ph={id:'t'+(++thumbSeq),url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"/>')};thumbWait.set(key,ph);thumbQ.push({key,T,w,h,dpr,zoom});if(!thumbT)thumbT=setTimeout(thumbRun,0)}
+  return ph.url+'" data-th="'+ph.id;   // goes into  src="…": the extra attribute marks the picture to replace
+}
 // ---- room seats: only a border colour and a soft background (the full plate look stays in lists and the shop) ----
 const SEATS={'plate.glow':['#3fd8ff','rgba(124,240,255,.14)'],'plate.neonflow':['#ff6f95','linear-gradient(90deg,rgba(255,111,149,.3),rgba(143,107,255,.3))'],'plate.sakura':['#ff9fd0','rgba(255,159,208,.2)'],
  'plate.ice':['#bfefff','rgba(63,140,190,.32)'],'plate.pixel':['#8fe388','rgba(12,24,12,.75)','4px'],'plate.beacon':['#ffd36b','linear-gradient(90deg,rgba(255,211,107,.26),rgba(255,143,209,.18))'],

@@ -1,5 +1,7 @@
 // PingPongLight service worker: offline support for the static site.
-const CACHE = 'ppl-v67b';
+const CACHE = 'ppl-v68';
+// instrument samples never change: their own cache, named without a version, so a new release does not throw 5.6 MB of samples away and download them again (v68)
+const SAMPLES = 'ppl-samples-1';
 const PRECACHE = [
   './',
   'index.html',
@@ -33,11 +35,21 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
+// Before an old versioned cache is deleted, the samples it holds move to the samples cache (an upgrade from v67 and earlier does not download 5.6 MB again)
+function moveSamples(keys) {
+  const olds = keys.filter((k) => k.startsWith('ppl-') && k !== CACHE && k !== SAMPLES);
+  return caches.open(SAMPLES).then((dst) => Promise.all(olds.map((k) => caches.open(k)
+    .then((src) => src.keys().then((reqs) => Promise.all(reqs.filter((r) => new URL(r.url).pathname.includes('/inst/'))
+      .map((r) => dst.match(r).then((have) => have || src.match(r).then((res) => res && dst.put(r, res)))))))
+    .catch(() => {})))).catch(() => {});
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
+      .then((keys) => moveSamples(keys).then(() => keys))
       .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith('ppl-') && k !== CACHE).map((k) => caches.delete(k))
+        keys.filter((k) => k.startsWith('ppl-') && k !== CACHE && k !== SAMPLES).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -71,10 +83,10 @@ self.addEventListener('fetch', (event) => {
 
   // Instrument samples never change: cache first (also keeps them available offline)
   if (url.pathname.includes('/inst/')) {
-    event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.status === 200) { const c = res.clone(); caches.open(CACHE).then((cache) => cache.put(req, c)).catch(() => {}); }
+    event.respondWith(caches.open(SAMPLES).then((cache) => cache.match(req).then((hit) => hit || caches.match(req).then((old) => old || fetch(req).then((res) => {
+      if (res.status === 200) { const c = res.clone(); cache.put(req, c).catch(() => {}); }
       return res;
-    })));
+    }))).catch(() => fetch(req))));
     return;
   }
   // Network first for everything (always the latest deploy online); the cache is the offline fallback.

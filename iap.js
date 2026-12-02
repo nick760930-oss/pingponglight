@@ -1,7 +1,7 @@
 /* PingPongLight in-app purchases (iOS app only): a thin bridge between shop.js and the native StoreKit 2 plugin (app/ios/App/App/PPLIAPPlugin.swift).
    Flow: native buy -> signed transaction (JWS) -> POST /iap/verify -> only when the server recorded it (granted/dup/moved/taken/revoked)
    the transaction is finished. A bad answer or no network leaves it unfinished: it comes back through unfinished() / the "tx" event next time.
-   window.PPLIAP = { ready, has(pid), price(pid), buy(pid), restore() } (shop.js, "iap" mode). The web version never loads this (G.APP is false). */
+   window.PPLIAP = { ready, reload(), has(pid), price(pid), buy(pid), restore() } (shop.js, "iap" mode). The web version never loads this (G.APP is false). */
 (function(){
 'use strict';
 const G=window.PPLG,C=window.PPLC;if(!G||!C||!G.APP)return;
@@ -22,7 +22,7 @@ async function loadProducts(){
     const r=await call('products',{ids:pids()});
     const m=new Map();for(const p of (r&&r.products)||[])if(p&&typeof p.id==='string')m.set(p.id,typeof p.displayPrice==='string'?p.displayPrice:'');
     prod=m;
-  }catch(e){}   // unknown stays unknown: the shop then behaves as if every item could be bought
+  }catch(e){}   // a failed answer keeps what was known (or nothing): prices show as a dash, and the shop asks again when it opens and when a buy button without a price is tapped (reload)
 }
 
 // Cut a list of transactions into batches the server accepts: at most 16 each and well under its body limit (90000 characters)
@@ -118,8 +118,10 @@ async function restore(){
   return{ok:true,results:v.results,state:v.state};
 }
 
-const ready=loadProducts();
-window.PPLIAP={ready,
+let loading=null;
+function reload(ms){if(!loading)loading=loadProducts().then(()=>{loading=null},()=>{loading=null});return Promise.race([loading.then(()=>true),new Promise(r=>setTimeout(()=>{loading=null;r(false)},ms||10000))])}   // resolves true when the store answered, false after 10 s (a hung request is dropped so the next reload starts a new one)   // one request at a time
+const ready=reload();
+window.PPLIAP={ready,reload,
   has:pid=>prod?prod.has(pid):null,   // false only when the store answered and the product is not in it
   price:pid=>prod&&prod.get(pid)||'',
   buy,restore};

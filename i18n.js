@@ -127,7 +127,7 @@
     var go = function () { if (to && to !== location.href) location.replace(to); else location.reload(); };   // the same address with a #part would not load again
     // the page fades out before it loads again, and the new one fades in (see 'back' below): no flash of another screen in between
     H.classList.add('i18n-out');
-    setTimeout(function () { try { go(); } catch (e) {} }, FADE ? 160 : 0);
+    setTimeout(function () { try { go(); } catch (e) {} }, FADE ? 160 : 80);   // v68: never less than 80 ms: the game fades its sound out first (game.js softSuspend) and the page must not be torn down before that is done
     // a load that never replaces this page (stopped by the player, refused): the page comes back rather than staying blank and dead
     setTimeout(function () { H.classList.remove('i18n-out'); }, 6000);
   };
