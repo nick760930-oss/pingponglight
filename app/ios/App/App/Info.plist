@@ -5,7 +5,15 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>zh_TW</string>
+	<string>zh-Hant</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hant</string>
+		<string>en</string>
+		<string>ja</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>回報問題時，可拍攝照片附上說明。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>在分享選單選擇「儲存影像」時，把成績圖片存到你的相簿。</string>
 	<key>CFBundleDisplayName</key>
@@ -54,11 +62,6 @@
 		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
-	<array>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>

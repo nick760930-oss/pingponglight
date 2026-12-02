@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "PingPongLight";
+"NSCameraUsageDescription" = "Take a photo to attach when you report a problem.";
+"NSPhotoLibraryAddUsageDescription" = "Saves your result picture to your photo library when you choose \"Save Image\" in the share sheet.";

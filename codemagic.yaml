@@ -12,7 +12,10 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.nocticat.pingponglight
-      xcode: latest
+      # Pinned (was latest): Apple requires Xcode 26+ / iOS 26 SDK for App Store Connect uploads since 2026-04-28.
+      # 26.6 is the newest 26.x on Codemagic's macOS machines (docs.codemagic.io/specs-macos/xcode-26-6) and a release, not a beta.
+      # Not Xcode 27: untested with Capacitor 8.6. 'latest' would jump to the new major once Codemagic switches.
+      xcode: 26.6
       node: 22
     scripts:
       - name: Bundle the game files into the app

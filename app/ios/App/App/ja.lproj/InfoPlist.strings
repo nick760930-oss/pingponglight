@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "PingPongLight";
+"NSCameraUsageDescription" = "不具合を報告するときに、写真を撮影して添付できます。";
+"NSPhotoLibraryAddUsageDescription" = "共有メニューで「画像を保存」を選ぶと、リザルト画像を写真ライブラリに保存します。";
