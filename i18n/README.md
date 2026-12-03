@@ -90,7 +90,8 @@ General:
 | 中文 | English |
 | --- | --- |
 | 光球 | orb |
-| 框線 | frame (the lit side: "the glowing edge") |
+| 擊球線 | hit line (the two lit lines on the left and right; the player taps the orb, never the line) |
+| 框線 | frame (a cosmetic item: the look of the hit lines; never use it for the hit line itself) |
 | 尾跡 | trail |
 | 打擊特效 | hit effect |
 | 背景 | background |
@@ -161,7 +162,8 @@ Composers by surname as the Chinese does (Beethoven, J. S. Bach when needed to t
 | 中文 | 日本語 |
 | --- | --- |
 | 光球 | 光球 |
-| 框線 | フレーム（光っている側：「光っているライン」） |
+| 擊球線 | ヒットライン（左右の光る2本の線。タップするのは光球で、ラインではない） |
+| 框線 | フレーム（外観アイテム。ヒットラインそのものには使わない） |
 | 尾跡 | 軌跡 |
 | 打擊特效 | ヒットエフェクト |
 | 背景 | 背景 |

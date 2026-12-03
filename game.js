@@ -1583,12 +1583,12 @@ function drawAttract(x){
 const TUT_ITEMS=['shield','star','big','small'];
 function tutTexts(k){
   const UD=TX('觸碰光球上方，光球往下彈；觸碰下方，光球往上彈。');
-  return k===10?{t:TX('左右兩條亮線是擊球線，光球抵達時觸碰它。'),s:TX('上下兩邊是牆，光球碰到會反彈。'),btn:1}
-    :k===0?{t:TX('光球抵達亮起的框線時，外圈會縮到光球上，那一瞬間就是節拍。'),s:TX('現在，觸碰光球')}
+  return k===10?{t:TX('左右兩條亮線是擊球線。光球碰到擊球線的那一刻，請點光球，不是點線。'),s:TX('上下兩邊是牆，光球碰到會反彈。'),btn:1}
+    :k===0?{t:TX('光球碰到亮起的擊球線時，外圈會縮到光球上，那一瞬間就是節拍。'),s:TX('現在，請點光球（不是點線）')}
     :k===1?{t:UD,s:TX('這一拍，請觸碰光球上方'),need:'up'}
     :k===2?{t:UD,s:TX('這一拍，請觸碰光球下方'),need:'down'}
     :k===3?{t:TX('判定越準、球速越快、連擊越長，得分越高。'),s:'',btn:1}
-    :k===4?{t:TX('光球撞到隕石會照物理反彈，但仍會準時抵達框線。'),s:TX('距離節拍太近時，光球會直接穿過隕石'),btn:1}
+    :k===4?{t:TX('光球撞到隕石會照物理反彈，但仍會準時碰到擊球線。'),s:TX('距離節拍太近時，光球會直接穿過隕石'),btn:1}
     :k===5?{t:TX('護盾：光球穿過就能取得，可抵銷一次失誤，而且可以累積。'),s:TX('持有護盾時，光球外圍會有一圈光環'),btn:1}
     :k===6?{t:TX('星星：光球穿過就能取得，之後 8 秒內得分加倍。'),s:'',btn:1}
     :k===7?{t:TX('放大：光球穿過就能取得，之後 9 秒內點擊範圍變大，更容易觸碰。'),s:'',btn:1}
@@ -1816,7 +1816,7 @@ function draw(){
     ctx.fillStyle='#e8ecff';ctx.fillText(cdTx,FR.x+FR.w/2,cdT+(ldTx?19:22),cdW-16);
     if(ldTx){ctx.fillStyle='#a9b2dc';ctx.font='400 11px '+FF;ctx.fillText(ldTx,FR.x+FR.w/2,cdT+33,cdW-16)}}
   else if(st==='ready'&&instLoad.busy){ctx.fillStyle='#e8ecff';ctx.font='700 19px '+FF;ctx.fillText(TX('載入樂器音色⋯ {pct}%',{pct:(instLoad.total?Math.round(instLoad.n/instLoad.total*100):0)}),scx,FR.y+FR.h/2+BR*6,smw)}
-  else if(st==='ready'){ctx.fillStyle='#e8ecff';ctx.font='700 19px '+FF;ctx.fillText(TX('點擊畫面開始（含 3 拍預備）'),scx,FR.y+FR.h/2+BR*6,smw);ctx.fillStyle='#8a93c0';ctx.font='400 13px '+FF;ctx.fillText(TX('光球將於節拍抵達亮起的框線，請於節拍觸碰光球。'),scx,FR.y+FR.h/2+BR*6+24,smw)}
+  else if(st==='ready'){ctx.fillStyle='#e8ecff';ctx.font='700 19px '+FF;ctx.fillText(TX('點擊畫面開始（含 3 拍預備）'),scx,FR.y+FR.h/2+BR*6,smw);ctx.fillStyle='#8a93c0';ctx.font='400 13px '+FF;ctx.fillText(TX('光球在節拍碰到亮起的擊球線時，請點光球，不是點線。'),scx,FR.y+FR.h/2+BR*6+24,smw)}
   if(st==='play'&&G()<LEADIN&&!paused){const n=Math.ceil((LEADIN-G())/.5);if(n<=3&&n>=1){ctx.fillStyle='rgba(232,236,255,.55)';ctx.font='800 '+Math.round(Math.min(FR.h*.3,90))+'px '+FF;ctx.fillText(String(n),scx,FR.y+FR.h*.62)}}
   if(st==='play'&&AC&&AC.state!=='running'&&!paused){ctx.fillStyle='#ffb86b';ctx.font='700 15px '+FF;ctx.fillText(TX('聲音未啟用：請點擊畫面，並確認裝置未開啟靜音。'),scx,FR.y+FR.h-12,smw)}
   if(mode==='duel'&&(st==='play'||st==='over'||st==='done'))drawDuel(ctx);
