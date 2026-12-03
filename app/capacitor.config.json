@@ -4,6 +4,7 @@
   "webDir": "www",
   "ios": {
     "contentInset": "never",
+    "handleApplicationNotifications": false,
     "scrollEnabled": false,
     "allowsLinkPreview": false,
     "limitsNavigationsToAppBoundDomains": false,

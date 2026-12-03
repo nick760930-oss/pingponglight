@@ -25,6 +25,7 @@
 import { CHARTS, RULES } from './charts.js';
 import { cleanName, nameProblem, nameKey } from './names.js';
 import { friendWipe } from './friends.js';
+import { pushWipe } from './push.js';
 import { bugAdmin, bugWipe } from './bugs.js';
 import { withCos, shopWipe } from './cos.js';
 import { achRecalc, logFeats, ftOf, rankOf, statsStmt, duelAdmin } from './ach.js';
@@ -437,6 +438,7 @@ async function wipe(db, id) {                         // a player and everything
     ...friendWipe(db, id), ...bugWipe(db, id), ...shopWipe(db, id), db.prepare('DELETE FROM players WHERE id = ?1').bind(id)]);
   try { await db.prepare('UPDATE duels SET log1 = NULL WHERE id IN (SELECT did FROM duelp WHERE pid = ?1 AND place = 1)').bind(id).run(); } catch (e) {}   // the beat log kept of a round this player won goes with the account
   try { await db.prepare('UPDATE duels SET host = NULL WHERE host = ?1').bind(id).run(); } catch (e) {}   // rounds this player hosted keep no trace of the account
+  try { await db.batch(pushWipe(db, id)); } catch (e) {}   // device tokens and the notification log, both directions (a database without migration 0015 must still delete the account)
   try { await db.batch(inviteWipe(db, id)); } catch (e) {}   // invitation code and invitations (a database without migration 0013 must still delete the account)
   for (const t of ['runs', 'tries', 'duelp', 'aivs']) { try { await db.prepare('DELETE FROM ' + t + ' WHERE pid = ?1').bind(id).run(); } catch (e) {} }   // (each on its own: a database without migrations 0010 / 0011 must still delete the account)
   for (const r of bs) await dropCache(r.board);

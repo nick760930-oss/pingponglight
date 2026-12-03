@@ -9,12 +9,14 @@
 import { cleanMsg, msgProblem } from './names.js';
 import { moderate, mutedUntil } from './moderate.js';
 import { cosOf, NOCOS } from './cos.js';
+import { pushReg, pushUnreg, pushFlags, pushInvite, pushSweep } from './push.js';
 
 export async function friendSweep(env) {    // hourly (cron): expired messages; reports older than a year; strikes 180 days old
   if (!env.LB) return;
   const now = Date.now(), old = now - 180 * 86400e3;
   await env.LB.batch([env.LB.prepare('DELETE FROM fmsgs WHERE ts < ?1').bind(now - FMSG_KEEP), env.LB.prepare('DELETE FROM freports WHERE ts < ?1').bind(now - 365 * 86400e3),
     env.LB.prepare('DELETE FROM fmutes WHERE until < ?1 AND ts < ?1').bind(old)]);
+  await pushSweep(env, now);                  // push log 7 days, device tokens 180 days (src/push.js)
 }
 
 export const friendWipe = (db, id) => [        // every friends row about a player, in both directions (see lb.js wipe)
@@ -139,6 +141,9 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
     if (!c) return json({ error: 'busy' }, 503);
     return json({ id: me.id, name: me.name, code: c.code });
   }
+
+  if (path === '/fr/push/reg') { const r = await pushReg(db, env, mine, body, now); return json(r.j, r.s); }   // device token for offline invites (src/push.js)
+  if (path === '/fr/push/unreg') { const r = await pushUnreg(db, mine, body); return json(r.j, r.s); }
 
   if (path === '/fr/add') {
     if (typeof body.code !== 'string' || body.code.length > 64) return bad();
@@ -265,10 +270,11 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
     ]);
     const last = {};
     for (const x of lm.results) last[x.frm === me.id ? x.to : x.frm] = { id: x.id, me: x.frm === me.id ? 1 : 0, text: x.body, ts: x.ts };
+    const pf = fr.results.length ? await pushFlags(db, env, me.id) : new Set();   // who has a device token (push:1 = an offline invite can reach them)
     const pres = fr.results.length ? ((await hub(env, '/i/status', { ids: fr.results.map(x => x.id) })) || {}).on || {} : {};
     const friends = fr.results.map(x => {
       const p = pres[x.id];
-      const f = p ? { id: x.id, name: x.name, on: 1, st: p.st, song: p.song, seen: x.seen || 0 } : { id: x.id, name: x.name, on: 0, st: 'home', song: null, seen: x.seen || 0 };
+      const f = p ? { id: x.id, name: x.name, on: 1, st: p.st, song: p.song, seen: x.seen || 0, push: pf.has(x.id) ? 1 : 0 } : { id: x.id, name: x.name, on: 0, st: 'home', song: null, seen: x.seen || 0, push: pf.has(x.id) ? 1 : 0 };
       if (last[x.id]) f.lm = last[x.id];
       return f;
     }).sort((x, y) => y.on - x.on || x.name.localeCompare(y.name));
@@ -287,7 +293,13 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
     if (!r) return json({ error: 'busy' }, 503);
     if (r.limited) return json({ error: 'slow' }, 429, { 'Retry-After': '5' });
     if (r.delivered && env.ARENA) { try { await env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/inv', { method: 'POST', body: JSON.stringify({ from: me.id, to: id }) }); } catch (e) {} }   // the room remembers it (邀約, src/arena.js checkInv)
-    return json({ ok: true, delivered: !!r.delivered });
+    const out = { ok: true, delivered: !!r.delivered };
+    // push:true (new apps only): nobody was reached live, so an offline friend with a device token gets one notification; an old app never sends it and sees no change
+    if (body.push === true && !r.delivered) {
+      out.push = await pushInvite(db, env, mine, id, room, song, d, now);
+      if (out.push === 'sent' && env.ARENA) { try { await env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/inv', { method: 'POST', body: JSON.stringify({ from: me.id, to: id, ttl: 600000 }) }); } catch (e) {} }   // 邀約 also counts for a notification (kept 10 minutes, like the notification)
+    }
+    return json(out);
   }
 
   if (path === '/fr/decline') {                       // tell the inviter "no thanks"
@@ -373,7 +385,8 @@ export class Hub {
     if (url.pathname === '/i/invite') {
       const now = Date.now(), pk = b.from.id + ':' + b.to;
       const mins = (this.sent.get(b.from.id) || []).filter(t => now - t < 60000);
-      if (now - (this.pairs.get(pk) || 0) < INV_PAIR_MS || mins.length >= INV_MIN) return Response.json({ limited: true });
+      const free = this.env.ALLOW_LOCAL === '1' && this.env.HUB_FREE === '1';   // tests only (a local Worker): lets invitations reach the D1 limits of src/push.js without this gap
+      if (!free && (now - (this.pairs.get(pk) || 0) < INV_PAIR_MS || mins.length >= INV_MIN)) return Response.json({ limited: true });
       mins.push(now); this.sent.set(b.from.id, mins); this.pairs.set(pk, now);
       if (this.pairs.size > 2000) for (const [k, t] of this.pairs) if (now - t > Math.max(INV_PAIR_MS, SAY_PAIR_MS)) this.pairs.delete(k);   // keep the memory bounded
       const n = this.push(b.to, { t: 'inv', from: b.from, room: b.room, song: b.song, d: b.d, ...(b.v === 2 ? { v: 2 } : {}), exp: now + INV_TTL });

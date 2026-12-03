@@ -10,7 +10,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // A music game: keep sound on when the ring/silent switch is set to silent (as a music player does).
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        // Offline friend invites (PPLPush.swift): the notification delegate is set this early so that a tap that launches the app is not lost.
+        PPLPushStore.shared.install()
         return true
+    }
+
+    // APNs device token (asked for by PPLPush.token())
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PPLPushStore.shared.didRegister(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        PPLPushStore.shared.didFail(error)
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
@@ -70,5 +81,6 @@ class PPLViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(PPLSafePlugin())
         bridge?.registerPluginInstance(PPLIAPPlugin())   // StoreKit 2 purchases (PPLIAPPlugin.swift)
+        bridge?.registerPluginInstance(PPLPushPlugin())   // offline friend-invite notifications (PPLPush.swift)
     }
 }

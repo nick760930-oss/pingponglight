@@ -17,7 +17,7 @@ const SONGS = Object.keys(CHARTS).filter(k => !CHARTS[k].rw);   // quick match: 
 const HELLO_MS = 5000;   // a connection that has not sent a hello with a version >= MIN_V by then is dropped (webSocketMessage: nothing but ping works without it)
 const MAX_MSG = 512, MAX_V = 1000, V_PER_SEC = 20, V_BURST = 150, V_OVER = 100, COS_GAP = 3000;   // v = spectator frames (a looser size limit and their own rate limit, see relayV)
 const BUCKET = 30, REFILL = 8, MAX_DROPS = 60;
-const INV_MAX = 20, INV_TTL = 60000;      // room invites kept for the 邀約 achievement (friends.js /fr/invite tells this room via /inv)
+const INV_MAX = 20, INV_TTL = 60000, INV_PUSH_TTL = 600000;      // room invites kept for the 邀約 achievement (friends.js /fr/invite tells this room via /inv)
 const PEND_TRIES = 5, PEND_MAX = 10, PEND_MS = 5000;   // finished rounds not written to D1 yet: retried by the alarm, dropped after PEND_TRIES retries
 const LG_KEYS = Array.from({ length: 8 }, (_, i) => 'lg:' + i);   // the raw beat logs of the round in progress (ctx.storage; never in the 2 KB socket attachment)
 const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
@@ -178,7 +178,8 @@ export class Arena {
       let o = {}; try { o = await req.json(); } catch (e) {}
       if (!Number.isInteger(o.from) || !Number.isInteger(o.to) || o.from < 1 || o.to < 1 || o.from === o.to || !this.socks().length || !(await this.get('cfg'))) return Response.json({ ok: false });   // no connected seat: nothing is written, no alarm
       const rest = (await this.get('invs', [])).filter(x => x.exp > now && !(x.from === o.from && x.to === o.to));
-      rest.push({ from: o.from, to: o.to, exp: now + INV_TTL });
+      const ttl = Number.isInteger(o.ttl) && o.ttl > INV_TTL ? Math.min(o.ttl, INV_PUSH_TTL) : INV_TTL;   // a notification invite (friends.js, push 'sent') lives as long as the notification (10 minutes); the live one stays 60 seconds
+      rest.push({ from: o.from, to: o.to, exp: now + ttl });
       await this.ctx.storage.put('invs', rest.slice(-INV_MAX));
       return Response.json({ ok: true });
     }

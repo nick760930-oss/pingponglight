@@ -14,7 +14,8 @@
     "test:spectate": "node test/spectate.js",
     "test:rank": "node test/rank.mjs",
     "test:names": "node test/names.mjs",
-    "test:reports": "node test/reports.mjs"
+    "test:reports": "node test/reports.mjs",
+    "test:push": "node test/push.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"

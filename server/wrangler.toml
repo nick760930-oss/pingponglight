@@ -58,6 +58,7 @@ simple = { limit = 30, period = 60 }
 # `wrangler d1 execute <new> --remote --file lb.sql`, then put the new id here.
 # Schema: migrations/ (`npx wrangler d1 migrations apply LB --local`, or --remote once the real id is set).
 # Secrets (`wrangler secret put`): LB_SECRET signs run tickets; LB_ADMIN unlocks /lb/admin.
+# Offline friend-invite notifications (iOS, src/push.js) also need APNS_KEY (the .p8 text), APNS_KEY_ID and APNS_TEAM_ID; without all three push is simply off.
 [[d1_databases]]
 binding = "LB"
 database_name = "pingponglight-lb"

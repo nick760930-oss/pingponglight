@@ -11,6 +11,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = PPLViewController()   // not CAPBridgeViewController: PPLViewController registers the local plugins (PPLSafe, PPLIAP)
         window?.makeKeyAndVisible()
 
+        // a notification tapped while the app was not running: the scene gets it here (the notification centre's delegate may get it too: PPLPushStore handles each identifier once)
+        if let r = connectionOptions.notificationResponse { PPLPushStore.shared.tapped(r) }
+
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 

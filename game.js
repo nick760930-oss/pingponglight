@@ -2006,7 +2006,7 @@ async function duelCreate(){
   catch(e){mpErr(e)}
   DU.creating=false;
 }
-function duelJoin(code,onOpen){
+function duelJoin(code,onOpen,onFail){   // onFail: called instead of the usual message when the room could not be joined (gone, full, a game running)
   initAudio();code=dCode(code);
   if(code.length!==4){dmsg(TX('請輸入 4 碼房號。'));return}
   duelClose(true);dmsg(TX('連線中⋯'));
@@ -2019,6 +2019,7 @@ function duelJoin(code,onOpen){
   ws.onclose=ev=>{if(DU.ws!==ws)return;DU.ws=null;ddClose();mpCfgDrop();
     if(mode==='duel'&&st==='play'){DU.left=true;clearInterval(DU.pingIv);clearInterval(DU.autoIv);mpBanner('info',TX('與伺服器的連線中斷'),'','#ff6f95',true);return}
     const was=DU.joined;DU.code='';DU.players=[];DU.joined=false;clearInterval(DU.pingIv);clearInterval(DU.autoIv);
+    if(!was&&onFail){onFail();return}
     const m=!was?TX('無法加入：房間不存在、已滿、比賽進行中，或操作太頻繁。'):TX('與房間的連線已中斷。');
     if(RSEL.on){mpSelBack(m);return}
     if(!$('#end').classList.contains('hidden')){if(mode==='duel'){duelResult();mpEndNote()}return}
@@ -2027,7 +2028,7 @@ function duelJoin(code,onOpen){
   clearInterval(DU.pingIv);DU.pingIv=setInterval(()=>dsend({t:'ping',c:Date.now()}),5000);
 }
 function duelClose(silent){popClose();ddClose();mpCfgDrop();DU.note='';DU.wantReady=false;clearInterval(DU.autoIv);clearTimeout(DU.cfgT);
-  clearInterval(DU.pingIv);const w=DU.ws;DU.ws=null;DU.code='';DU.players=[];DU.phase='lobby';DU.joined=false;
+  clearInterval(DU.pingIv);DU.pushChk=null;const w=DU.ws;DU.ws=null;DU.code='';DU.players=[];DU.phase='lobby';DU.joined=false;
   try{if(w)w.close()}catch(e){}if(!silent)duelView();
 }
 function duelLeave(){if(SP.on)specOff(false);ddClose();mpLadOff();$('#end').classList.remove('duel');if(RSEL.on)mpSelOff();duelClose(true);clearInterval(DU.roomsIv);mpRestore();mode='normal';layout();$('#duel').classList.add('hidden');showHome()}
@@ -2042,6 +2043,7 @@ function duelOn(d){
     const seen=new Set();DU.players=d.players.slice(0,MP_MAX).filter(p=>p&&typeof p==='object').map(p=>({i:dInt(p.i,0,MP_MAX-1),name:dNameG(p.name)||TX('玩家'),nm0:dName(p.name),ready:p.ready===true,back:p.back===true,vote:dKey(p.vote),av:dCos(p.avatar),pl:dCos(p.plate),ti:dCos(p.title),cmc:dInt(p.cmc,0,100000),ai:p.ai===1||p.ai===true,aid:dInt(p.aid,0,1e9),sh:p.sh===1||p.sh===true,sd:Math.max(0,Math.floor(+p.sd)||0)}))
       .filter(p=>!seen.has(p.i)&&seen.add(p.i)).sort((a,b)=>a.i-b.i);
     DU.aiS={};DU.shS={};for(const p of DU.players){if(p.ai)DU.aiS[p.i]=p.aid;else if(p.sh)DU.shS[p.i]=p.sd}
+    if(DU.pushChk){if(!DU.players.some(p=>p.i!==DU.you&&!p.ai&&!p.sh)){pushEmpty();return}DU.pushChk=null}   // joined from a notification: the first room message must show another player (an empty room stays joinable for 30 minutes)
     const cf=d.cfg&&typeof d.cfg==='object'?d.cfg:{};
     DU.cfg={song:dKey(cf.song),di:dInt(cf.di,0,DIFFS.length-1),pub:cf.pub===true,max:dInt(cf.max,2,MP_MAX),vote:cf.vote===true,qm:cf.qm===true,fill:cf.fill!==false};DU.srv={...DU.cfg};
     if(DU.cfgP){   // the host's own change not echoed yet: keep showing it (for up to 3 s, then the room's settings win)
@@ -2692,14 +2694,15 @@ async function roomInviteOpen(){
     for(const f of fs){
       const here=inRoom.has(f.name),sub=!f.on?TX('離線@@status'):here?TX('已在房間'):busy(f)?(f.st==='duel'?TX('對戰中'):TX('遊戲中')):TX('在線上'),sent=DU.invited.code===DU.code&&DU.invited.ids[f.id];
       h+='<div class="fi"><i class="dot'+(f.on?' on':'')+'"></i><span><b>'+esc(f.name)+'</b><small>'+esc(sub)+'</small></span>'
-        +(f.on&&!here&&!busy(f)?'<button class="'+(sent?'':'acc')+'" data-iv="'+f.id+'"'+(sent?' disabled':'')+'>'+(sent?TX('已邀請'):TX('邀請'))+'</button>':'')+'</div>';
+        +(f.on&&!here&&!busy(f)?'<button class="'+(sent?'':'acc')+'" data-iv="'+f.id+'"'+(sent?' disabled':'')+'>'+(sent?TX('已邀請'):TX('邀請'))+'</button>':!f.on&&f.push&&!here?'<button class="'+(sent?'':'acc')+'" data-iv="'+f.id+'"'+(sent?' disabled':'')+'>'+(sent?TX('已通知'):TX('通知邀請'))+'</button>':'')+'</div>';
     }
     q.innerHTML=h;
   };
   draw();q.onclick=async e=>{const b=e.target.closest('button[data-iv]');if(!b||b.disabled)return;const id=+b.dataset.iv,f=FD.list&&FD.list.friends.find(x=>x.id===id);
     b.disabled=true;b.textContent=TX('傳送中⋯');const C=DU.cfg;
-    const j=await api('/fr/invite',{pk:pkey(),id,room:DU.code,song:C.song||SONGS[si].key,d:C.di|0,v:2});
+    const ask=!!(f&&f.push===1),j=await api('/fr/invite',Object.assign({pk:pkey(),id,room:DU.code,song:C.song||SONGS[si].key,d:C.di|0,v:2},ask?{push:true}:{}));
     if(j.ok&&j.delivered){if(DU.invited.code!==DU.code)DU.invited={code:DU.code,ids:{}};DU.invited.ids[id]=1;toast(TX('已邀請 {name}',{name:f?f.name:TX('好友@@person')}))}
+    else if(j.ok&&ask){if(j.push==='sent'){if(DU.invited.code!==DU.code)DU.invited={code:DU.code,ids:{}};DU.invited.ids[id]=1}toast(pushNote(j,f.name,false))}
     else toast(j.ok?TX('{name} 目前離線',{name:f?f.name:TX('對方')}):j.error==='slow'?TX('邀請過於頻繁，請稍候再試'):j.error==='notfriend'?TX('您與對方已非好友'):TX('邀請未送出，請稍後再試'));
     if(q.isConnected)draw()};
   popAt(q,$('#dShare'),false);q.style.left=Math.max(8,$('#dShare').getBoundingClientRect().right-q.offsetWidth)+'px';
@@ -2723,6 +2726,7 @@ let ME=(()=>{try{const m=JSON.parse(lsGet('ppl-me')||'null');return m&&Number.is
 function setMe(m){const first=!ME&&!!m,prev=ME&&ME.id;ME=m;if((m&&m.id)!==prev){try{nmRead()}catch(e){}}if(m)lsSet('ppl-me',JSON.stringify(m));else{try{localStorage.removeItem('ppl-me');localStorage.removeItem('ppl-fc')}catch(e){}}
   if(first&&window.PPLG&&typeof window.PPLG.onMe==='function')setTimeout(window.PPLG.onMe,0)}   // a nickname now exists: shop.js sends up what was taken without one
 var SHA=null,CHA=null,CHT=false,CHW=false,shadeOn=lsGet('ppl-shade')!=='0';   // SHA: the starshade of this run; CHA: the challenge being played; CHT: that challenge is on a song that is still locked (nothing local is written); CHW: the tutorial is running first; shadeOn: my records may be a starshade (server setting, cached)
+var PUSH={can:false,on:lsGet('ppl-push')==='1',want:lsGet('ppl-push')==='1',busy:false,again:false,user:false,run:false,open:null,seen:[]};   // offline friend invites (iOS app): can = the native plugin answered; on = the switch as it is now; want = where the player put it (pushSync brings the server to it)
 let RUN=null;   // this run's beat log: [timing error ms, base points] per beat, null = missed (cost life), 0 = missed but the shield held; star[i] = beat i was settled during star time
 // the star-time beats as index ranges [[from,to),...] over the first len beats (what the server checks the base points against)
 function starRanges(a,len){const o=[];let s=-1;for(let i=0;i<=len;i++){const on=i<len&&a[i]===1;if(on&&s<0)s=i;else if(!on&&s>=0){o.push([s,i]);s=-1}}return o.slice(0,50)}
@@ -3777,9 +3781,9 @@ function frStatus(force){   // what friends see: home / choosing a song / playin
   const s=mode==='duel'?'duel':playing?'play':!$('#duel').classList.contains('hidden')?'duel':!$('#menu').classList.contains('hidden')?'menu':'home';
   const sg=s==='play'&&mode!=='tut'&&mode!=='try'&&song?song.key:null,k=s+'|'+sg;if(!force&&k===FD.last)return;FD.last=k;frSend({t:'st',s,song:sg});
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden||UPD)frDisconnect();else frConnect()});   // a closed or backgrounded game shows as offline
+document.addEventListener('visibilitychange',()=>{if(document.hidden||UPD)frDisconnect();else{frConnect();pushOpened()}});   // a closed or backgrounded game shows as offline
 setInterval(()=>{frSend({t:'ping'})},30000);
-setInterval(()=>{frStatus();if(FD.inv)invShow();else if($('#invT').dataset.k==='inv')$('#invT').hidden=true;if(!$('#home').classList.contains('hidden'))frBadge()},1000);
+setInterval(()=>{frStatus();if(FD.inv)invShow();else if($('#invT').dataset.k==='inv')$('#invT').hidden=true;if(PUSH.open)pushRun();if($('#invT').dataset.k==='end'&&pushBusy()){$('#invT').hidden=true;FD.end=null}if(!$('#home').classList.contains('hidden'))frBadge()},1000);
 function frOn(d){
   if(d.t==='hi'){FD.back=0;frStatus(true);return}
   const who=f=>dName(f&&typeof f==='object'?f.name:'')||TX('好友');
@@ -3794,24 +3798,171 @@ function frOn(d){
 }
 let toastTm=0;
 function toast(text){
-  if(FD.inv)return;const T=$('#invT');T.dataset.k='note';$('#invA').textContent=text;$('#invB').textContent='';$('#invNo').hidden=true;$('#invOk').textContent=TX('確定');
+  const T=$('#invT');if((FD.inv&&!(FD.inv.push&&(T.hidden||T.dataset.k!=='inv')))||(T.dataset.k==='end'&&!T.hidden))return;T.dataset.k='note';$('#invA').textContent=text;$('#invB').textContent='';$('#invNo').hidden=true;$('#invOk').textContent=TX('確定');
   T.hidden=busyNow();clearTimeout(toastTm);toastTm=setTimeout(()=>{if(T.dataset.k==='note')T.hidden=true},4500);
 }
 function invShow(){   // never over a run in progress: it appears when the run ends
   const v=FD.inv,T=$('#invT');if(!v)return;
   if(Date.now()>v.exp){FD.inv=null;T.hidden=true;return}
-  if(busyNow()){if(T.dataset.k==='inv')T.hidden=true;return}
+  if(v.push?pushBusy():busyNow()){if(T.dataset.k==='inv')T.hidden=true;return}
   T.dataset.k='inv';$('#invA').innerHTML=TX('<b>{name}</b> 邀請您對戰',{name:esc(v.name)});
   $('#invB').textContent=(v.song>=0?TX('《{song}》',{song:SONGS[v.song].name})+' · '+DIFFS[v.d].n+' · ':'')+TX('還有 {n} 秒',{n:Math.ceil((v.exp-Date.now())/1000)});
-  $('#invNo').hidden=false;$('#invOk').textContent=TX('加入');T.hidden=false;
+  $('#invNo').hidden=false;$('#invNo').textContent=TX('稍後');$('#invOk').textContent=TX('加入');T.hidden=false;
 }
-$('#invOk').onclick=()=>{const T=$('#invT');T.hidden=true;if(T.dataset.k!=='inv')return;const v=FD.inv;FD.inv=null;if(v&&Date.now()<=v.exp)frJoin(v)};
-$('#invNo').onclick=()=>{const v=FD.inv;FD.inv=null;$('#invT').hidden=true;if(v)api('/fr/decline',{pk:pkey(),id:v.id})};
-function frJoin(v){
-  initAudio();if(mode==='duel'&&busyNow())return;
+$('#invOk').onclick=()=>{const T=$('#invT');T.hidden=true;if(T.dataset.k==='end'){const e=FD.end;FD.end=null;if(e)pushBack(e.id);return}if(T.dataset.k!=='inv')return;const v=FD.inv;FD.inv=null;
+  if(v&&Date.now()<=v.exp){if(v.push){if(!pushJoin(v))FD.inv=v}else frJoin(v)}   // a notification's invitation never just vanishes: when the join cannot start it stays
+  else if(v&&v.push)pushEnded(v.id,v.name)};
+$('#invNo').onclick=()=>{const v=FD.inv;FD.inv=null;$('#invT').hidden=true;if(v&&!v.push)api('/fr/decline',{pk:pkey(),id:v.id})};   // (a notification's invitation is not declined: the sender is not waiting live)
+function frJoin(v,onFail){   // false = nothing was started (a duel is on): the caller keeps the invitation
+  initAudio();if(mode==='duel'&&busyNow())return false;
   for(const o of['#set','#cal','#frv','#lbv','#pause','#nick','#duel'])$(o).classList.add('hidden');
-  if(DU.ws)duelClose(true);showHome();duelOpen();duelJoin(v.room);
+  if(DU.ws)duelClose(true);showHome();duelOpen();duelJoin(v.room,null,onFail);return true;
 }
+/* ---- offline friend invites (iOS app only; native side: app/ios/App/App/PPLPush.swift, server: server/src/push.js) ----
+   The switch in the settings (and the one question after the first invitation) asks the phone for permission, takes its APNs token and gives it to the
+   server (/fr/push/reg). From then on a friend who invites this player while they are offline makes the server send one notification.
+   A tap brings the page here (PPLPush.takeOpened). Nothing in a notification is trusted before it is checked below. What happens to it:
+   - something is running (a run, its result, a duel, the tutorial, the calibration, a trial or practice): it waits; when that ends a card offers 加入 / 稍後,
+     it never pulls the player into a room by itself after they were busy;
+   - older than 10 minutes, or the room is empty when joined: the "邀請已結束" card with an invitation back;
+   - the sender is no longer a friend: nothing happens (a toast says so). No network: a toast says so.
+   The switch is a wish (PUSH.want); pushSync brings the server and the phone to it, one step at a time, and goes round again when it was moved meanwhile. */
+const pushCall=(m,o)=>capCall('PPLPush',m,o||{});
+const pushStatus=()=>pushCall('status').then(r=>r&&typeof r.status==='string'?r.status:'').catch(()=>'');
+const pushAllowed=s=>s==='authorized'||s==='provisional'||s==='ephemeral';
+async function pushUnreg(tk){   // tell the server to forget one token; when it cannot be told now, the next start does
+  if(!tk||!ME)return false;
+  const j=await api('/fr/push/unreg',{pk:pkey(),token:tk});
+  if(j.ok){if(lsGet('ppl-push-un')===tk)lsSet('ppl-push-un','');if(lsGet('ppl-push-tok')===tk)lsSet('ppl-push-tok','');return true}
+  lsSet('ppl-push-un',tk);return false;
+}
+async function pushReg(){   // tell the server this phone's token; true when the server has it and the switch is still on
+  if(!ME||!PUSH.can)return false;
+  try{const t=await pushCall('token'),tk=t&&typeof t.token==='string'?t.token:'';if(!/^[0-9a-f]{64,200}$/.test(tk))return false;
+    lsSet('ppl-push-un',tk);   // until the answer arrives: if it is lost while the server kept the token, a start with the switch off tells the server to forget it
+    const j=await api('/fr/push/reg',{pk:pkey(),token:tk,lang:PPLI18N.lang,env:t.env==='dev'?'dev':'prod'});
+    if(!j.ok)return false;
+    lsSet('ppl-push-tok',tk);if(lsGet('ppl-push-un')===tk)lsSet('ppl-push-un','');
+    if(!PUSH.want){await pushUnreg(tk);return false}   // the switch went off while this was on its way: undone at once (when the server cannot be told, the next start does)
+    return true}catch(e){return false}
+}
+async function pushOff(){   // the server forgets this phone's token; the phone stops receiving
+  const tk=lsGet('ppl-push-tok')||lsGet('ppl-push-un')||'';
+  await pushUnreg(tk);
+  try{await pushCall('unregister')}catch(e){}
+}
+async function pushEnable(user){   // permission (asked only after the player pressed the switch), token, server: 'ok' | 'denied' | 'net'
+  if(!pushAllowed(await pushStatus())){
+    if(!user)return 'denied';
+    let r=null;try{r=await pushCall('request')}catch(e){}
+    if(!(r&&(r.granted===true||pushAllowed(r.status))))return 'denied';
+  }
+  if(await pushReg())return 'ok';
+  return pushAllowed(await pushStatus())?'net':'denied';
+}
+async function pushSync(user){   // one at a time; a press while it runs makes it go round again, so the last position of the switch always wins
+  if(user)PUSH.user=true;
+  if(PUSH.busy){PUSH.again=true;return}
+  PUSH.busy=true;
+  try{
+    for(let n=0;n<12;n++){
+      PUSH.again=false;const w=PUSH.want;
+      if(w){
+        const r=await pushEnable(PUSH.user);
+        if(PUSH.want!==w||PUSH.again)continue;   // the switch was touched meanwhile (a registration made for a switch that went off was already undone): judge by where it is now, not by this pass
+        if(r==='ok'){PUSH.on=true;lsSet('ppl-push','1')}
+        else if(r==='denied'||PUSH.user){PUSH.want=PUSH.on=false;lsSet('ppl-push','0');if(PUSH.user)toast(r==='denied'?TX('請到 iPhone 設定允許通知'):TX('目前無法連線至伺服器，請稍後再試。'))}   // (a start with no network leaves it on: tried again at the next start)
+      }else await pushOff();
+      if(!PUSH.again&&PUSH.want===w)break;
+    }
+  }finally{PUSH.busy=false;PUSH.user=false;syncSet()}
+}
+function pushTurnOn(){   // the question after the first invitation
+  if(!PUSH.can||PUSH.want)return;
+  if(!ME){toast(TX('請先設定暱稱。'));return}
+  PUSH.want=true;return pushSync(true);
+}
+$('#tPush').onclick=()=>{
+  if(!PUSH.can)return;
+  if(PUSH.want){PUSH.want=false;PUSH.on=false;lsSet('ppl-push','0');syncSet();pushSync(true);return}   // off: the switch moves at once
+  pushTurnOn();
+};
+function pushAsk(){   // once, after the first invitation sent from the friends page in the app
+  if(!PUSH.can||PUSH.on||lsGet('ppl-push-ask'))return;lsSet('ppl-push-ask','1');
+  setTimeout(()=>{cfAsk(TX('要在離線時收到好友邀請嗎？'),TX('開啟後，好友在您離線時邀請您對戰，會以通知提醒您。可隨時在設定中關閉。'),TX('開啟'),()=>{pushTurnOn()});$('#cfNo').textContent=TX('不用')},1500);
+}
+async function pushBoot(){   // every start: a token (or the account) may have changed, so a switch that is on registers again
+  if(!ME||!PUSH.can)return;
+  PUSH.want=PUSH.on;
+  if(PUSH.want||lsGet('ppl-push-un'))pushSync(false);   // off with an "off" the server did not hear: told now
+}
+const PUSH_ROOM=/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/,PUSH_TTL=600000;
+// busy = anything the player is in the middle of (busyNow() alone does not cover the result screen, a duel, the tutorial, ...). busyNow() itself is not changed.
+function pushBusy(){
+  return busyNow()||st==='done'||st==='over'||mode==='tut'||mode==='try'||mode==='prac'||mode==='duel'||!!CHW
+    ||!$('#end').classList.contains('hidden')||!$('#cal').classList.contains('hidden')||!$('#duel').classList.contains('hidden')||!!(SP&&SP.on);
+}
+function pushOpened(){   // ask the phone whether a notification was tapped (once: it forgets it)
+  if(!PUSH.can)return;
+  pushCall('takeOpened').then(r=>{const o=r&&r.open;if(o&&typeof o==='object'&&!Array.isArray(o))pushGot(o)}).catch(()=>{});
+}
+function pushFg(o){   // a notification arrived while the game is on the screen (no system banner): with the friends socket connected the live invitation has covered it
+  if(!o||typeof o!=='object'||Array.isArray(o)||(FD.ws&&FD.ws.readyState===1))return;
+  pushGot(o,true);
+}
+function pushGot(o,fg){   // only id, room, from, song, d and ts are read, and each must be exactly what the server (or the phone) sends
+  const now=Date.now();
+  if(typeof o.room!=='string'||!PUSH_ROOM.test(o.room)||!Number.isInteger(o.from)||o.from<1||o.from>2**40||!Number.isInteger(o.d)||o.d<0||o.d>=DIFFS.length)return;
+  if(typeof o.song!=='string'||!/^[a-z0-9]{1,24}$/.test(o.song)||typeof o.ts!=='number'||!Number.isFinite(o.ts))return;
+  const id=typeof o.id==='string'&&o.id.length<=100?o.id+'|'+o.ts:'';   // the phone's identifier is the collapse-id (the same for every invitation of one friend): the send time tells them apart
+  if(id){if(PUSH.seen.includes(id))return;PUSH.seen.push(id);if(PUSH.seen.length>20)PUSH.seen.shift()}   // the same notification arrives once only (tap, scene start, foreground)
+  if(UPD||!ME||!tutDone())return;   // no nickname or no tutorial yet: nothing to join, and nothing breaks
+  PUSH.open={room:o.room,from:o.from,song:SONGS.findIndex(x=>x.key===o.song),d:o.d,ts:Math.min(o.ts,now),late:!!fg};   // a time in the future (a wrong clock) counts as just now; one over 24 hours old ends up on the "ended" card like any other old one
+  pushRun();
+}
+async function pushRun(){
+  const o=PUSH.open;if(!o||PUSH.run)return;
+  if(pushBusy()){o.late=true;return}   // stays in PUSH.open, tried again every second
+  if(o.late&&FD.inv&&!FD.inv.push)return;   // a live invitation is on the screen: it goes first
+  PUSH.run=true;
+  try{
+    const fresh=await frLoad();   // fresh: the friend may be new since the list was loaded
+    if(PUSH.open!==o)return;      // a newer notification took its place
+    if(pushBusy()){o.late=true;return}   // something started while the list was loading: the invitation waits (it is still in PUSH.open)
+    if(o.late&&FD.inv&&!FD.inv.push)return;
+    PUSH.open=null;
+    if(!fresh){toast(TX('目前無法連線至伺服器，請稍後再試。'));return}
+    const f=FD.list&&FD.list.friends.find(x=>x.id===o.from);
+    if(!f){toast(TX('您與對方已非好友'));return}   // an old notification from someone who is not a friend (any more)
+    const v={id:o.from,name:f.name,room:o.room,song:o.song,d:o.d,exp:o.ts+PUSH_TTL,push:true};
+    if(Date.now()>v.exp){pushEnded(v.id,v.name);return}
+    if(o.late){FD.inv=v;invShow();return}   // it came while the player was busy: they decide
+    if(!pushJoin(v))PUSH.open=o;
+  }finally{PUSH.run=false}
+}
+function pushJoin(v){   // true when the join started. The room not being there any more is found out the way every failed join is (the connection closes before the room is shown); a room with nobody in it (it stays joinable for 30 minutes) is left again at its first message
+  const fail=()=>{duelLeave();pushEnded(v.id,v.name)};
+  if(!frJoin({room:v.room},fail))return false;
+  DU.pushChk={fail};return true;
+}
+function pushEmpty(){const c=DU.pushChk;DU.pushChk=null;if(c)c.fail()}   // called by duelOn when the first room message shows nobody but me (and AIs / recorded opponents)
+function pushEnded(id,name){   // the "邀請已結束" card with an invitation back (a live invitation on the screen is left alone and wins)
+  const T=$('#invT');if(FD.inv)return;FD.end={id,name};T.dataset.k='end';$('#invA').textContent=TX('邀請已結束');$('#invB').textContent=TX('{name} 的邀請已過期。要回邀對方嗎？',{name});
+  $('#invNo').hidden=false;$('#invNo').textContent=TX('關閉');$('#invOk').textContent=TX('回邀');T.hidden=pushBusy();
+}
+async function pushBack(id){
+  if(mode==='duel'&&busyNow())return;
+  await frLoad();   // fresh: the friend may be new since the list was loaded
+  if(!(FD.list&&FD.list.friends.some(x=>x.id===id))){toast(TX('您與對方已非好友'));return}
+  for(const o of['#set','#cal','#frv','#lbv','#pause','#nick','#duel'])$(o).classList.add('hidden');
+  if(DU.ws)duelClose(true);showHome();frInvite(id,{});
+}
+const pushNote=(j,name,tail)=>tail
+  ?(j.push==='sent'?TX('已發出通知給 {name}，等待對方加入⋯',{name}):j.push==='limited'?TX('目前無法再通知 {name}，請稍後再試，或將房號提供給對方。',{name}):j.push==='fail'?TX('通知送不出去，請將房號提供給對方。'):TX('{name} 未開啟通知，請將房號提供給對方。',{name}))
+  :(j.push==='sent'?TX('已發出通知給 {name}',{name}):j.push==='limited'?TX('目前無法再通知 {name}，請稍後再試',{name}):j.push==='fail'?TX('通知送不出去，請稍後再試'):TX('{name} 未開啟通知',{name}));   // what the server said about the notification (no push key = an older server = no notification)
+try{const cap=window.Capacitor;if(APP&&PF==='ios'){
+  if(cap&&cap.addListener){cap.addListener('PPLPush','open',pushOpened);cap.addListener('PPLPush','push',pushFg)}else if(cap&&cap.Plugins&&cap.Plugins.PPLPush&&cap.Plugins.PPLPush.addListener){cap.Plugins.PPLPush.addListener('open',pushOpened);cap.Plugins.PPLPush.addListener('push',pushFg)}
+  pushCall('status').then(()=>{PUSH.can=true;syncSet();pushOpened();pushBoot()}).catch(()=>{})}}catch(e){}   // an app without the native plugin simply has no switch
 const fcode=c=>c.slice(0,4)+'-'+c.slice(4);
 const ago=ms=>{if(!ms)return '';const s=(Date.now()-ms)/1000;return s<3600?TX('{n} 分鐘前',{n:Math.max(1,Math.round(s/60))}):s<86400?TX('{n} 小時前',{n:Math.round(s/3600)}):TX('{n} 天前',{n:Math.round(s/86400)})};
 function frOpen(){
@@ -3825,11 +3976,11 @@ function frOpen(){
 function frClose(){clearInterval(FD.poll);dmClose();showHome()}
 async function frLoad(){
   const j=await api('/fr/list',{pk:pkey()});
-  if(j.error){if(frIsOpen()&&!FD.list)$('#frList').innerHTML='<div class="lbmsg">'+(j.error==='noname'?TX('請先設定暱稱。'):TX('目前無法連線至伺服器，請稍後再試。'))+'</div>';return}
+  if(j.error){if(frIsOpen()&&!FD.list)$('#frList').innerHTML='<div class="lbmsg">'+(j.error==='noname'?TX('請先設定暱稱。'):TX('目前無法連線至伺服器，請稍後再試。'))+'</div>';return false}
   const P=a=>Array.isArray(a)?a.slice(0,300).filter(x=>x&&typeof x==='object').map(x=>({...whoOf(x),id:dInt(x.id,0,1e12),name:dName(x.name)||TX('玩家'),on:x.on===1||x.on===true,
-    st:['home','menu','play','duel'].includes(x.st)?x.st:null,song:typeof x.song==='string'?x.song:null,seen:Number.isFinite(+x.seen)?+x.seen:0,lm:dmMsg(x.lm)})):[];
+    st:['home','menu','play','duel'].includes(x.st)?x.st:null,song:typeof x.song==='string'?x.song:null,seen:Number.isFinite(+x.seen)?+x.seen:0,lm:dmMsg(x.lm),push:x.push===1?1:0})):[];
   for(const f of P(j.friends))if(f.lm&&(!FD.dm[f.id]||FD.dm[f.id].id<=f.lm.id))FD.dm[f.id]=f.lm;
-  FD.list={friends:P(j.friends),incoming:P(j.incoming),outgoing:P(j.outgoing),blocked:P(j.blocked)};frBadgeSet();if(frIsOpen())frRender();
+  FD.list={friends:P(j.friends),incoming:P(j.incoming),outgoing:P(j.outgoing),blocked:P(j.blocked)};frBadgeSet();if(frIsOpen())frRender();return true;
 }
 function frBadge(force){if(!ME)return;if(!force&&performance.now()-FD.bt<30000)return;FD.bt=performance.now();frLoad()}
 function frBadgeSet(){const L=FD.list;if(!L)return;const on=L.friends.filter(f=>f.on).length,inc=L.incoming.length,nw=L.friends.filter(f=>dmUnread(f.id)).length;
@@ -3974,7 +4125,7 @@ function frRender(){
     const sub=!f.on?TX('離線@@status')+(f.seen?' · '+ago(f.seen):''):f.st==='duel'?TX('對戰中 · 結束後即可邀請'):f.st==='play'?TX('遊戲中')+(sn?' · '+TX('《{song}》',{song:sn.name}):'')+' · '+TX('結束後即可邀請'):f.st==='menu'?TX('在線上 · 選曲中'):TX('在線上');
     const ls=FD.dm[f.id],nw=dmUnread(f.id),lt=ls&&Date.now()-ls.ts<7*864e5?'<span class="last'+(nw?' nw':'')+'">'+(ls.me?TX('您'):esc(f.name))+TX('：')+esc(fsayT(ls.text))+' · '+esc(ago(ls.ts))+'</span>':'';
     h+='<div class="fr'+(f.on?'':' off')+'">'+frAv(f,cls)+'<span class="tx"><span class="nm">'+whoNm(f,f.name)+'</span><span class="mt '+cls+'">'+esc(sub)+'</span>'+lt+'</span>'
-      +(f.on&&!busy(f)?'<button class="acc inv" data-inv="'+f.id+'">'+TX('邀請對戰')+'</button>':'')
+      +(f.on&&!busy(f)?'<button class="acc inv" data-inv="'+f.id+'">'+TX('邀請對戰')+'</button>':!f.on&&f.push?'<button class="acc inv" data-inv="'+f.id+'">'+TX('通知邀請')+'</button>':'')
       +'<button class="dm'+(nw?' nw':'')+'" data-dm="'+f.id+'" aria-label="'+(nw?TX('有新訊息，傳訊息給 {name}',{name:esc(f.name)}):TX('傳訊息給 {name}',{name:esc(f.name)}))+'">'+CHAT_SVG+'</button>'
       +'<button class="more" data-more="'+f.id+'" aria-label="'+TX('{name} 的更多選項',{name:esc(f.name)})+'">⋯</button></div>';
     if(FD.open===f.id)h+='<div class="fopt"><button data-rm="'+f.id+'">'+TX('刪除好友')+'</button><button class="warn" data-bl="'+f.id+'">'+TX('封鎖')+'</button><button data-x="1">'+TX('取消')+'</button></div>';
@@ -4019,14 +4170,14 @@ $('#fcWeb').onclick=()=>{$('#fcv').classList.add('hidden');if(ME)frOpen();else n
 $('#frX').onclick=frClose;
 $('#bFr').onclick=frOpen;
 async function frInvite(id,b){
-  const f=FD.list&&FD.list.friends.find(x=>x.id===id),name=f?f.name:TX('好友@@person');b.disabled=true;b.textContent=TX('建立房間⋯');
+  const f=FD.list&&FD.list.friends.find(x=>x.id===id),name=f?f.name:TX('好友@@person'),ask=!!(f&&f.push===1);b.disabled=true;b.textContent=TX('建立房間⋯');
   let code=null;try{const j=await mget('/m/new?pub=0&max=6&di='+(diPref??di));code=dCode(j.code);if(code.length!==4)code=null}catch(e){}
-  if(!code){b.disabled=false;b.textContent=TX('邀請對戰');$('#frMsg').textContent=TX('無法建立房間，請稍後再試。');return}
+  if(!code){b.disabled=false;b.textContent=TX('邀請對戰');$('#frMsg').textContent=TX('無法建立房間，請稍後再試。');if(!b.tagName)toast(TX('無法建立房間，請稍後再試。'));return}   // (an invitation back from the card has no button and the friends page is not open: a toast)
   clearInterval(FD.poll);$('#frv').classList.add('hidden');duelOpen();
   duelJoin(code,()=>{dsend({t:'cfg',song:SONGS[si].key,di,pub:false,max:6,vote:false});DU.note=TX('邀請送出中⋯');
-    api('/fr/invite',{pk:pkey(),id,room:code,song:SONGS[si].key,d:di,v:2}).then(j=>{
-      DU.note=j.ok?(j.delivered?TX('已邀請 {name}，等待對方加入⋯',{name:name}):TX('{name} 目前離線，請將房號提供給對方。',{name:name})):j.error==='notfriend'?TX('雙方已不是好友。'):TX('邀請未送出，請將房號提供給對方。');
-      if(DU.ws)duelView()})});
+    api('/fr/invite',Object.assign({pk:pkey(),id,room:code,song:SONGS[si].key,d:di,v:2},ask?{push:true}:{})).then(j=>{
+      DU.note=j.ok?(j.delivered?TX('已邀請 {name}，等待對方加入⋯',{name:name}):ask?pushNote(j,name,true):TX('{name} 目前離線，請將房號提供給對方。',{name:name})):j.error==='notfriend'?TX('雙方已不是好友。'):TX('邀請未送出，請將房號提供給對方。');
+      if(DU.ws)duelView();if(j.ok)pushAsk()})});
 }
 /* ================= star map ================= */
 // A night sky with no lines. Each constellation copies the bright-star pattern of a real one ([RA hours, Dec degrees,
@@ -4398,7 +4549,7 @@ function syncSet(){
     n.hidden=!(lock&&NM.cards<=0);n.textContent=APP?TX('免費變更期已結束，可於商城購買改名卡。'):TX('免費變更期已結束，改名卡限 App 版購買。');
   }
   for(const[k,id]of[['mel','vMel'],['bk','vBk'],['fx','vFx']]){$('#'+id).value=SET[k];$('#'+id+'V').textContent=SET[k]}
-  const tg2=(id,on)=>{const b=$('#'+id);b.setAttribute('aria-checked',String(!!on));b.classList.toggle('on',on)};tg2('tFx',SET.lowFx);tg2('tVib',SET.vib);tg2('tMl',SET.ml!==false);tg2('tShade',shadeOn);$('#swShade').style.display=ME?'':'none';$('#shNote').style.display=ME?'':'none';
+  const tg2=(id,on)=>{const b=$('#'+id);b.setAttribute('aria-checked',String(!!on));b.classList.toggle('on',on)};tg2('tFx',SET.lowFx);tg2('tVib',SET.vib);tg2('tMl',SET.ml!==false);tg2('tShade',shadeOn);tg2('tPush',PUSH.on&&PUSH.can);$('#swPush').style.display=PUSH.can?'':'none';$('#swShade').style.display=ME?'':'none';$('#shNote').style.display=ME?'':'none';
   const ms=Math.round(latS()*1000),lt=(SET.lat==null&&!AC?'':(ms>=0?'+':'')+ms+' ms')+(SET.lat==null?TX('（自動）'):'');   // before the audio has started the device's own delay is not known: no number
   $('#calV').textContent=lt;$('#calCur').textContent=lt;
 }
@@ -4429,7 +4580,8 @@ async function doWipe(){
   b.disabled=true;b.textContent=TX('刪除中⋯');
   const j=await api('/lb/delete',{pk:pkey()});b.disabled=false;
   if(!j.ok){b.textContent=TX('刪除失敗，請連線後再次嘗試');setTimeout(()=>{b.textContent=idle},3000);return}
-  frDisconnect();try{for(const k of Object.keys(localStorage))if(/^ppl-(pk|me|hide|lr-|lv|inv|shade)/.test(k))localStorage.removeItem(k)}catch(e){}
+  frDisconnect();try{for(const k of Object.keys(localStorage))if(/^ppl-(pk|me|hide|lr-|lv|inv|shade|push)/.test(k))localStorage.removeItem(k)}catch(e){}
+  PUSH.on=PUSH.want=false;PUSH.open=null;if(PUSH.can)pushCall('unregister').catch(()=>{});   // the server has already dropped the token; the phone stops too
   lvReset();HIDE.clear();setMe(null);LBC.clear();FD.list=null;FD.code='';lsSet('ppl-fc','');dmClose();FD.dm={};try{localStorage.removeItem('ppl-dmr')}catch(e){}$('#frN').textContent='';b.textContent=TX('已刪除。單人模式的進度仍保留於此裝置');setTimeout(()=>{b.textContent=idle},4000);syncSet();
 }
 $('#bSet').onclick=()=>{initAudio();syncSet();shadeLoad();contactLoad();$('#home').classList.add('hidden');$('#set').classList.remove('hidden')};
