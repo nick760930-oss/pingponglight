@@ -64,7 +64,7 @@ public class PPLSafePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-// Main.storyboard uses this view controller so the plugin above is registered with the bridge.
+// SceneDelegate makes this the root view controller, so the local plugins are registered with the bridge.
 class PPLViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
