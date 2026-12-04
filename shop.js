@@ -257,7 +257,7 @@ function cell(it){
   const [sc,st]=statusOf(it),cat=it.cat,sel=UI.sel[cat]===it.id;
   let vis;
   if(['theme','orb','trail','hit','frame','bg'].includes(cat)){vis='<img class="sw" alt="" src="'+C.thumb(thumbT(it),150,60,2)+'">'}
-  else if(cat==='plate')vis='<div class="ctr">'+C.plateHTML(it.id,C.state.eq.avatar,TX('小光'),'',22)+'</div>';
+  else if(cat==='plate')vis='<div class="ctr">'+C.plateHTML(it.id,C.state.eq.avatar,(G.ME&&G.ME.name)||TX('小光'),'',22)+'</div>';
   else if(cat==='avatar')vis='<div class="ctr">'+C.avHTML(C.avSpec(it.id,2),44)+'</div>';
   else if(cat==='title')vis='<div class="ctr">'+C.titleHTML(it.id)+'</div>';
   else if(cat==='emote')vis='<div class="ctr" style="font-size:12px;color:#cfd5f5;text-align:center;line-height:1.5"><span>'+C.emo(it.list.slice(0,3).join(' '))+'</span></div>';
@@ -352,9 +352,9 @@ function pview(){
   const cat=it.cat,vis=['theme','orb','trail','hit','frame','bg'].includes(cat);
   let top='';
   if(vis)top='<canvas class="big"></canvas>';
-  else if(cat==='plate')top='<div class="bx">'+C.plateHTML(it.id,C.state.eq.avatar,TX('小光'),C.state.eq.title,28)+'</div>';
+  else if(cat==='plate')top='<div class="bx">'+C.plateHTML(it.id,C.state.eq.avatar,(G.ME&&G.ME.name)||TX('小光'),C.state.eq.title,28)+'</div>';
   else if(cat==='avatar')top='<div class="bx">'+C.avHTML(C.avSpec(it.id,2),56)+'</div>';
-  else if(cat==='title')top='<div class="bx">'+C.plateHTML(C.state.eq.plate,C.state.eq.avatar,TX('小光'),it.id,26)+'</div>';
+  else if(cat==='title')top='<div class="bx">'+C.plateHTML(C.state.eq.plate,C.state.eq.avatar,(G.ME&&G.ME.name)||TX('小光'),it.id,26)+'</div>';
   else if(cat==='emote')top='<div class="bx" style="flex-direction:column;gap:3px;font-size:12px;line-height:1.4">'+it.list.map(t=>'<span>'+C.emo(t)+'</span>').join('')+'</div>';
   else if(cat==='share')top='<div class="bx"><span style="'+esc(it.css)+';border-radius:10px;padding:10px 26px;font-size:13px;font-weight:700">'+TX('我的成績 S')+'</span></div>';
   const own=isOwn(it),eq=isEq(it),[sc,st]=statusOf(it);

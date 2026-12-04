@@ -1004,9 +1004,9 @@ function step(s,dt){const{cv,T}=s,x=cv.getContext('2d'),dpr=cv._dpr||Math.min(3,
  if(TI>=4){x.strokeStyle=hexA(K.c1,.38+.14*Math.sin(t*6));x.lineWidth=1.6;x.beginPath();x.arc(px,py,r*(2.3+.12*Math.sin(t*5)),0,TAU);x.stroke()}
  x.globalCompositeOperation='source-over';
  ORB[T.orb](x,{x:px,y:py,ang:s.ang,sp:s.sp,ti:TI},r,K,t);
- // tier badge (top-right)
- x.font='800 10px '+FF;const lab=Ti.gold?TX('★ 星星時間'):TX('連擊 {n}',{n:Ti.n}),tw=x.measureText(lab).width+14,bx=w-m-6-tw,by=m+6;
- x.fillStyle='rgba(4,6,15,.75)';x.beginPath();x.roundRect(bx,by,tw,16,8);x.fill();x.strokeStyle=tc;x.lineWidth=1;x.stroke();x.fillStyle=tc;x.textAlign='center';x.fillText(lab,bx+tw/2,by+11.5);
+ // tier badge (top-right); nb = without it (the star card's theme cell)
+ if(!T.nb){x.font='800 10px '+FF;const lab=Ti.gold?TX('★ 星星時間'):TX('連擊 {n}',{n:Ti.n}),tw=x.measureText(lab).width+14,bx=w-m-6-tw,by=m+6;
+ x.fillStyle='rgba(4,6,15,.75)';x.beginPath();x.roundRect(bx,by,tw,16,8);x.fill();x.strokeStyle=tc;x.lineWidth=1;x.stroke();x.fillStyle=tc;x.textAlign='center';x.fillText(lab,bx+tw/2,by+11.5);}
 }
 
 // =====================================================================================================================
@@ -1164,6 +1164,34 @@ function thumb(T,w,h,dpr,zoom){
   if(!ph){ph={id:'t'+(++thumbSeq),url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"/>')};thumbWait.set(key,ph);thumbQ.push({key,T,w,h,dpr,zoom});if(!thumbT)thumbT=setTimeout(thumbRun,0)}
   return ph.url+'" data-th="'+ph.id;   // goes into  src="…": the extra attribute marks the picture to replace
 }
+// v69: the star card's equipment cells: one part alone, live, on a clear background (no field, no frame, no combo badge, no dark box)
+// kind 'orb': the orb by itself, spinning; every 2.4 s it gets the kick a hit gives, then eases back (the spin-up loops)
+// kind 'trail': the equipped orb crossing the cell, with the equipped trail behind it
+// kind 'hit': the hit effect by itself, again every 1.1 s
+// drawn in the same 180-unit space as the preview scene, then enlarged (Z), so line widths and particle sizes keep their look
+function mini(cv,T,kind){T=Object.assign({},DEF,T);return{cv,T,kind,t:0,H:[],P:[],sp:2,ang:0,cd:.4}}
+function miniStep(s,dt){const{cv,T,kind}=s,x=cv.getContext('2d'),dpr=Math.min(3,devicePixelRatio||1),W=cv.clientWidth,Hh=cv.clientHeight;if(!W||!Hh)return;
+ const pw=Math.round(W*dpr),ph=Math.round(Hh*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+ const Z=kind==='orb'?3:kind==='trail'?2.4:2.2,k=ph/180*Z,h=180/Z,w=h*W/Hh;
+ x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,pw,ph);x.setTransform(k,0,0,k,0,0);
+ s.t+=dt;const t=s.t,r=180*.08;
+ const TI=T.tier!=null?T.tier:2,Ti=TIERS[TI]||TIERS[2],hh=Ti.rb?(t*90)%360:Ti.h,tc=Ti.gold?'#ffd36b':hsl2hex(hh,Ti.s,Ti.s?62:88);
+ const K=T.keep?T:Object.assign({},T,{c1:tc,c2:Ti.gold?'#fff1c2':hsl2hex(hh+20,Ti.s,Ti.s?72:96)});
+ s.cd-=dt;
+ if(kind==='hit'){
+  if(s.cd<=0){s.cd=1.1;hit(T.hit,s.P,w*.5,h*.5,K,1)}
+  x.globalCompositeOperation='lighter';for(let i=s.P.length-1;i>=0;i--){drawP(x,s.P[i],dt);if(s.P[i].l<=0)s.P.splice(i,1)}
+  x.globalCompositeOperation='source-over';return}
+ if(kind==='orb'){if(s.cd<=0){s.cd=2.4;s.sp=Math.min(30,s.sp+16)}}
+ s.sp+=(2-s.sp)*Math.min(1,dt*1.4);s.ang+=s.sp*dt;
+ let px=w/2,py=h/2;
+ if(kind==='trail'){const L=r*1.9,R=w-r*1.9,per=1.1;let u=(t/per)%2;u=u<1?u:2-u;px=L+(R-L)*u;py=h*.5+Math.sin(t*2.1)*h*.16;
+  s.H.push({x:px,y:py});if(s.H.length>22)s.H.shift();
+  x.globalCompositeOperation=T.trail!=='ink'?'lighter':'source-over';TRAIL[T.trail](x,s.H,r,K,t,s,{x:px,y:py});
+  x.globalCompositeOperation='lighter';for(let i=s.P.length-1;i>=0;i--){drawP(x,s.P[i],dt);if(s.P[i].l<=0)s.P.splice(i,1)}}   // the particles a trail gives off (sparks, flames, bubbles) are drawn and expire, as in the preview scene
+ x.globalCompositeOperation='source-over';
+ ORB[T.orb](x,{x:px,y:py,ang:s.ang,sp:s.sp,ti:TI},r,K,t);
+}
 // ---- room seats: only a border colour and a soft background (the full plate look stays in lists and the shop) ----
 const SEATS={'plate.glow':['#3fd8ff','rgba(124,240,255,.14)'],'plate.neonflow':['#ff6f95','linear-gradient(90deg,rgba(255,111,149,.3),rgba(143,107,255,.3))'],'plate.sakura':['#ff9fd0','rgba(255,159,208,.2)'],
  'plate.ice':['#bfefff','rgba(63,140,190,.32)'],'plate.pixel':['#8fe388','rgba(12,24,12,.75)','4px'],'plate.beacon':['#ffd36b','linear-gradient(90deg,rgba(255,211,107,.26),rgba(255,143,209,.18))'],
@@ -1172,7 +1200,7 @@ const SEATS={'plate.glow':['#3fd8ff','rgba(124,240,255,.14)'],'plate.neonflow':[
 function seatStyle(plateId){const s=SEATS[plateId];return s?'border-color:'+s[0]+';background:'+s[1]+(s[2]?';border-radius:'+s[2]:''):''}
 const tierOfCombo=c=>c>=100?6:c>=75?5:c>=50?4:c>=35?3:c>=20?2:c>=10?1:0;
 return{seatStyle,tierOfCombo,items,byId,cats:CATS,slots:SLOTS,defaults:DEFAULTS,state,pfx:PFX,look,resolve,bump,ownedItem,equipOne,equipTheme,themeSlots,keepOf,setKeep,comboCols,howText,achName,grants,previewT,
-  scene,step,thumb,avDraw,avURL,avSpec,avHTML,plateHTML,nameHTML,titleHTML,esc,emo,hsl2hex,hexA,TIERS,
+  scene,step,mini,miniStep,thumb,avDraw,avURL,avSpec,avHTML,plateHTML,nameHTML,titleHTML,esc,emo,hsl2hex,hexA,TIERS,
   draw:{BG,ORB,TRAIL,hit,drawP,frame,frameC,TAU,glow,rnd},cons:CONS,
   summary(){const c={};for(const it of items)c[it.cat]=(c[it.cat]||0)+1;return{total:items.length,byCat:c}}};
 })();

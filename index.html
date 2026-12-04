@@ -928,6 +928,14 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 @media (prefers-reduced-motion:reduce){.vial.full{animation:none}.vial .vf{transition:none}}
 .lvLt .tx{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:0;font-size:var(--f-xs);line-height:1.4;color:var(--dim)}
 .lvLt .tx b{font-size:var(--f-lg);line-height:1.2}.lvLt .tx b small{font-size:var(--f-xs);font-weight:700}
+.lvLt .tx b.lgt em{font-size:var(--f-xs);font-weight:400;color:var(--dim);font-style:normal}   /* v69: 「150 可用光能」 */
+.lvLt .lsub{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center}.lvLt .lsub i{font-style:normal;white-space:nowrap;padding:0 6px;border:1px solid var(--ln);border-radius:9px;line-height:1.35}.lvLt .lsub span{white-space:nowrap}
+.lvEq .dft{display:inline-block;font-style:normal;font-size:.85em;line-height:1.15;padding:0 3px;margin-left:2px;border-radius:5px;color:#aab3e0;border:1px solid rgba(160,170,230,.4);vertical-align:1px}   /* v69: the 預設 tag, after the slot name */
+.lvEq .pv img.sw{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);border-radius:0}   /* v69: the close-up fades out at its edges instead of ending in a hard cut */
+.lvEq .pv canvas.mv{display:block;width:100%;height:100%}   /* v69: live orb / trail / hit, clear background */
+.lvEq .eq8 button{gap:3px;padding-top:3px}
+.lvEq .eq8 .thm{position:relative}.lvEq .eq8 .thm .pv{position:absolute;inset:0;height:auto;min-height:0}.lvEq .eq8 .thm .pv img.sw{object-fit:cover;-webkit-mask-image:none;mask-image:none;border-radius:0;opacity:.9}.lvEq .eq8 .thm .pv::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,10,24,0) 30%,rgba(8,10,24,.88) 78%)}.lvEq .eq8 .thm small{position:relative;margin-top:auto;text-shadow:0 0 4px #000,0 0 2px #000}   /* v69: the theme is the cell's own backdrop (not a dark box inside it); its name sits at the bottom */
+.lvEq .pv .cx-avw,.lvEq .pv .cx-avw img{height:100%;width:auto;max-height:100%}   /* v69: the avatar fits the cell (it was cut at the top) */
 .lvLt .hp{flex:0 0 auto;min-height:var(--bh-s);padding:0 10px;white-space:nowrap}
 .lvEq{flex:1.3 1 210px;min-width:0;display:flex;flex-direction:column;gap:3px;padding:5px 8px 6px;border:1px solid var(--ln-weak);border-radius:var(--r-l);background:rgba(255,255,255,.03)}
 .lvEq .eh{font-size:var(--f-xs);color:var(--dim);line-height:1.2}
@@ -939,7 +947,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .lvEq .pv img.sw{width:100%;height:100%;object-fit:contain;border-radius:6px}
 .lvEq .pv .fit{display:inline-flex;align-items:center;max-width:none;font-size:var(--f-xs);white-space:nowrap}.lvEq .pv .fit .cx-plate,.lvEq .pv .fit .cx-tt,.lvEq .pv .fit .wn{font-size:inherit}.lvEq .pv .cx-plate{min-width:0;font-size:var(--f-xs)}.lvEq .pv .cx-plate .wn{white-space:nowrap}   /* the whole frame, the nickname ends in … only when it is longer than 16 wide characters */
 .lvEq .w7 .pv .fit{white-space:normal;max-width:100%}.lvEq .w7 .pv .cx-tt{white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.2;max-width:100%}   /* the title wraps to two lines instead of shrinking */
-.lvEq .pv .cx-tt{white-space:nowrap}.lvEq .pv .no{max-width:100%;font-size:10px;line-height:1;letter-spacing:-.04em;color:var(--dim);text-align:center;overflow-wrap:anywhere}   /* "Not equipped" wraps to two lines in a one-cell box */
+.lvEq .pv .cx-tt{white-space:nowrap}.lvEq .pv .no{max-width:100%;font-size:10px;line-height:1;letter-spacing:-.04em;color:var(--dim);text-align:center;overflow-wrap:anywhere}   /* "None" / a long default name wraps to two lines in a one-cell box */
 .lvExp{position:absolute;z-index:3;left:0;right:0;top:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border:1px solid var(--ln-acc);border-radius:var(--r-l);background:linear-gradient(160deg,#22285a,#0e1028);box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:var(--f-xs);line-height:1.65;color:#cfd5f5}
 .lvExp[hidden]{display:none}
 .lvExp .eh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:var(--f-md)}.lvExp .eh b{color:var(--light)}

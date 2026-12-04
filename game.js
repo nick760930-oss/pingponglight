@@ -3237,7 +3237,7 @@ function lvMulRender(){
   else{
     const lenF=Math.max(.6,Math.min(1.5,(s.dur||0)/(DIFFS[di].spd||1)/120)),half=lvHalf()?.5:1,base=Math.round(LV_XP[di]*lenF*half),n=Math.round(LV_XP[di]*lenF*eff*half);
     h=(eff>1?TX('精準度 100% 時約 <b>+{n} 經驗</b>（基本 {b} ×{m}）',{n,b:base,m:eff}):TX('精準度 100% 時約 <b>+{n} 經驗</b>',{n}))+'<br>'+TX('僅於通關時消耗光能。');
-    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日已使用 {x} / {y}，超出每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足的倍率無法選擇（每 6 分鐘回復 1 點）。'):'');
+    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日光能用量 {x} / {y}，超出每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足的倍率無法選擇（每 6 分鐘回復 1 點）。'):'');
     if(why)h+='<br><span class="w">'+esc(why)+'</span>';
   }
   $('#mulX').innerHTML=h;
@@ -3392,14 +3392,16 @@ function lvLightHTML(s,L){
   if(!s||!L)return '<span class="off">'+TX('離線中，暫時無法顯示等級')+'</span>';
   const pct=Math.min(100,L.nat/L.cap*100);
   return '<button class="vial'+(L.full?' full':'')+'" data-x="1" aria-label="'+TX('光能')+'"><i class="vf" style="height:'+pct.toFixed(0)+'%"></i></button>'
-    +'<span class="tx"><b class="lgt">'+LI+L.nat+' / '+L.cap+(L.extra>0?' <small>+'+L.extra+'</small>':'')+'</b><span>'+(L.full?TX('已滿'):TX('{t} 後回復 1 點',{t:mmss(L.next/1000)}))+'</span><span>'+TX('今日已使用 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span>'
+    +'<span class="tx"><b class="lgt">'+LI+L.total+' <em>'+TX('可用光能')+'</em></b>'   // v69: the big number is all the light that can be spent; where it comes from is the line below (no "+90" beside it)
+    +'<span class="lsub"><i>'+(L.paid+L.sub>0?TX('{a} / {b}（{c}）',{a:L.nat,b:L.cap,c:L.paid+L.sub}):L.nat+' / '+L.cap)+'</i>'+(L.full?'':'<i>'+TX('{t} 後回復 1 點',{t:mmss(L.next/1000)})+'</i>')   // natural / cap, then (bought + pass) only when there is any; natural light is spent first
+    +'<span>'+TX('今日光能用量 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span></span>'
     +'<button class="sm hp" data-x="1">'+TX('說明')+' ›</button>';
 }
 function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so a scroll inside it is not lost to the clock
   const e=$('#lvExp');if(!e)return;e.hidden=!LV.exp||!s||!L;if(e.hidden)return;
   const pass=lvPassTxt(s);
   const h='<div class="eh"><b>'+LI+TX('光能')+'</b><button class="sm" data-xc="1">'+TX('關閉')+'</button></div>'
-    +'<p>'+TX('每 6 分鐘自然回復 1 點，上限 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日已使用 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
+    +'<p>'+TX('每 6 分鐘自然回復 1 點，上限 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日光能用量 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
     +(L.extra>0?'<p>'+TX('另持有朔望之光 {a} 點、購買 {b} 點，均無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
     +(pass?'<p>'+TX('朔望之光剩 {n} 天，期間自然回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
     +(lvHalf()?'<p class="w">'+TX('今日遊玩時間已超過 1 小時，獲得的經驗值減半。')+'</p>':'')
@@ -3407,19 +3409,41 @@ function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so
   if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}
 }
 // what the player wears now, eight cells in two rows: theme (the background), orb, trail, hit effect / name plate (two cells wide: the whole frame and the nickname), avatar, title;
-// a cell with nothing in it says 未裝備; a tap opens the collection
+// a tap on a cell opens the collection
 const lvLbl=s=>esc(s).replace(/(ヒット)(エフェクト)|(テーマ)(セット)/g,(m,a,b,c,d)=>(a||c)+'<wbr>'+(b||d));   // v65 fix3: ja labels break only at the word boundary (ヒット/エフェクト, テーマ/セット)
 function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what that AI wears; cells are then read-only
-  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未裝備')+'</span>',ro=!!o;
-  const t=(cls,key,lbl,id,vis)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+'</small></button>';
+  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('無')+'</span>',ro=!!o,D=COS.defaults||{};
+  // v69: no cell says 未裝備 any more: a slot that was never changed shows the default look with a small 預設 tag (the same in all eight cells)
+  const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?' <i class="dft">'+TX('預設')+'</i>':'')+'</small></button>';
+  const isD=k=>!E[k]||E[k]===D[k];
   // v65: each cell is a close-up of just that part (orb enlarged, a trail stretch, the hit burst); the theme cell is the whole scene
-  const th=(id,z)=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(COS.previewT(it),128,80,2,z)+'">':''};
+  const th=id=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(Object.assign(COS.previewT(it),{nb:1}),128,80,2)+'">':''};   // the theme: the whole scene, without the combo badge
+  // v69: orb, trail and hit are live (lvMini): the orb alone and spinning, the worn orb carrying the trail, the hit effect on its own; no dark box behind them
+  const mv=(id,kind)=>B(id)?'<canvas class="mv" data-mv="'+kind+'" data-id="'+esc(id)+'"'+(kind==='trail'?' data-orb="'+esc(E.orb||D.orb)+'"':'')+'></canvas>':'';
   const tc=o?o.tc:COS.state.themeCol,tcI=tc?B(tc):null;
-  const tid=o?o.tid:lvTitleId(),plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,o?o.name:ME?ME.name:'Aa'):'';
-  return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('','theme',TX('主題套組'),tc,th(tc)||'<span class="no">'+TX('未裝備')+'</span>')+t('','orb',TX('光球'),E.orb,th(E.orb,'orb'))+t('','trail',TX('尾跡'),E.trail,th(E.trail,'trail'))+t('','hit',TX('打擊特效'),E.hit,th(E.hit,'hit'))
-    +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26))
-    +t('w13','plate',TX('名牌框'),E.plate,plate?'<span class="fit">'+plate+'</span>':'')+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
+  const tid=o?o.tid:lvTitleId(),nm=o?o.name:ME?ME.name:'Aa',pb=B('plate.basic');
+  const plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,nm):'<span class="cx-plate np" style="'+((pb&&pb.css)||'')+'"><span class="wn">'+esc(nm)+'</span></span>';   // the default plate is drawn too (it used to say 未裝備)
+  const bgId=E.bg||D.bg;   // no theme: the background in use stands for it
+  return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('thm','theme',TX('主題套組'),tc||bgId,th(tc)||th(bgId),!tc&&bgId===D.bg)+t('','orb',TX('光球'),E.orb,mv(E.orb||D.orb,'orb'),isD('orb'))+t('','trail',TX('尾跡'),E.trail,mv(E.trail||D.trail,'trail'),isD('trail'))+t('','hit',TX('打擊特效'),E.hit,mv(E.hit||D.hit,'hit'),isD('hit'))
+    +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26),isD('avatar'))
+    +t('w13','plate',TX('名牌框'),E.plate,'<span class="fit">'+plate+'</span>',isD('plate'))+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
 }
+// v69: one animation loop for the live cells on screen; it stops by itself when none is shown (a closed page is .ov.hidden, which keeps its layout box, so that is checked too: it never runs during play), and a new render starts it again
+var LVMV={raf:0,list:[],last:0};
+function lvMini(root){
+  if(!COS||!COS.mini||!root)return;
+  LVMV.list=LVMV.list.filter(m=>m.cv.isConnected);
+  root.querySelectorAll('canvas[data-mv]').forEach(cv=>{const it=COS.byId[cv.dataset.id];if(!it)return;const T=COS.previewT(it);
+    if(cv.dataset.orb){const o=COS.byId[cv.dataset.orb];if(o&&o.k&&o.cat==='orb')T.orb=o.k}
+    const m=COS.mini(cv,T,cv.dataset.mv);
+    if(SET.lowFx){try{if(m.kind==='hit'){m.cd=0;for(let i=0;i<5;i++)COS.miniStep(m,1/30)}else for(let i=0;i<36;i++)COS.miniStep(m,1/30)}catch(e){}return}   // reduced effects: one still frame (a hit effect is caught just after it starts, while it is biggest)
+    LVMV.list.push(m)});
+  if(LVMV.list.length&&!LVMV.raf){LVMV.last=performance.now();LVMV.raf=requestAnimationFrame(lvMvLoop)}}
+function lvMvLoop(ts){
+  const dt=Math.max(0,Math.min(.05,(ts-LVMV.last)/1000||.016));LVMV.last=ts;
+  LVMV.list=LVMV.list.filter(m=>m.cv.isConnected);
+  let on=0;for(const m of LVMV.list)if(m.cv.offsetParent&&!m.cv.closest('.ov.hidden')){on++;try{COS.miniStep(m,dt)}catch(e){m.cv.removeAttribute('data-mv');m.cv=document.createElement('canvas')}}   // a cell that fails is dropped, the others go on
+  LVMV.raf=on?requestAnimationFrame(lvMvLoop):0}
 // fit: shrink the font until the text fits on one line (nickname, plate, title); never cut with an ellipsis
 function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop .fit, #lvTop .eq8 small, #aiSide .nn, #aiSide .cx-tt, #aiTop .fit, #aiTop .eq8 small').forEach(el=>{
   const box=el.parentNode,sm=el.tagName==='SMALL';el.style.fontSize='';const wn=el.querySelector('.wn'),tt=el.querySelector('.cx-tt')||(el.classList.contains('cx-tt')?el:null);
@@ -3443,7 +3467,7 @@ function lvpRender(tick){
   const lt=$('#lvLight');
   if(tick&&lt){lvLightTick(lt,lvLightHTML(s,L));lvExpSet(s,L,buy);return}   // the countdown only touches the light numbers: the road keeps its scroll position and focus
   $('#lvSide').innerHTML=lvCardHTML(s);$('#lvp').style.setProperty('--pg2',lvHexA(lvpColor(),.16));
-  $('#lvTop').innerHTML='<div class="lvLt" id="lvLight">'+lvLightHTML(s,L)+'</div>'+(COS?'<div class="lvEq">'+lvEqHTML()+'</div>':'');lvFit();
+  $('#lvTop').innerHTML='<div class="lvLt" id="lvLight">'+lvLightHTML(s,L)+'</div>'+(COS?'<div class="lvEq">'+lvEqHTML()+'</div>':'');lvFit();lvMini($('#lvTop'));
   lvExpSet(s,L,buy);
   const tabs='<button data-t="rw" class="'+(LV.tab==='rw'?'on':'')+'">'+TX('等級之路')+'</button><button data-t="inv" class="'+(LV.tab==='inv'?'on':'')+'">'+TX('邀請好友')+'</button>'+(buy?'<button data-t="buy" class="'+(LV.tab==='buy'?'on':'')+'">'+TX('補充光能')+'</button>':'');
   $('#lvTabs').innerHTML=tabs+(LV.tab==='rw'?'<span class="lvHn">'+TX('達到該等級後自動獲得')+'</span>':LV.tab==='inv'&&ME?'<span class="lvHn">'+lvInvCount()+'</span>':'');$('#lvTabs').hidden=false;
@@ -3610,7 +3634,7 @@ function aiRender(){
     +'<div class="lvInfo"><span class="nn">'+esc(v.name)+AIT+'</span>'+(E.title&&COS?COS.titleHTML(E.title):'')+'<span class="xp">'+esc(rg)+'</span>'+(jd?'<span class="up">'+TX('加入於 {date}',{date:esc(jd)})+'</span>':'')+'</div>'
     +'<div class="lvRec">'+cell(v.own,TX('已解鎖外觀'))+cell(best?best.toLocaleString():'–',TX('歷來最佳名次'))+cell(v.vs?v.vs.w+'-'+v.vs.l:'–',TX('與我的勝敗'))+'</div></div>';
   $('#aip').style.setProperty('--pg2',lvHexA(c,.16));
-  top.innerHTML=COS?'<div class="lvEq">'+lvEqHTML({E,tc:E.theme,tid:E.title,name:v.name})+'</div>':'';
+  top.innerHTML=COS?'<div class="lvEq">'+lvEqHTML({E,tc:E.theme,tid:E.title,name:v.name})+'</div>':'';lvMini(top);
   tabs.hidden=false;tabs.innerHTML=[['rk',TX('名次與準度')],['fav',TX('擅長曲目')],['rec',TX('最近 10 場')]].map(([k,t])=>'<button data-t="'+k+'" class="'+(AIV.tab===k?'on':'')+'">'+t+'</button>').join('');
   let h='';
   if(AIV.tab==='rk'){
