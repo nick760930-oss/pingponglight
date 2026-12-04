@@ -3237,7 +3237,7 @@ function lvMulRender(){
   else{
     const lenF=Math.max(.6,Math.min(1.5,(s.dur||0)/(DIFFS[di].spd||1)/120)),half=lvHalf()?.5:1,base=Math.round(LV_XP[di]*lenF*half),n=Math.round(LV_XP[di]*lenF*eff*half);
     h=(eff>1?TX('精準度 100% 時約 <b>+{n} 經驗</b>（基本 {b} ×{m}）',{n,b:base,m:eff}):TX('精準度 100% 時約 <b>+{n} 經驗</b>',{n}))+'<br>'+TX('僅於通關時消耗光能。');
-    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日光能用量 {x} / {y}，超出每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足的倍率無法選擇（每 6 分鐘回復 1 點）。'):'');
+    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日光能用量 {x} / {y}，超過每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足時無法選擇該倍率（光能每 6 分鐘回復 1 點）。'):'');
     if(why)h+='<br><span class="w">'+esc(why)+'</span>';
   }
   $('#mulX').innerHTML=h;
@@ -3401,9 +3401,9 @@ function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so
   const e=$('#lvExp');if(!e)return;e.hidden=!LV.exp||!s||!L;if(e.hidden)return;
   const pass=lvPassTxt(s);
   const h='<div class="eh"><b>'+LI+TX('光能')+'</b><button class="sm" data-xc="1">'+TX('關閉')+'</button></div>'
-    +'<p>'+TX('每 6 分鐘自然回復 1 點，上限 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日光能用量 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
-    +(L.extra>0?'<p>'+TX('另持有朔望之光 {a} 點、購買 {b} 點，均無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
-    +(pass?'<p>'+TX('朔望之光剩 {n} 天，期間自然回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
+    +'<p>'+TX('光能每 6 分鐘回復 1 點，回復上限為 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日光能用量 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
+    +(L.extra>0?'<p>'+TX('另持有朔望之光贈送 {a} 點、購買光能 {b} 點，皆無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
+    +(pass?'<p>'+TX('朔望之光效期剩餘 {n} 天，效期內回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
     +(lvHalf()?'<p class="w">'+TX('今日遊玩時間已超過 1 小時，獲得的經驗值減半。')+'</p>':'')
     +(buy?'':'<p>'+TX('光能可於 App 版補充。')+'</p>')+(LV.off?'<p class="w">'+TX('目前離線，顯示最後更新的數值。')+'</p>':'');
   if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}
@@ -3412,7 +3412,7 @@ function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so
 // a tap on a cell opens the collection
 const lvLbl=s=>esc(s).replace(/(ヒット)(エフェクト)|(テーマ)(セット)/g,(m,a,b,c,d)=>(a||c)+'<wbr>'+(b||d));   // v65 fix3: ja labels break only at the word boundary (ヒット/エフェクト, テーマ/セット)
 function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what that AI wears; cells are then read-only
-  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('無')+'</span>',ro=!!o,D=COS.defaults||{};
+  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未設定')+'</span>',ro=!!o,D=COS.defaults||{};
   // v69: no cell says 未裝備 any more: a slot that was never changed shows the default look with a small 預設 tag (the same in all eight cells)
   const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?' <i class="dft">'+TX('預設')+'</i>':'')+'</small></button>';
   const isD=k=>!E[k]||E[k]===D[k];
@@ -3424,7 +3424,7 @@ function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what 
   const tid=o?o.tid:lvTitleId(),nm=o?o.name:ME?ME.name:'Aa',pb=B('plate.basic');
   const plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,nm):'<span class="cx-plate np" style="'+((pb&&pb.css)||'')+'"><span class="wn">'+esc(nm)+'</span></span>';   // the default plate is drawn too (it used to say 未裝備)
   const bgId=E.bg||D.bg;   // no theme: the background in use stands for it
-  return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('thm','theme',TX('主題套組'),tc||bgId,th(tc)||th(bgId),!tc&&bgId===D.bg)+t('','orb',TX('光球'),E.orb,mv(E.orb||D.orb,'orb'),isD('orb'))+t('','trail',TX('尾跡'),E.trail,mv(E.trail||D.trail,'trail'),isD('trail'))+t('','hit',TX('打擊特效'),E.hit,mv(E.hit||D.hit,'hit'),isD('hit'))
+  return '<small class="eh">'+TX('目前裝備')+'</small><div class="eq8">'+t('thm','theme',TX('主題套組'),tc||bgId,th(tc)||th(bgId),!tc&&bgId===D.bg)+t('','orb',TX('光球'),E.orb,mv(E.orb||D.orb,'orb'),isD('orb'))+t('','trail',TX('尾跡'),E.trail,mv(E.trail||D.trail,'trail'),isD('trail'))+t('','hit',TX('打擊特效'),E.hit,mv(E.hit||D.hit,'hit'),isD('hit'))
     +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26),isD('avatar'))
     +t('w13','plate',TX('名牌框'),E.plate,'<span class="fit">'+plate+'</span>',isD('plate'))+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
 }
@@ -3508,8 +3508,8 @@ function lvBuyHTML(){
   let h='<label class="ag"><input type="checkbox" id="lvAg"'+(LV.agree?' checked':'')+'><span>'+consentTxt()+'</span></label>';
   h+=LV_PIDS.map(([pid,pts],i)=>{
     const has=P.has?P.has(pid):null,price=P.price?P.price(pid):'',ok=has!==false&&!!price;
-    const sub=i===3?TX('30 天內每日自動發放 {d} 點（共 {n} 點，免登入），期間自然回復上限為 120 點。非自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
-    return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small>'+(i===3&&pdays?'<small>'+TX('朔望之光剩 {n} 天',{n:pdays})+'</small>':'')+'</span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
+    const sub=i===3?TX('30 天內每日自動發放 {d} 點（共 {n} 點，免登入），效期內光能回復上限提高為 120 點。非自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
+    return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small>'+(i===3&&pdays?'<small>'+TX('朔望之光效期剩餘 {n} 天',{n:pdays})+'</small>':'')+'</span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
   h+='<div class="fn"><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p><p>'+TX('購買的光能立即發放，無使用期限。朔望之光為單次購買，到期不會自動扣款。')+'</p>'
     +(ME?'':'<p style="color:#ffb86b">'+TX('請先設定暱稱再購買')+'</p>')
     +'<p><a href="terms.html">'+TX('服務條款')+'</a> · <a href="privacy.html">'+TX('隱私權政策')+'</a></p></div>';

@@ -810,7 +810,7 @@
  "精準度 100% 時約 <b>+{n} 經驗</b>（基本 {b} ×{m}）": "At 100% accuracy: about <b>+{n} EXP</b> (base {b} ×{m})",
  "精準度 100% 時約 <b>+{n} 經驗</b>": "At 100% accuracy: about <b>+{n} EXP</b>",
  "僅於通關時消耗光能。": "Light is consumed only when the song is cleared.",
- "光能不足的倍率無法選擇（每 6 分鐘回復 1 點）。": "Multipliers that exceed your light are unavailable (1 point restores every 6 minutes).",
+ "光能不足時無法選擇該倍率（光能每 6 分鐘回復 1 點）。": "A multiplier cannot be selected when there is not enough light (light restores 1 point every 6 minutes).",
  "離線時僅可使用 ×1。": "Offline: only ×1 is available.",
  "今日光能已達使用上限（{x} / {y}）。": "Daily light limit reached ({x} / {y}).",
  "光能不足：×{m} 需 {c} 點，目前持有 {n} 點。": "Not enough light: ×{m} requires {c} points; you have {n}.",
@@ -874,7 +874,7 @@
  "SSS 評級": "SSS ranks",
  "SS 評級": "SS ranks",
  "已解鎖外觀": "Cosmetics unlocked",
- "正在裝備": "Equipped Now",
+ "目前裝備": "Currently Equipped",
  "擊球線": "Hit Line",
  "牆（會反彈）": "Wall (Bounces)",
  "左右兩條亮線是擊球線。光球碰到擊球線的那一刻，請點光球。": "The two bright lines on the left and right are the hit lines. The moment the orb touches a line, tap the orb.",
@@ -975,22 +975,22 @@
  "{t} 後回復 1 點": "Restores 1 point in {t}",
  "距 {lv} 尚需 {n} 經驗": "{n} EXP to {lv}",
  "已放入收藏，可到「我的星卡」裝備": "Added to your collection. You can equip it from My Star Card.",
- "每 6 分鐘自然回復 1 點，上限 {cap} 點。": "Restores 1 point every 6 minutes, up to {cap}.",
+ "光能每 6 分鐘回復 1 點，回復上限為 {cap} 點。": "Light restores 1 point every 6 minutes, up to a limit of {cap} points.",
  "光能可提高單人通關的經驗值，不影響分數、排行榜與成就。": "Light increases EXP from solo clears. It does not affect scores, leaderboards, or achievements.",
- "另持有朔望之光 {a} 點、購買 {b} 點，均無使用期限。": "Also held: {a} points from Moon Cycle Light and {b} purchased points. Neither expires.",
+ "另持有朔望之光贈送 {a} 點、購買光能 {b} 點，皆無使用期限。": "Also held: Moon Cycle Light points {a}, purchased points {b}. Neither expires.",
  "今日遊玩時間已超過 1 小時，獲得的經驗值減半。": "You have played for more than 1 hour today, so the EXP you earn is halved.",
  "光能可於 App 版補充。": "Light can be topped up in the app version.",
  "目前離線，顯示最後更新的數值。": "Offline. Showing the last updated values.",
  "達到該等級後自動獲得": "Unlocks automatically at that level",
  "尚差 {n} 級": "{n} levels to go",
- "30 天內每日自動發放 {d} 點（共 {n} 點，免登入），期間自然回復上限為 120 點。非自動續訂，再次購買可延長天數。": "{d} points granted daily for 30 days ({n} in total, no login required). Natural cap is 120 during this period. Does not auto-renew; buying again extends the period.",
- "朔望之光剩 {n} 天，期間自然回復上限提高為 {cap} 點。": {
-  "one": "Moon Cycle Light: {n} day left. During this time the natural cap is raised to {cap} points.",
-  "other": "Moon Cycle Light: {n} days left. During this time the natural cap is raised to {cap} points."
+ "30 天內每日自動發放 {d} 點（共 {n} 點，免登入），效期內光能回復上限提高為 120 點。非自動續訂，再次購買可延長天數。": "{d} points granted daily for 30 days ({n} in total, no login required). The light restore limit is raised to 120 while it is active. Does not auto-renew; buying again extends the period.",
+ "朔望之光效期剩餘 {n} 天，效期內回復上限提高為 {cap} 點。": {
+  "one": "Moon Cycle Light: {n} day remaining. While it is active, the restore limit is raised to {cap} points.",
+  "other": "Moon Cycle Light: {n} days remaining. While it is active, the restore limit is raised to {cap} points."
  },
- "朔望之光剩 {n} 天": {
-  "one": "Moon Cycle Light: {n} day left",
-  "other": "Moon Cycle Light: {n} days left"
+ "朔望之光效期剩餘 {n} 天": {
+  "one": "Moon Cycle Light: {n} day remaining",
+  "other": "Moon Cycle Light: {n} days remaining"
  },
  "{name}（有新內容）": "{name} (new content)",
  "+{n} 點，無使用期限": "+{n} pts, no expiration",
@@ -1088,9 +1088,10 @@
  "同意並購買": "Agree and Buy",
  "聯絡我們": "Contact Us",
  "寄信給我們": "Email Us",
- "今日光能用量 {x} / {y}，超出每日上限的倍率無法選擇。": "Light used today: {x} / {y}. Multipliers exceeding the daily limit are unavailable.",
+ "今日光能用量 {x} / {y}，超過每日上限的倍率無法選擇。": "Light used today: {x} / {y}. Multipliers exceeding the daily limit are unavailable.",
  "可用光能": "Available Light",
  "{a} / {b}（{c}）": "{a} / {b} ({c})",
  "今日光能用量 {x} / {y}": "Light used today: {x} / {y}",
- "今日光能用量 {x} 點，每日上限 {y} 點。": "Light used today: {x} points. Daily limit: {y} points."
+ "今日光能用量 {x} 點，每日上限 {y} 點。": "Light used today: {x} points. Daily limit: {y} points.",
+ "未設定": "Not set"
 }
