@@ -104,6 +104,8 @@ let root = null;
   ok(/^Amyさんが《.+》で対戦に招待しています$/.test(P.pushText('ja', 'Amy', 'minuetg')), 'text ja: ' + P.pushText('ja', 'Amy', 'minuetg'));
   ok(P.pushText('zh', 'X', 'nosuchsong') === 'X 邀請您對戰' && P.pushText('en', 'X', 'nosuchsong') === 'X invited you to play' && P.pushText('ja', 'X', 'nosuchsong') === 'Xさんが対戦に招待しています', 'unknown song: the name is left out (zh/en/ja)');
   ok(!P.pushText('en', 'X', 'minuetg').includes('undefined') && !P.pushText('ja', 'X', 'twinkle').includes('undefined'), 'no "undefined" in texts');
+  { const j = await P.apnsJwt({ APNS_KEY: PEM, APNS_KEY_ID: KID + String.fromCharCode(13, 10), APNS_TEAM_ID: ' ' + TEAM + String.fromCharCode(10) }, 9e12), [h, p] = j.split('.');
+    ok(JSON.parse(Buffer.from(h, 'base64url')).kid === KID && JSON.parse(Buffer.from(p, 'base64url')).iss === TEAM, 'key id / team id with a trailing newline or spaces are trimmed'); }
   // JWT: ES256, header kid, claims iss + iat, cached ~40 minutes, a new one after; works with real newlines and with "\n" typed as two characters
   const verify = jwt => { const [h, p, s] = jwt.split('.'); return crypto.verify('sha256', Buffer.from(h + '.' + p), { key: ec.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')); };
   const dec = s => JSON.parse(Buffer.from(s, 'base64url').toString());

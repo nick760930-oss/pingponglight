@@ -31,10 +31,10 @@ export function apnsJwt(env, now) {
   jwtMemo = m;
   return m.p;
 }
-async function signJwt(env, now) {
+async function signJwt(env, now) {   // the ids are trimmed: a secret put through a pipe may end with a newline
   pushStats.signs++;
   const key = await crypto.subtle.importKey('pkcs8', pemBytes(env.APNS_KEY), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const head = b64u(enc.encode(JSON.stringify({ alg: 'ES256', kid: env.APNS_KEY_ID }))), pay = b64u(enc.encode(JSON.stringify({ iss: env.APNS_TEAM_ID, iat: Math.floor(now / 1000) })));
+  const head = b64u(enc.encode(JSON.stringify({ alg: 'ES256', kid: String(env.APNS_KEY_ID).trim() }))), pay = b64u(enc.encode(JSON.stringify({ iss: String(env.APNS_TEAM_ID).trim(), iat: Math.floor(now / 1000) })));
   const jwt = head + '.' + pay + '.' + b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head + '.' + pay)));   // WebCrypto gives r||s, which is what a JWT wants
   return jwt;
 }
