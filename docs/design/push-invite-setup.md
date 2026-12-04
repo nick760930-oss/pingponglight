@@ -4,6 +4,10 @@
 
 ## 1. Apple Developer
 
+**2026-12-04 已完成（Claude 代操作）**：App ID 已勾選 Push Notifications；App Store 簽署檔已重新產生，Codemagic 已改用新抓的 ppl-appstore-push（舊的失效檔 ppl-appstore 已移除）；已建立金鑰「PingPongLight Push」，Key ID `8426N47P4S`，Team ID `6N3RDD2ZN7`，環境只限 Production、只限 com.nocticat.pingponglight。
+TestFlight 與 App Store 都走 Production，所以夠用；Xcode Debug 版的 sandbox 代碼不能用這把金鑰（要測 sandbox 得另建一把 Sandbox 金鑰）。
+剩下要本人做的：下載 .p8（只能一次），以及第 2 節的三個 secret。
+
 1. Certificates, Identifiers & Profiles → Keys → 新增一把 key，勾選 Apple Push Notifications service (APNs)。下載 .p8（只能下載一次，請自行保管，不要放進專案）。記下 Key ID。
 2. Identifiers → com.nocticat.pingponglight → 勾選 Push Notifications → Save。
 3. 記下 Team ID（Membership 頁面）。
