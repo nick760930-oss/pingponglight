@@ -919,7 +919,17 @@ function bumpH(o){
 // would break one lets the ball pass straight through and the meteor dims for a moment instead:
 //   at least MIR_T s before the beat · speed after at most 1.4x before and 3x V0 (speed still comes from ballWant, so it stays on time)
 const MIR_T=.6,S45=Math.SQRT1_2;
-const angDiff=(a,b)=>{let d=(a-b)%6.2832;if(d>3.1416)d-=6.2832;else if(d<-3.1416)d+=6.2832;return d};
+// a bounce looks like a gulp (the player's choice, 2026-12-05): on the touch the ball is drawn into the rock, shrinking and trembling
+// for SUCK_T s (it stands still meanwhile; ballWant then makes up the held time, so it is still on time), the rock trembling a little
+// with it; then it is spat out along the mirrored way at once a little bigger than its size and shrinks back to it over POP_T s.
+// A few grains of dust fly where it struck.
+const SUCK_T=.15,POP_T=.2;
+// how far the struck rock is drawn off its place (and turned) e s after the blow: it trembles while it charges, then recoils from the spit
+function rockKick(o,h){
+  const e=o.st!=null?time-o.st:9;if(e>SUCK_T||o.kex==null)return null;
+  if(e<SUCK_T){const p=e/SUCK_T,j=Math.min(h*.05,BR*.4)*p;return{x:Math.sin(time*91)*j,y:Math.cos(time*79)*j,a:Math.sin(time*67)*.04*p}}
+  return null;   // no recoil: the rock rests again as the ball comes out
+}
 // the way out of a real bounce off a round face with normal (nx,ny), mirrored forward and kept within 45° of level
 function rockOut(dx,dy,nx,ny,fw){
   const dn=dx*nx+dy*ny;let ox=dx-2*dn*nx,oy=dy-2*dn*ny;const back=ox*fw<0;
@@ -933,11 +943,11 @@ function rockHit(b,o,h,nx,ny){
   const sx=b.x,sy=b.y,sdx=b.dx,sdy=b.dy,v0=b.v;
   let px=o.x+nx*(h+BR+.5),py=o.y+ny*(h+BR+.5);
   if(r.back)px=2*o.x-px;                                         // out of the far side, at the mirrored point
-  if(ok){b.x=px;b.y=clamp(py,FR.y+BR,FR.y+FR.h-BR);b.dx=r.ox;b.dy=r.oy;const v=ballWant(b);
+  if(ok){b.x=px;b.y=clamp(py,FR.y+BR,FR.y+FR.h-BR);b.dx=r.ox;b.dy=r.oy;const v=ballWant(b);   // same limits as before (a bounce stays as common as it was); after the gulp updateBall makes up the held time
     if(v>1.4*v0+1||v>3*V0){b.x=sx;b.y=sy;b.dx=sdx;b.dy=sdy;ok=false}else b.v=v}
   if(!ok){o.dim=time;return false}                               // passes straight through
-  b.win=null;
-  o.st=time;o.hx=o.x+nx*h;o.hy=o.y+ny*h;o.ex=r.back?2*o.x-o.hx:o.hx;o.ey=o.hy;o.odx=b.dx;o.ody=b.dy;
+  b.win=null;b.hold=SUCK_T;b.em=0;b.suck={hx:sx,hy:sy,cx:o.x,cy:o.y,nx,ny,o};   // swallowed: it shrinks and trembles where it touched, then comes out (see updateBall / drawBalls)
+  o.st=time;o.kex=r.ox;o.key=r.oy;o.ktw=(sdx*ny-sdy*nx)<0?-1:1;burst(o.x+nx*h,o.y+ny*h,35,8,BR*7,.45);o.hx=o.x+nx*h;o.hy=o.y+ny*h;o.ex=r.back?2*o.x-o.hx:o.hx;o.ey=o.hy;o.odx=b.dx;o.ody=b.dy;
   shake=Math.max(shake,3);
   return true;
 }
@@ -1192,6 +1202,8 @@ cv.addEventListener('pointermove',e=>{const c=arcC;if(!c||e.pointerId!==c.pid)re
 function updateBall(b,dt){
   if(b.pop<1)b.pop=Math.min(1,b.pop+dt*3);
   if(b.sq>0)b.sq=Math.max(0,b.sq-dt*6);
+  if(b.em<1)b.em=Math.min(1,b.em+(b.hold>0?0:dt/POP_T));
+  if(b.hold>0){b.hold-=dt;if(b.hold<=0){b.hold=0;burst(b.x,b.y,45,6,BR*6,.35);b.suck=null;b.trail.length=0;if(b.ct)b.ct.length=0}else return}   // inside the meteor: no move; it comes out with a fresh trail
   if(b.ti<0){                                     // no more targets: drift and fade
     b.v=Math.max(b.v,V0*.5);stepFree(b,dt);trailStep(b);
     if(b.y<FR.y+BR){b.y=FR.y+BR;b.dy=Math.abs(b.dy)}else if(b.y>FR.y+FR.h-BR){b.y=FR.y+FR.h-BR;b.dy=-Math.abs(b.dy)}
@@ -1376,12 +1388,13 @@ function drawBumps(x){
     }
     const h=bumpH(o);if(h<1)continue;
     // meteor: a cold rock picture (or, until it loads, a drawn lumpy grey rock with a few craters); its look comes from its place. The ball
-    // bounces off the round face (the lumps are only looks). On a bounce: a flash where it touched, a light streak through the rock
-    // when it is mirrored out of the far side, and a short ray along the new way; when one passes through, it dims for a moment
+    // bounces off the round face (the lumps are only looks). On a bounce: the rock is knocked back as it swallows the ball, a soft glow where it
+    // touched, then (after the gulp) a flash where it comes out and a short ray along the new way; when one passes through, it dims for a moment
     if(!o.rk){let s=Math.abs(Math.sin(o.x*12.9898+o.y*78.233)*43758.5453);const r=()=>(s=(s*9301+49297)%233280)/233280;
       o.rk={v:Array.from({length:11},()=>.88+r()*.16),c:Array.from({length:3},()=>[r()*6.283,r()*.55,.16+r()*.14]),sp:(r()-.5)*.8,i:Math.floor(r()*METEOR.length)}}
     const dm=o.dim!=null?time-o.dim:9,a=(o.age>o.life?.6:1)*(dm<.45?.35+.65*dm/.45:1),e=o.st!=null?time-o.st:9,rot=time*o.rk.sp,V=o.rk.v;
     x.save();
+    const kk=rockKick(o,h);if(kk){x.translate(o.x+kk.x,o.y+kk.y);x.rotate(kk.a);x.translate(-o.x,-o.y)}   // knocked by the ball (drawn only)
     const aur=x.createRadialGradient(o.x,o.y,h*.9,o.x,o.y,h*1.35);   // faint cool halo so the dark rock reads on the dark field (no heat)
     aur.addColorStop(0,`hsla(210,70%,75%,${(.16+(e<.3?.3*(1-e/.3):0))*a})`);aur.addColorStop(1,'transparent');
     x.fillStyle=aur;x.beginPath();x.arc(o.x,o.y,h*1.35,0,6.283);x.fill();
@@ -1401,13 +1414,16 @@ function drawBumps(x){
       x.strokeStyle=`hsla(30,10%,75%,${.35*a})`;x.lineWidth=1;x.beginPath();x.arc(cx,cy,cr,3.6,5.6);x.stroke()}
     }
     if(dm<.45){x.setLineDash([4,4]);x.strokeStyle=`hsla(205,50%,85%,${.6*(1-dm/.45)})`;x.lineWidth=1.5;x.beginPath();x.arc(o.x,o.y,h+3,0,6.283);x.stroke();x.setLineDash([])}
-    if(e<.35){
-      const t=e/.35,dl=Math.hypot(o.odx,o.ody)||1,ux=o.odx/dl,uy=o.ody/dl;
-      const fg=x.createRadialGradient(o.hx,o.hy,0,o.hx,o.hy,BR*3);fg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);fg.addColorStop(1,'transparent');
-      x.fillStyle=fg;x.beginPath();x.arc(o.hx,o.hy,BR*3,0,6.283);x.fill();                       // flash where it touched
+    if(e<.35){   // a soft glow where it was swallowed
+      const t=e/.35;
+      const fg=x.createRadialGradient(o.hx,o.hy,0,o.hx,o.hy,BR*3);fg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*.7*a})`);fg.addColorStop(1,'transparent');
+      x.fillStyle=fg;x.beginPath();x.arc(o.hx,o.hy,BR*3,0,6.283);x.fill();
+    }
+    const e2=e-SUCK_T;   // the way out: after the gulp, where it comes out
+    if(e2>=0&&e2<.35){
+      const t=e2/.35,dl=Math.hypot(o.odx,o.ody)||1,ux=o.odx/dl,uy=o.ody/dl;
       x.lineCap='round';
-      if(o.ex!==o.hx){x.strokeStyle=`hsla(45,100%,88%,${(1-t)*.8*a})`;x.lineWidth=3*(1-t)+1;seg(x,o.hx,o.hy,o.ex,o.ey);   // streak through the rock
-        const eg=x.createRadialGradient(o.ex,o.ey,0,o.ex,o.ey,BR*3);eg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);eg.addColorStop(1,'transparent');
+      if(o.ex!==o.hx){const eg=x.createRadialGradient(o.ex,o.ey,0,o.ex,o.ey,BR*3);eg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);eg.addColorStop(1,'transparent');
         x.fillStyle=eg;x.beginPath();x.arc(o.ex,o.ey,BR*3,0,6.283);x.fill()}
       x.strokeStyle=`hsla(45,100%,82%,${(1-t)*a})`;x.lineWidth=2.5;                             // the ray along the new way
       const r0=BR*.5+h*2.4*t,r1=BR*.5+h*2.4*Math.min(1,t+.35);
@@ -1520,7 +1536,13 @@ function drawHfx(x){
 }
 function drawBalls(x){
   for(const b of balls){
-    const sc=b.pop<1?(1-Math.pow(1-b.pop,3)):1,r=BR*sc;
+    // meteor gulp: drawn pulled in at the touch point, shrinking and trembling; then out of the rock with a springy pop back to size
+    let gs=1,dA=0,dX=1,dY=1;const rx0=b.x,ry0=b.y;
+    try{
+    if(b.hold>0&&b.suck&&st==='play'){const s=b.suck,p=1-b.hold/SUCK_T,q=.38*Math.sqrt(p),j=BR*(.04+.26*p*p),kk=rockKick(s.o,bumpH(s.o));   // drawn in and charging: smaller, trembling harder and harder
+      b.x=s.hx+(s.cx-s.hx)*q+Math.sin(time*113)*j+(kk?kk.x:0);b.y=s.hy+(s.cy-s.hy)*q+Math.cos(time*97)*j+(kk?kk.y:0);gs=1-.62*Math.sqrt(p)}
+    else if(b.em<1&&st==='play'){const w=1-b.em;gs=1+.25*w*w}   // spat out a little bigger (1.25x) at once, shrinking back to its size
+    const sc=(b.pop<1?(1-Math.pow(1-b.pop,3)):1)*gs,r=BR*sc;
     if(!b.fx){b.fx=BFX.state();const q=BFX.target(combo,starT,time,SET.lowFx);b.fx.h=q.h;b.fx.sat=q.sat;b.fx.g=q.g;b.fx.t=time}
     const dt=paused?0:clamp(time-b.fx.t,0,.1);b.fx.t=time;
     if(b.arcTr)drawArcTrail(x,b);
@@ -1531,6 +1553,7 @@ function drawBalls(x){
     BFX.draw(x,b.fx,b,r,{combo,starT},dt,time,SET.lowFx,!mlFull()&&mlv>=3,cO||cT?{noTrail:cT,noGlow:cO,fix:cO&&CL.orb.keep?cosFix(CL.orb):null}:null);
     if(cO)cosOrb(x,b,r,CL.orb,dt);
     else{x.save();x.translate(b.x,b.y);
+    if(dX!==1){x.rotate(dA);x.scale(dX,dY);x.rotate(-dA)}
     if(b.sq>0){const horiz=b.sqn===1||b.sqn===3,s=b.sq*.35;x.scale(horiz?1-s:1+s*.6,horiz?1+s*.6:1-s)}
     x.fillStyle=b.fx.g>.5?'#fff8e0':'#fff';x.beginPath();x.arc(0,0,r*.7,0,6.283);x.fill();x.restore()}
     if(shield>0){x.strokeStyle=`hsla(165,100%,70%,${.5+.3*Math.sin(time*8)})`;x.lineWidth=2;x.beginPath();x.arc(b.x,b.y,BR*1.9,0,6.283);x.stroke()}
@@ -1547,6 +1570,7 @@ function drawBalls(x){
         x.beginPath();x.arc(b.x,b.y,BR*2.2+BR*8*k,0,6.283);x.stroke();
       }
     }
+    }finally{b.x=rx0;b.y=ry0}
   }
 }
 function drawFx(x){
