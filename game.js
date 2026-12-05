@@ -951,7 +951,7 @@ function rockHit(b,o,h,nx,ny){
   if(ok){b.x=px;b.y=clamp(py,FR.y+BR,FR.y+FR.h-BR);b.dx=r.ox;b.dy=r.oy;const v=ballWant(b);   // same limits as before (a bounce stays as common as it was); after the gulp updateBall makes up the held time
     if(v>1.4*v0+1||v>3*V0){b.x=sx;b.y=sy;b.dx=sdx;b.dy=sdy;ok=false}else b.v=v}
   if(!ok){o.dim=time;return false}                               // passes straight through
-  b.win=null;b.hold=SUCK_T;b.em=0;b.suck={hx:sx,hy:sy,cx:o.x,cy:o.y,nx,ny,o};   // swallowed: it shrinks and trembles where it touched, then comes out (see updateBall / drawBalls)
+  b.win=null;b.hold=SUCK_T;b.em=0;b.suck={hx:sx,hy:sy,cx:o.x,cy:o.y,nx,ny,o};b.trail.length=0;if(b.ct)b.ct.length=0;if(b.fx)b.fx.sp.length=0;   // the trail goes at once: a bright ribbon left behind hid the shrinking ball (2026-12-06)   // swallowed: it shrinks and trembles where it touched, then comes out (see updateBall / drawBalls)
   o.st=time;o.kex=r.ox;o.key=r.oy;o.ktw=(sdx*ny-sdy*nx)<0?-1:1;burst(o.x+nx*h,o.y+ny*h,35,8,BR*7,.45);o.hx=o.x+nx*h;o.hy=o.y+ny*h;o.ex=r.back?2*o.x-o.hx:o.hx;o.ey=o.hy;o.odx=b.dx;o.ody=b.dy;
   shake=Math.max(shake,3);
   return true;
@@ -1544,8 +1544,8 @@ function drawBalls(x){
     // meteor gulp: drawn pulled in at the touch point, shrinking and trembling; then out of the rock with a springy pop back to size
     let gs=1,dA=0,dX=1,dY=1;const rx0=b.x,ry0=b.y;
     try{
-    if(b.hold>0&&b.suck&&st==='play'){const s=b.suck,p=1-b.hold/SUCK_T,q=.38*Math.sqrt(p),j=BR*(.04+.26*p*p),kk=rockKick(s.o,bumpH(s.o));   // drawn in and charging: smaller, trembling harder and harder
-      b.x=s.hx+(s.cx-s.hx)*q+Math.sin(time*113)*j+(kk?kk.x:0);b.y=s.hy+(s.cy-s.hy)*q+Math.cos(time*97)*j+(kk?kk.y:0);gs=1-.62*Math.sqrt(p)}
+    if(b.hold>0&&b.suck&&st==='play'){const s=b.suck,p=1-b.hold/SUCK_T,q=.6*Math.sqrt(p),j=BR*(.04+.26*p*p),kk=rockKick(s.o,bumpH(s.o));   // drawn in and charging: smaller, trembling harder and harder
+      b.x=s.hx+(s.cx-s.hx)*q+Math.sin(time*113)*j+(kk?kk.x:0);b.y=s.hy+(s.cy-s.hy)*q+Math.cos(time*97)*j+(kk?kk.y:0);gs=1-.75*Math.sqrt(p)}
     else if(b.em<1&&st==='play'){const w=1-b.em;gs=1+.25*w*w}   // spat out a little bigger (1.25x) at once, shrinking back to its size
     const sc=(b.pop<1?(1-Math.pow(1-b.pop,3)):1)*gs,r=BR*sc;
     if(!b.fx){b.fx=BFX.state();const q=BFX.target(combo,starT,time,SET.lowFx);b.fx.h=q.h;b.fx.sat=q.sat;b.fx.g=q.g;b.fx.t=time}
@@ -3291,9 +3291,9 @@ $('#mulS').addEventListener('click',e=>{
 
 /* ---- result: experience row, then the level-up card ---- */
 function lvRowOff(){const r=$('#xpr');r.hidden=true;r.innerHTML='';LV.row=null;clearTimeout(LV.upT)}
-function lvPending(){const r=$('#xpr');r.hidden=false;r.innerHTML='<div class="h"><span class="s">'+TX('經驗計算中⋯')+'</span></div>'}
+function lvPending(fail){const r=$('#xpr');r.hidden=false;r.innerHTML='<div class="h"><span class="g">&nbsp;</span><span class="s">'+TX('經驗計算中⋯')+'</span></div><div class="xbar"></div><div class="f"><span>&nbsp;</span></div>'+(fail?'<div class="n" style="visibility:hidden">'+TX('未通關：經驗依完成度計算，不套用倍率，不消耗光能。')+'</div>':'')}   // the same rows as the result (heading, bar, numbers), so the box does not grow when the numbers arrive (2026-12-06)
 function lvFail(R){   // a run that ended in failure: what /lb/end answered
-  const tok=lastRes;lvPending();
+  const tok=lastRes;lvPending(true);
   R.endP.then(j=>{if(lastRes!==tok)return;lvResult(j||{error:'net'},{ok:false,R})});
 }
 function lvResult(j,o){

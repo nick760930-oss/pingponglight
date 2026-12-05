@@ -45,12 +45,12 @@ button{touch-action:manipulation}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0) var(--sr) env(safe-area-inset-bottom,0) var(--sl)}
 .hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);padding:6px max(16px,var(--sr)) 0 max(16px,var(--sl));pointer-events:none;display:flex;align-items:center;gap:14px}
-.hl{flex:0 0 auto}
+.hl{flex:0 0 clamp(170px,33vw,300px);min-width:0}.hl .sub{overflow:hidden;text-overflow:ellipsis}   /* fixed side columns: the progress bar between them keeps one length for every song and score (2026-12-06) */
 h1{margin:0;font-size:17px;letter-spacing:.08em;font-weight:800;background:linear-gradient(90deg,#7cf0ff,#b794ff,#ff8fd1);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{font-size:var(--f-xs);color:var(--dim);letter-spacing:.05em;white-space:nowrap}
 #prog{flex:1 1 auto;height:8px;border-radius:4px;background:#1b2148;overflow:hidden;align-self:center}
 #pf{height:100%;width:0;background:linear-gradient(90deg,#7cf0ff,#b794ff,#ff8fd1);box-shadow:0 0 10px #b794ff;transition:width .25s}
-.hr{flex:0 0 auto;text-align:right}
+.hr{flex:0 0 222px;min-width:0;text-align:right}.hr #combo{margin-left:-320px}#score{font-variant-numeric:tabular-nums}
 .hud button{pointer-events:auto}
 
 #score{font-size:18px;font-weight:800;letter-spacing:.04em}
