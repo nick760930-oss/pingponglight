@@ -1,0 +1,60 @@
+{
+ "key": "swinglow",
+ "name": "輕搖，可愛的馬車",
+ "composer": "美國黑人靈歌",
+ "year": "1872",
+ "inst": {
+  "lead": "clarinet",
+  "bk": "piano"
+ },
+ "credit": {
+  "source": "Jubilee Songs: as sung by the Jubilee Singers of Fisk University（Biglow & Main, New York, 1872；書頁 p.6「Swing Low, Sweet Chariot」，Internet Archive 29208201.4853.emory.edu 掃描 PDF 第 9 頁）；旋律音高以 Swing Low, Sweet Chariot（J. Church & Co., Cincinnati, 1881，J. R. Murray 編曲，Library of Congress 掃描）的單聲部印刷逐音對照確認",
+  "url": "https://archive.org/details/29208201.4853.emory.edu",
+  "licence": "Public Domain",
+  "by": "傳統靈歌（Fisk Jubilee Singers 傳唱，Theo. F. Seward 記譜）",
+  "note": "1872 Fisk 版為雙聲部同一譜表、掃描模糊，故旋律的節奏與音高主要由 1872 版第 1 行（副歌）讀出，並用 1881 年 Murray 版（archive.org loc-american-sheet-mus-2023839621-swing-low-sweet-chariot，PDF 第 2～3 頁）的清晰印刷逐音確認；兩版副歌旋律一致，歌詞第 1 段（I looked over Jordan…）的旋律取 1881 版第 3 頁。F 大調、2/4，不移調，副歌各唱兩次（第一次結在 C5 半終止，第二次結在 F4），中間夾第 1 段歌詞兩次；原譜 F4 的延長記號不處理。副歌第 1 次尾的 C5（home;）為 Air 聲部上方音。和弦為依旋律自配。"
+ },
+ "tune": {
+  "bpm": 84,
+  "meter": 2,
+  "style": "block",
+  "transpose": 0,
+  "swing": 0,
+  "parts": {
+   "R1": {
+    "mel": "A4:.5 F4:1 A4:.5 | F4:.75 F4:.25 D4:.25 C4:.75 | F4:.25 F4:.25 F4:.25 F4:.25 A4:.25 C5:.25 C5:.5 | C5:2",
+    "chords": "F:2 F:2 F:2 C7:2"
+   },
+   "R2": {
+    "mel": "C5:.5 A4:1 C5:.5 | F4:.75 F4:.25 D4:.25 C4:.75 | F4:.25 F4:.25 F4:.25 F4:.25 A4:.25 A4:.25 G4:.5 | F4:2",
+    "chords": "F:2 F:2 F:2 F:2"
+   },
+   "R2b": {
+    "free": true,
+    "mel": "C5:.5 A4:1 C5:.5 | F4:.75 F4:.25 D4:.25 C4:.75 | F4:.25 F4:.25 F4:.25 F4:.25 A4:.25 A4:.25 G4:.5 | F4:1.5",
+    "chords": "F:2 F:2 F:2 F:1.5"
+   },
+   "VP": {
+    "mel": "A4:.5",
+    "chords": "F:.5",
+    "free": true
+   },
+   "V": {
+    "mel": "C5:.25 r:.25 F4:.25 D4:.25 F4:.5 F4:.5 | F4:.25 F4:.25 F4:.5 D4:.25 C4:.75 | F4:.25 F4:.25 F4:.25 F4:.25 A4:.25 C5:.25 C5:.5 | C5:1.5 C5:.5 | D5:.25 C5:.25 A4:.5 A4:.5 F4:.5 | F4:.25 F4:.25 F4:.25 F4:.25 D4:.25 C4:.75 | F4:.25 F4:.25 F4:.25 F4:.25 A4:.25 A4:.25 G4:.5 | F4:2",
+    "chords": "F:2 F:2 F:2 C7:2 Bb:1 F:1 F:2 F:2 F:2"
+   }
+  },
+  "form": [
+   "R1",
+   "R2b",
+   "VP",
+   "V",
+   "R1",
+   "R2b",
+   "VP",
+   "V",
+   "R1",
+   "R2"
+  ]
+ }
+}

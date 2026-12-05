@@ -1,0 +1,24 @@
+{
+  "key": "volga",
+  "name": "伏爾加船夫曲",
+  "composer": "俄羅斯民謠（巴拉基雷夫採錄）",
+  "year": "1866",
+  "inst": { "lead": "clarinet", "bk": "strings" },
+  "credit": {
+    "source": "M. Balakirev, Sbornik russkikh narodnykh pesen（俄羅斯民歌集）No.40〈Бурлацкая〉(Эй, ухнем)，採集者 N. S. Alenikov；依 Belaieff 1895 第二版（IMSLP #03555，archive.org 鏡像）第 80–81 頁人聲旋律",
+    "url": "https://archive.org/details/imslp-collection-of-popular-russian-songs-balakirev-mily",
+    "licence": "Public Domain",
+    "by": "手寫旋律",
+    "note": "原書首版 1866；手邊為 1895 年第二版掃描。降 E 小調（6 個降記號），Maestoso，四分音符約 112，4/4。旋律為人聲聲部 16 小節。"
+  },
+  "tune": {
+    "bpm": 112, "meter": 4, "style": "pad",
+    "parts": {
+      "A": {
+        "mel": "Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1 | Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1 | Db5:1 Gb5:1 F5:.75 Gb5:.125 F5:.125 Eb5:1 | Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1 | Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1 | Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1 | Db5:1 Gb5:1 F5:.75 Gb5:.125 F5:.125 Eb5:1 | Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1 | Db5:1.5 Db5:.5 Db5:.5 Cb5:.5 Bb4:.5 Ab4:.5 | Gb4:1 Db5:1 Bb4:1 r:1 | Db5:1.5 Db5:.5 Db5:.5 Cb5:.5 Bb4:.5 Ab4:.5 | Gb4:1 Db5:1 Bb4:1 r:1 | Eb5:1 Eb5:.5 Eb5:.5 Bb4:1 Bb4:1 | Gb5:1 F5:.5 Eb5:.5 Db5:1 Bb4:1 | Eb5:1 Gb5:1 F5:.75 Gb5:.125 F5:.125 Eb5:1 | Db5:.5 Bb4:.5 Eb5:1 Bb4:1 r:1",
+        "chords": "Ebm:4 Ebm:4 Gb:2 Ebm:2 Ebm:4 Ebm:4 Ebm:4 Gb:2 Ebm:2 Ebm:4 Gb:4 Gb:2 Ebm:2 Gb:4 Gb:2 Ebm:2 Ebm:4 Gb:2 Ebm:2 Gb:2 Ebm:2 Ebm:4"
+      }
+    },
+    "form": ["A", "A"]
+  }
+}

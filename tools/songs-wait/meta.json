@@ -1,0 +1,32 @@
+{
+ "trivia": {
+  "mozart40": "莫札特只寫過兩首小調交響曲，這是其中之一；1788 年夏天，他在大約六週內寫完了最後三首交響曲。",
+  "elitesync": "喬普林 1902 年出版的拉格泰姆鋼琴曲；他常在譜上提醒，拉格泰姆不要彈得太快。"
+ },
+ "en": {
+  "mozart40": {
+   "name": "Symphony No. 40, 1st Mvt.",
+   "composer": "Mozart",
+   "tip": "Mozart wrote only two symphonies in a minor key, and this is one of them. In the summer of 1788 he finished his last three symphonies in about six weeks.",
+   "sky": "Symphony No. 40"
+  },
+  "elitesync": {
+   "name": "Elite Syncopations",
+   "composer": "Joplin",
+   "tip": "A ragtime piano piece Joplin published in 1902. He often reminded players in his scores that ragtime should not be played fast."
+  }
+ },
+ "ja": {
+  "mozart40": {
+   "name": "交響曲第40番 第1楽章",
+   "composer": "モーツァルト",
+   "tip": "モーツァルトが書いた短調の交響曲は2曲だけで、これはその1曲です。1788年の夏、最後の3つの交響曲を約6週間で書き上げました。",
+   "sky": "交響曲第40番"
+  },
+  "elitesync": {
+   "name": "エリート・シンコペーションズ",
+   "composer": "ジョプリン",
+   "tip": "ジョプリンが1902年に出版したラグタイムのピアノ曲です。彼は楽譜で、ラグタイムは速く弾かないようにとよく注意を書いていました。"
+  }
+ }
+}

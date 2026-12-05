@@ -566,21 +566,6 @@
   "name": "虹乗り",
   "desc": "ある曲の中で400コンボに到達する"
  },
- "title.debut": {
-  "desc": "対戦で10回勝つ"
- },
- "title.triumph": {
-  "desc": "対戦で50回勝つ"
- },
- "title.champion": {
-  "desc": "対戦で200回勝つ"
- },
- "title.octacrown": {
-  "desc": "8人ルームで1位を取る"
- },
- "title.bestfield": {
-  "desc": "8人ルームでフルコンボで1位を取る"
- },
  "title.finale": {
   "name": "終章の逆転",
   "desc": "対戦の最後の10%で最下位から首位に逆転する"
@@ -589,15 +574,9 @@
   "name": "知音",
   "desc": "対戦終了時に相手と精度がまったく同じになる"
  },
- "title.conductor": {
-  "desc": "ホストとして対戦を30回開始する"
- },
  "title.guide": {
   "name": "道しるべ",
   "desc": "招待したフレンドが1曲目をクリアする"
- },
- "title.ensemble": {
-  "desc": "フレンドと4人以上のルームで対戦を10回完了する"
  },
  "title.lifeline": {
   "name": "首の皮一枚",

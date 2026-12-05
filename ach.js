@@ -93,7 +93,8 @@ function ev(n,d){
     else if(n==='cal')grant('精準調校');
     else if(n==='share')grant('分享喜悅');
     else if(n==='sky')grant('仰望');
-    else if(n==='skyq'){const s=new Set(jarr('skyq'));s.add(String(d.id));jset('skyq',[...s]);if(s.size>=5)grant('觀星')}
+    else if(n==='skyq'){const s=new Set(jarr('skyq').filter(x=>!/^[0-9]+$/.test(String(x))));   // pattern keys (lyra, cas …); the old index numbers are dropped, they changed meaning whenever a song was added
+      s.add(String(d.id));jset('skyq',[...s]);if(s.size>=10)grant('觀星')}
     else if(n==='set')grant('調音台');
     else if(n==='say')grant('打招呼');
     else if(n==='equip'){if(d.id&&C.byId[d.id]&&C.byId[d.id].how!=='default'||d.slot==='title'&&d.id){grant('換新裝');if(d.slot==='title'&&d.id)grant('署名')}

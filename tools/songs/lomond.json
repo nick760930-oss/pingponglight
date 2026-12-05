@@ -1,0 +1,26 @@
+{
+  "key": "lomond",
+  "name": "羅夢湖",
+  "composer": "蘇格蘭民謠（勞森編曲）",
+  "year": "1884",
+  "inst": { "lead": "flute", "bk": "guitar" },
+  "credit": {
+    "source": "Songs of the North, vol.1 (J. B. Cramer 版)，Loch Lomond 第 10–11 頁，Traditional Melody arranged by Malcolm Lawson，人聲聲部",
+    "url": "https://archive.org/details/31761034118778",
+    "licence": "Public Domain",
+    "by": "手寫旋律",
+    "note": "F 大調 4/4；原譜先唱歌段、再唱標 Brisker 的副歌。遊戲排成歌段、副歌各兩輪。"
+  },
+  "tune": {
+    "bpm": 96, "meter": 4, "style": "block",
+    "parts": {
+      "V": { "free": true,
+        "mel": "C4:.5 E4:.5 | F4:1 F4:.5 G4:.5 A4:1 G4:.75 F4:.25 | G4:1 G4:.5 F4:.5 D4:1 C4:.5 E4:.5 | F4:1 F4:.5 F4:.5 F4:1 A4:.5 C5:.5 | D5:2 C5:1 C5:.5 C5:.5 | D5:.5 D5:.5 D5:.5 C5:.5 A4:1.5 C5:.5 | Bb4:.5 A4:.5 G4:.5 F4:.5 D4:1 C4:.5 E4:.5 | F4:.25 F4:.75 A4:.25 C5:.75 D5:1 C5:.5 A4:.5 | G4:2 F4:1 C4:1",
+        "chords": "C:1 F:4 Gm:2 C:2 F:4 Bb:2 F:2 Bb:2 F:2 Gm:2 C7:2 F:2 Bb:2 C:4" },
+      "R": { "free": true,
+        "mel": "F4:1 F4:.5 G4:.5 A4:1 A4:.75 G4:.25 | F4:1 F4:.5 D4:.5 C4:1 C4:.5 E4:.5 | F4:1 F4:.5 F4:.5 F4:1 A4:.5 C5:.5 | D5:2 C5:1 C5:1 | D5:1 D5:.5 C5:.5 A4:1 A4:.5 C5:.5 | Bb4:.5 A4:.5 G4:.5 F4:.5 D4:1 C4:.5 E4:.5 | F4:.25 F4:.75 A4:.25 C5:.75 D5:1 C5:.5 A4:.5 | G4:2 F4:1",
+        "chords": "F:4 F:2 C:2 F:4 Bb:2 F:2 Bb:2 F:2 Gm:2 C7:2 F:2 Bb:2 C:2 F:1" }
+    },
+    "form": ["V", "R", "V", "R"]
+  }
+}
