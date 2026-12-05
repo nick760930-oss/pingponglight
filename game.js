@@ -923,6 +923,7 @@ function bumpH(o){
 // would break one lets the ball pass straight through and the meteor dims for a moment instead:
 //   at least MIR_T s before the beat · speed after at most 1.4x before and 3x V0 (speed still comes from ballWant, so it stays on time)
 const MIR_T=.6,S45=Math.SQRT1_2;
+const angDiff=(a,b)=>{let d=(a-b)%6.2832;if(d>3.1416)d-=6.2832;else if(d<-3.1416)d+=6.2832;return d};
 // a bounce looks like a gulp (the player's choice, 2026-12-05): on the touch the ball is drawn into the rock, shrinking and trembling
 // for SUCK_T s (it stands still meanwhile; ballWant then makes up the held time, so it is still on time), the rock trembling a little
 // with it; then it is spat out along the mirrored way at once a little bigger than its size and shrinks back to it over POP_T s.
