@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { fromMidi, fromTune, fromScore, finish } from './songlib.mjs';
 
 const TOOLS = dirname(fileURLToPath(import.meta.url)), ROOT = join(TOOLS, '..');
 const check = process.argv.includes('--check'), resort = process.argv.includes('--sort');
@@ -31,13 +32,19 @@ const cut = (from, to) => {
 };
 const box = { window: {} };
 vm.runInNewContext(readFileSync(join(ROOT, 'songs.js'), 'utf8'), box);
+// songs of a locked constellation are not in songs.js: measure them from their specs in tools/songs (stars.json keeps their stars for when they open)
+const SONGDATA = { ...box.window.SONGDATA }, ORDER = [...(box.window.SONGORDER || Object.keys(SONGDATA))];
+for (const [, keys, opt] of JSON.parse(readFileSync(join(TOOLS, 'constellations.json'), 'utf8'))) if (opt && opt.lock != null) for (const k of keys) if (!SONGDATA[k]) {
+  const sp = JSON.parse(readFileSync(join(TOOLS, 'songs', k + '.json'), 'utf8'));
+  SONGDATA[k] = finish(sp.midi ? fromMidi(sp, ROOT) : sp.tune ? fromTune(sp) : fromScore(sp, ROOT)); ORDER.push(k);
+}
 const code = cut('function pickTargets(', 'const STARS=') + cut('const FILL_GAP=', 'function prepare(') + `
   const DIFFS=${cut('const DIFFS=', '\n').replace(/^const DIFFS=/, '').replace(/;\s*$/, '')};
   out={};
   for(const k of ORDER){const s=SD[k];if(!s)continue;
     out[k]=USE.map(d=>{const D=DIFFS[d];melList=[];bkList=[];for(const x of s.n)(x[3]===1?melList:bkList).push(x);lendTop();
       return {t:pickTargets(melList,D.gap).map(i=>melList[i][0]/100),spd:D.spd}})}`;
-const ctx = { SD: box.window.SONGDATA, ORDER: box.window.SONGORDER || Object.keys(box.window.SONGDATA), USE, melList: [], bkList: [], out: null };
+const ctx = { SD: SONGDATA, ORDER, USE, melList: [], bkList: [], out: null };
 vm.runInNewContext('let melList=[],bkList=[];' + code, ctx);
 
 function measure({ t, spd }) {

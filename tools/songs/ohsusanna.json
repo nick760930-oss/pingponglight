@@ -1,0 +1,37 @@
+{
+  "key": "ohsusanna",
+  "name": "噢！蘇珊娜",
+  "composer": "福斯特",
+  "year": "1848",
+  "inst": { "lead": "recorder", "bk": "guitar" },
+  "credit": {
+    "source": "Internet Archive「Oh Susanna Original 1848 Sheet Music」（1848 年原版樂譜掃描，Christy Minstrels 版）",
+    "url": "https://archive.org/details/OhSusannaOriginal1848SheetMusic",
+    "licence": "Public Domain",
+    "by": "Stephen C. Foster（1826–1864，原作）",
+    "note": "依 1848 年原版樂譜掃描（PDF 第 2～4 頁）的人聲旋律手寫：第 1 段歌詞（4 句，每句 4 小節）加合唱段（Chorus，第 1 聲部，8 小節），各唱兩輪。G 大調、2/4，不移調；原譜 Allegretto。原譜 frose to death 處的延長記號不處理。和弦為依旋律自配的 G／C／D7，原譜鋼琴伴奏只當參考。"
+  },
+  "tune": {
+    "bpm": 112,
+    "meter": 2,
+    "style": "march",
+    "transpose": 0,
+    "swing": 0,
+    "parts": {
+      "P": { "mel": "G4:.25 A4:.25", "chords": "D7:.5", "free": true },
+      "V": {
+        "mel": "B4:.5 D5:.5 D5:.5 E5:.5 | D5:.5 B4:.5 G4:.75 A4:.25 | B4:.5 B4:.5 A4:.5 G4:.5 | A4:1.5 G4:.25 A4:.25 | B4:.5 D5:.5 D5:.75 E5:.25 | D5:.5 B4:.5 G4:.75 A4:.25 | B4:.5 B4:.5 A4:.5 A4:.5 | G4:1.5 G4:.25 A4:.25 | B4:.5 D5:.5 D5:.5 E5:.5 | D5:.5 B4:.5 G4:.75 A4:.25 | B4:.5 B4:.5 A4:.5 G4:.5 | A4:1.5 G4:.25 A4:.25 | B4:.5 D5:.5 D5:.5 E5:.5 | D5:.5 B4:.5 G4:.75 A4:.25 | B4:.5 B4:.5 A4:.5 A4:.5 | G4:1 r:1",
+        "chords": "G:2 G:2 G:1 D7:1 D7:2 G:2 G:2 G:1 D7:1 G:2 G:2 G:2 G:1 D7:1 D7:2 G:2 G:2 G:1 D7:1 G:2"
+      },
+      "C": {
+        "mel": "C5:1 C5:1 | E5:.5 E5:1 E5:.5 | D5:.5 D5:.5 B4:.5 G4:.5 | A4:1.5 G4:.25 A4:.25 | B4:.5 D5:.5 D5:.5 E5:.5 | D5:.5 B4:.5 G4:.75 A4:.25 | B4:.5 B4:.5 A4:.5 A4:.5 | G4:1 r:.5 G4:.25 A4:.25",
+        "chords": "C:2 C:2 G:2 D7:2 G:2 G:2 G:1 D7:1 G:2"
+      },
+      "Ce": {
+        "mel": "C5:1 C5:1 | E5:.5 E5:1 E5:.5 | D5:.5 D5:.5 B4:.5 G4:.5 | A4:1.5 G4:.25 A4:.25 | B4:.5 D5:.5 D5:.5 E5:.5 | D5:.5 B4:.5 G4:.75 A4:.25 | B4:.5 B4:.5 A4:.5 A4:.5 | G4:2",
+        "chords": "C:2 C:2 G:2 D7:2 G:2 G:2 G:1 D7:1 G:2"
+      }
+    },
+    "form": ["P", "V", "C", "V", "Ce"]
+  }
+}

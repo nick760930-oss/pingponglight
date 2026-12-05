@@ -566,21 +566,6 @@
   "name": "Rainbow Rider",
   "desc": "Reach a 400 combo in one song."
  },
- "title.debut": {
-  "desc": "Win 10 matches."
- },
- "title.triumph": {
-  "desc": "Win 50 matches."
- },
- "title.champion": {
-  "desc": "Win 200 matches."
- },
- "title.octacrown": {
-  "desc": "Take 1st place in an 8-player room."
- },
- "title.bestfield": {
-  "desc": "Take 1st place in an 8-player room with a full combo."
- },
  "title.finale": {
   "name": "Finale Comeback",
   "desc": "Go from last place to first in the final 10% of a match."
@@ -589,15 +574,9 @@
   "name": "Kindred Spirit",
   "desc": "End a match with exactly the same accuracy as your opponent."
  },
- "title.conductor": {
-  "desc": "Host 30 matches."
- },
  "title.guide": {
   "name": "Pathfinder",
   "desc": "A friend you invited clears their first song."
- },
- "title.ensemble": {
-  "desc": "Finish 10 matches in a room of 4 or more players with friends."
  },
  "title.lifeline": {
   "name": "Lifeline",

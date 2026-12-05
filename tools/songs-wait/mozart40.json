@@ -1,0 +1,36 @@
+{
+ "key": "mozart40",
+ "name": "第 40 號交響曲 第一樂章",
+ "composer": "莫札特",
+ "year": "1788",
+ "inst": {
+  "lead": "violin",
+  "bk": "strings"
+ },
+ "credit": {
+  "source": "IMSLP／Internet Archive 公有領域掃描",
+  "url": "https://archive.org/details/imslp-no40-in-g-minor-k550-mozart-wolfgang-amadeus",
+  "licence": "Public Domain",
+  "by": "原譜：W. Meves 鋼琴二手改編",
+  "note": "依據 Collection Litolff《Célèbres Symphonies de W. A. Mozart arrangées pour Piano à 2 mains par W. Meves》（Braunschweig: Henry Litolff's Verlag，19 世紀，IMSLP 檔 PMLP01572）第 2 號（＝K.550）首頁（印刷頁碼 20，PDF 第 2 頁）手寫：右手最高聲部為旋律。取第 1～15 小節（呈示部主題至屬音半終止前的上行），跳過第 16～19 小節 f 的全奏和弦（無單線旋律），接第 20 小節起弱奏重現（第 20～27 小節）與第 28 小節 Bb 大三和弦的最高音收尾。原譜 2/2（¢），本檔以四分音符為拍、一小節 4 拍。拿不準：第 8 小節 F#5 F#5 Eb5（原譜升記號後的第二個 F 依小節內升記號沿用）；第 28 小節和弦頂音取 Bb5（依原譜加線位置判讀）；伴奏和弦依左手低音（G2 持續音）與右手音高推定，第 5～6 小節取 Cm/G，第 24～26 小節取 Cm。"
+ },
+ "tune": {
+  "bpm": 130,
+  "meter": 4,
+  "style": "arp",
+  "parts": {
+   "A": {
+    "mel": "r:3 Eb5:.5 D5:.5 | D5:1 Eb5:.5 D5:.5 D5:1 Eb5:.5 D5:.5 | D5:1 Bb5:1 r:1 Bb5:.5 A5:.5 | G5:1 G5:.5 F5:.5 Eb5:1 Eb5:.5 D5:.5 | C5:1 C5:1 r:1 D5:.5 C5:.5 | C5:1 D5:.5 C5:.5 C5:1 D5:.5 C5:.5 | C5:1 A5:1 r:1 A5:.5 G5:.5 | F#5:1 F#5:.5 Eb5:.5 D5:1 D5:.5 C5:.5 | Bb4:1 Bb4:1 r:1 Bb5:.5 A5:.5 | A5:1 C6:1 F#5:1 A5:1 | G5:1 D5:1 r:1 Bb5:.5 A5:.5 | A5:1 C6:1 F#5:1 A5:1 | G5:1 Bb5:1 A5:.5 G5:.5 F5:.5 Eb5:.5 | D5:1 F#5:1 G5:1 A5:1 | Bb5:1 C6:.5 Bb5:.5 A5:1 G5:1",
+    "chords": "Gm:16 Cm/G:8 D7:8 Gm:4 D7:4 Gm:4 D7:4 Gm:4 D7:4 Eb7:4"
+   },
+   "B": {
+    "mel": "D6:2 r:1 Eb5:.5 D5:.5 | D5:1 Eb5:.5 D5:.5 D5:1 Eb5:.5 D5:.5 | D5:1 Bb5:1 r:1 Bb5:.5 A5:.5 | G5:1 G5:.5 F5:.5 Eb5:1 Eb5:.5 D5:.5 | C5:1 C5:1 r:1 F5:.5 Eb5:.5 | Eb5:1 F5:.5 Eb5:.5 Eb5:1 F5:.5 Eb5:.5 | Eb5:1 C6:1 r:1 C6:.5 Bb5:.5 | A5:1 A5:.5 G5:.5 F5:1 F5:.5 Eb5:.5 | Bb5:4",
+    "chords": "D7:4 Gm:12 Cm:8 F7:8 Bb:4"
+   }
+  },
+  "form": [
+   "A",
+   "B"
+  ]
+ }
+}
