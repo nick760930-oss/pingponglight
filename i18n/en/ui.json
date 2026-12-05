@@ -879,7 +879,7 @@
  "牆（會反彈）": "Wall (Bounces)",
  "左右兩條亮線是擊球線。光球碰到擊球線的那一刻，請點光球。": "The two bright lines on the left and right are the hit lines. The moment the orb touches a line, tap the orb.",
  "上下兩邊是牆，光球碰到會反彈。": "The top and bottom edges are walls. The orb bounces off them.",
- "等級之路": "Level Road",
+ "星途": "Star Path",
  "我的星卡": "My Star Card",
  "光球碰到亮起的擊球線時，外圈會縮到光球上，那一瞬間就是節拍。": "When the orb touches the lit hit line, the outer ring shrinks onto the orb. That instant is the beat.",
  "現在，請點光球": "Now, tap the orb",
@@ -1093,5 +1093,10 @@
  "{a} / {b}（{c}）": "{a} / {b} ({c})",
  "今日光能用量 {x} / {y}": "Light used today: {x} / {y}",
  "今日光能用量 {x} 點，每日上限 {y} 點。": "Light used today: {x} points. Daily limit: {y} points.",
- "未設定": "Not set"
+ "未設定": "Not set",
+ "銅框": "Bronze Frame",
+ "銀框": "Silver Frame",
+ "金框": "Gold Frame",
+ "白金框": "Platinum Frame",
+ "星輝框": "Starlight Frame"
 }

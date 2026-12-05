@@ -3305,6 +3305,7 @@ const lvCatTxt=(it)=>{const n=it.name;switch(it.cat){
   case'title':return TX('稱號「{n}」',{n});case'orb':return TX('光球「{n}」',{n});case'trail':return TX('尾跡「{n}」',{n});case'hit':return TX('打擊特效「{n}」',{n});
   case'frame':return TX('框線「{n}」',{n});case'bg':return TX('背景「{n}」',{n});case'plate':return TX('名牌框「{n}」',{n});case'emote':return TX('表情「{n}」',{n});case'theme':return TX('限定主題「{n}」',{n});
   default:return n}};
+const lvShortTxt=it=>({'avatar.lv10':TX('銅框'),'avatar.lv30':TX('銀框'),'avatar.lv50':TX('金框'),'avatar.lv70':TX('白金框'),'avatar.lv90':TX('星輝框')})[it.id]||lvCatLbl(it.cat)||it.name;   // v70: a node with several rewards names each briefly (稱號＋銅框); the pictures show which, the collection has the full names
 const lvCatLbl=cat=>({title:TX('稱號'),orb:TX('光球'),trail:TX('尾跡'),hit:TX('打擊特效'),frame:TX('框線'),bg:TX('背景'),plate:TX('名牌框'),avatar:TX('頭像'),emote:TX('表情'),theme:TX('限定主題')}[cat]||'');
 // the items a card can equip: not emote packs, and not the parts of a theme that is in the same list (the theme sets them)
 function lvEquipable(ids){
@@ -3414,7 +3415,7 @@ const lvLbl=s=>esc(s).replace(/(ヒット)(エフェクト)|(テーマ)(セッ�
 function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what that AI wears; cells are then read-only
   const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未設定')+'</span>',ro=!!o,D=COS.defaults||{};
   // v69: no cell says 未裝備 any more: a slot that was never changed shows the default look with a small 預設 tag (the same in all eight cells)
-  const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?' <i class="dft">'+TX('預設')+'</i>':'')+'</small></button>';
+  const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?'<i class="dft">'+TX('預設')+'</i>':'')+'</small></button>';   // v70: the 預設 tag always sits on its own line under the slot name
   const isD=k=>!E[k]||E[k]===D[k];
   // v65: each cell is a close-up of just that part (orb enlarged, a trail stretch, the hit burst); the theme cell is the whole scene
   const th=id=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(Object.assign(COS.previewT(it),{nb:1}),128,80,2)+'">':''};   // the theme: the whole scene, without the combo badge
@@ -3452,7 +3453,7 @@ function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop 
   for(let n=0;n<40&&f>lim&&over();n++){f-=.5;el.style.fontSize=f+'px'}
   const cut=t=>{if(!t)return false;const extra=el.scrollWidth-t.scrollWidth;t.style.display='inline-block';t.style.overflow='hidden';t.style.textOverflow='ellipsis';t.style.verticalAlign='bottom';t.style.whiteSpace='nowrap';t.style.maxWidth=Math.max(20,bw()-extra-4)+'px';return true};
   if(over()&&!sm){if(!cut(wn))cut(tt)}})}   // shrink first (never under 10px), then end with … (never a hard cut)
-window.addEventListener('resize',()=>{try{lvFit()}catch(e){}});try{document.fonts&&document.fonts.ready.then(()=>{try{lvFit()}catch(e){}})}catch(e){}
+window.addEventListener('resize',()=>{try{lvFit();const p=$('#lvList .lvPath');if(p)lvPathEnds(p)}catch(e){}});try{document.fonts&&document.fonts.ready.then(()=>{try{lvFit()}catch(e){}})}catch(e){}
 var LVRET=false,LVWHO='',LVFOC='';   // v66: collection or achievements opened from the star card: closing them comes back here
 function lvBack(){if(LVRET){LVRET=false;if(LVWHO)lvSeen(LVWHO);$('#lvp').classList.remove('hidden');LV.pk=true;lvpRender();lvLoad();if(LVFOC){const f=$('#lvp').querySelector(LVFOC);if(f)try{f.focus({preventScroll:true})}catch(e){}}}else showHome()}
 function lvOpenAch(){const A=window.PPLA;if(!A||!A.open)return;LVRET=true;LVWHO='ach';LVFOC='[data-go="ach"]';lvSeen('ach');$('#lvp').classList.add('hidden');A.open()}
@@ -3469,7 +3470,7 @@ function lvpRender(tick){
   $('#lvSide').innerHTML=lvCardHTML(s);$('#lvp').style.setProperty('--pg2',lvHexA(lvpColor(),.16));
   $('#lvTop').innerHTML='<div class="lvLt" id="lvLight">'+lvLightHTML(s,L)+'</div>'+(COS?'<div class="lvEq">'+lvEqHTML()+'</div>':'');lvFit();lvMini($('#lvTop'));
   lvExpSet(s,L,buy);
-  const tabs='<button data-t="rw" class="'+(LV.tab==='rw'?'on':'')+'">'+TX('等級之路')+'</button><button data-t="inv" class="'+(LV.tab==='inv'?'on':'')+'">'+TX('邀請好友')+'</button>'+(buy?'<button data-t="buy" class="'+(LV.tab==='buy'?'on':'')+'">'+TX('補充光能')+'</button>':'');
+  const tabs='<button data-t="rw" class="'+(LV.tab==='rw'?'on':'')+'">'+TX('星途')+'</button><button data-t="inv" class="'+(LV.tab==='inv'?'on':'')+'">'+TX('邀請好友')+'</button>'+(buy?'<button data-t="buy" class="'+(LV.tab==='buy'?'on':'')+'">'+TX('補充光能')+'</button>':'');
   $('#lvTabs').innerHTML=tabs+(LV.tab==='rw'?'<span class="lvHn">'+TX('達到該等級後自動獲得')+'</span>':LV.tab==='inv'&&ME?'<span class="lvHn">'+lvInvCount()+'</span>':'');$('#lvTabs').hidden=false;
   const list=$('#lvList'),old=list.querySelector('.lvPath'),keepX=old?old.scrollLeft:0,keep=list.scrollTop,isBuy=LV.tab==='buy',isInv=LV.tab==='inv';
   const ivi=$('#ivIn');if(ivi)INV.draft=ivi.value;   // what was typed in the code box survives a redraw
@@ -3483,6 +3484,11 @@ function lvpRender(tick){
     if(n)p.scrollLeft=Math.max(0,n.offsetLeft-(p.clientWidth-n.offsetWidth)/2);else if(!p.querySelector('.lvN.lock'))p.scrollLeft=p.scrollWidth;
     LV.pk=false;
   }else p.scrollLeft=keepX;
+  p.onscroll=()=>lvPathEnds(p);lvPathEnds(p);
+}
+function lvPathEnds(p){   // v70: which sides of the road have more nodes (fade and arrow on that side only)
+  const m=p.scrollWidth-p.clientWidth,l=m>2&&p.scrollLeft>4,r=m>2&&p.scrollLeft<m-4,box=p.parentNode;
+  p.classList.toggle('mL',l);p.classList.toggle('mR',r);if(box){box.classList.toggle('mL',l);box.classList.toggle('mR',r);box.classList.toggle('still',!!SET.lowFx);const v=p.querySelector('.lvN .pv');if(v)box.style.setProperty('--arY',Math.round(v.getBoundingClientRect().top-box.getBoundingClientRect().top+v.offsetHeight/2)+'px')}   // the arrows sit at the height of the node pictures
 }
 function lvPvHTML(it){   // one small picture of a reward: the real thumbnail, avatar, title or plate
   const E=COS.state.eq;let v='';
@@ -3499,7 +3505,7 @@ function lvRewardsHTML(s){
   const lv=s?s.lv:0;let nextDone=false;
   const nodes=lvRewardRows().map(([n,its])=>{
     const got=lv>=n,nx=!got&&!nextDone;if(nx)nextDone=true;
-    return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+its.map(i=>esc(i.cat==='avatar'?i.name:lvCatTxt(i))).join('＋')+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('尚差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
+    return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+(its.length>1?its.map(i=>esc(lvShortTxt(i))).join(PPLI18N.lang==='en'?' + ':'＋'):esc(its[0].cat==='avatar'?its[0].name:lvCatTxt(its[0])))+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('尚差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
   return'<div class="lvPath">'+nodes+'</div>';
 }
 function lvBuyHTML(){
