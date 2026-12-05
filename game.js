@@ -1051,6 +1051,7 @@ function showResult(ok,msg){
   const failAt=!ok&&mode==='normal'&&!CHT?Math.min((failTi>=0?Math.max(failTi,resolved):resolved)+1,tg.length):null,ff=failAt!=null&&!lsGet('ppl-first-fail'),fcP=ok&&mode==='normal'&&!CHT&&!lsGet('ppl-first-clear');   // CHT writes and shows nothing of the first-fail / first-clear / practice kind. failAt: the beat (counted from 1) the run failed on, null when it did not fail - the same number is stored, shown on the card and used for the practice start (the practice mode can start near it); ff: the first failure ever gets an encouraging card; fcP: the first clear ever
   if(failAt!=null)lsSet(failKey(si,di),String(failAt));
   const skyB=ok&&mode==='normal'&&!CHT?starOf(si):null,skyC=CON_OF[si]?CONS[CON_OF[si][0]]:null,skyCB=!!skyC&&skyDone(skyC),noteB=!!skyB&&regDone();
+  srcPlay();   // v70: the first song of a browser that came from a tagged link (once)
   if(mode==='tut'){lsSet('ppl-tut','1');evA('tut')}
   else if(ok&&mode==='normal'&&!CHT){
     lsSet(KEY_CL(si),'1');
@@ -2710,6 +2711,14 @@ navTap('#bWatch',()=>{const a=specAlive();if(a.length)specGo(a[0].i)});navTap('#
 $('#mpLad').addEventListener('click',e=>{const r=SP.on&&e.target.closest&&e.target.closest('.lrw');if(!r)return;const i=+r.dataset.i;if(i!==SP.i&&specAlive().some(x=>x.i===i))specGo(i)});
 addEventListener('keydown',e=>{if(!SP.on||(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;if(e.key==='ArrowLeft'){e.preventDefault();specNext(-1)}else if(e.key==='ArrowRight'){e.preventDefault();specNext(1)}});
 navTap('#bAgain',()=>duelAgain(true));navTap('#bRoom',()=>duelAgain(false));navTap('#bLeave',duelLeave);
+// v70: where new web players come from. A shared link with ?src=tiktok (or ?utm_source=) is sent once per browser: 'new' when this browser had never played,
+// 'back' when it had; then 'play' once a new browser finishes or fails its first song (srcPlay). Only the source name travels: no key, no id (server/src/visits.js). Never in the App.
+(function(){try{if(APP)return;const u=new URL(location.href),raw=u.searchParams.get('src')||u.searchParams.get('utm_source');if(raw==null)return;
+  u.searchParams.delete('src');u.searchParams.delete('utm_source');history.replaceState(null,'',u.pathname+u.search+u.hash);   // the address bar loses the tag, so a link copied from it does not count that source again
+  const s=String(raw).toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20);if(!s||lsGet('ppl-src'))return;
+  let old=false;try{for(let i=0;i<localStorage.length;i++){if(/^ppl-(tut$|sc-|cl-|lp-|first-)/.test(localStorage.key(i)||'')){old=true;break}}}catch(e){}   // (checked before the room link below marks the tutorial done)
+  lsSet('ppl-src',s);if(old)lsSet('ppl-src-p','1');setTimeout(()=>api('/lb/src',{src:s,ev:old?'back':'new'}),1500)}catch(e){}})();
+function srcPlay(){if(APP||lsGet('ppl-src-p'))return;const s=lsGet('ppl-src');if(!s)return;lsSet('ppl-src-p','1');api('/lb/src',{src:s,ev:'play'})}
 (function(){try{const r=new URLSearchParams(location.search).get('room');if(r){lsSet('ppl-tut','1');DU.pend=r.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);setTimeout(()=>{duelOpen();if(ME){$('#dCode').value=DU.pend;DU.pend=''}},50)}}catch(e){}})();
 
 /* ================= menu ================= */

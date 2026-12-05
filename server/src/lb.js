@@ -33,6 +33,7 @@ import { shadeRoute, inviteDone, inviteWipe } from './shade.js';
 import { FREE_MS, renameInfo } from './rename.js';
 import { daystatBump } from './aiapi.js';
 import { dayOf as twDay } from './ai.js';
+import { srcHit, srcAdmin } from './visits.js';
 
 const DIFFS = 5, TICKET_MAX_MS = 3 * 3600e3, MAX_BODY = 16384, TOP = 100, HIDE_AT = 3, BOARD_CACHE_S = 30, FIX_GAP = 30 * 86400e3, REREPORT_MS = 30 * 86400e3;
 const MAX_ERR = 400, MISS = null;                      // ms; a missed beat is null in the log (0 = a miss the shield absorbed)
@@ -199,6 +200,7 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
   let body; try { const t = await req.text(); if (t.length > MAX_BODY) return json({ error: 'big' }, 413); body = JSON.parse(t); } catch (e) { return json({ error: 'bad' }, 400); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'bad' }, 400);
   const db = env.LB, now = Date.now();
+  if (path === '/lb/src') return json({ ok: await srcHit(db, twDay(now), body) });   // v70: where new web players come from (src/visits.js)
   { const sr = await shadeRoute(path, body, env, db, json, now, who, limited); if (sr) return sr; }   // starshade and invitations (src/shade.js)
 
   if (path === '/lb/name') {                          // register or change the nickname: unique and filtered
@@ -384,6 +386,7 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     const id = body.id;
     const bug = await bugAdmin(db, body, json); if (bug) return bug;   // bug reports: 'bugs', 'bugimg', 'bugdone'
     const dl = await duelAdmin(db, body, json, now); if (dl) return dl;   // duel results: 'duels', 'duel', 'duelvoid'
+    const sa = await srcAdmin(db, body, json, twDay(now)); if (sa) return sa;   // where new web players come from: 'src' { days }
     if (body.op === 'flagged') return json({ rows: (await db.prepare(`SELECT s.board, s.pid AS id, p.name, s.acc, s.err, s.pf, s.ts
       FROM scores s JOIN players p ON p.id = s.pid WHERE s.sus = 1 ORDER BY s.ts DESC LIMIT 200`).all()).results });
     if (body.op === 'run') { if (!Number.isInteger(id)) return json({ error: 'bad' }, 400); const x = await db.prepare('SELECT acc, err, combo, score, pf, ts, log FROM scores WHERE board = ?1 AND pid = ?2').bind(String(body.board), id).first(); return json({ run: x }); }
