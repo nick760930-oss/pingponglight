@@ -527,9 +527,9 @@ async function setHidden(db, id, v, need) {   // need: hide only while at least 
 }
 const logHash = log => sha('lh:' + log.map(x => Array.isArray(x) ? x[0] : x === 0 ? 0 : 'm').join(','));   // only the timing errors: the same hits with other base points are the same performance (S-03)
 // R-5: a copy of a starshade's log with the times nudged. The only logs a player can get from others are the stored best runs of players who share them (shade = 1, not hidden; src/shade.js),
-// on the same board. So the submitted log is compared with those whose score is nearly the same (the index scores_board_score, migration 0018; at most NEAR_PICK rows are read, never the board):
+// on the same board. So the submitted log is compared with those whose score is nearly the same (the index scores_board_score, migration 0018; two index range reads, the NEAR_PICK nearest at or above and the NEAR_PICK nearest below the score, inside the window; never the board):
 // the same length and a mean absolute difference of the timing errors under NEAR_MS is a copy (people's own runs differ by tens of ms). A beat that is a hit in one and a miss / shield in the other counts as 100 ms.
-export const NEAR_MS = 3, NEAR_PICK = 8, NEAR_WIN = .03;
+export const NEAR_MS = 3, NEAR_PICK = 4, NEAR_WIN = .03;
 export function logGap(a, b) {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || !a.length) return Infinity;
   let sum = 0; for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (Array.isArray(x) && Array.isArray(y)) sum += Math.abs(x[0] - y[0]); else if (x !== y) sum += 100; }
@@ -538,7 +538,8 @@ export function logGap(a, b) {
 async function nearCopy(db, b, pid, score, log) {
   try {
     const w = Math.max(50, Math.ceil(score * NEAR_WIN));
-    const rows = (await db.prepare(`SELECT s.log FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ?1 AND s.score BETWEEN ?3 AND ?4 AND s.pid <> ?2 AND s.hid = 0 AND p.shade = 1 AND s.log IS NOT NULL ORDER BY ABS(s.score - ?5) LIMIT ${NEAR_PICK}`).bind(b, pid, score - w, score + w, score).all()).results || [];
+    const q = (cmp, ord) => db.prepare(`SELECT s.log FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ?1 AND s.score ${cmp} ?3 AND s.score BETWEEN ?4 AND ?5 AND s.pid <> ?2 AND s.hid = 0 AND p.shade = 1 AND s.log IS NOT NULL ORDER BY s.score ${ord} LIMIT ${NEAR_PICK}`).bind(b, pid, score, score - w, score + w).all();
+    const rows = [...((await q('>=', 'ASC')).results || []), ...((await q('<', 'DESC')).results || [])];   // the nearest above and the nearest below, each straight off the index
     for (const x of rows) { let l = null; try { l = JSON.parse(x.log); } catch (e) {} if (logGap(log, l) < NEAR_MS) return true; }
   } catch (e) {}   // a database without migration 0018 still takes the run (the exact copy check above stays)
   return false;

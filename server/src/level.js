@@ -256,12 +256,17 @@ async function passMove(db, ph, pid, known, t, days, sbx, now, tx, r) {
     if (old && old.ph) { hasOld = true; await accrue(db, old.ph, now); const row = await getProg(db, old.ph); if (row) left = Math.max(0, row.pleft); }
   }
   if (left === null) {
+    if (hasOld) return { ...r, status: 'dup' };   // the old player exists but has no progress row: nothing to move, nothing to restore (answered like any restore that finds nothing: dup)
     const start = Number.isFinite(t.purchaseDate) && t.purchaseDate > 0 && t.purchaseDate <= now + 3600e3 ? t.purchaseDate : known.ts || now;
-    left = hasOld ? 0 : days - Math.max(0, Math.min(days, dayOf(now) - dayOf(start) + 1));   // pay days the transaction still owes (the first is the purchase day)
-    if (!hasOld && left < 1) return { ...r, status: 'dup' };
+    left = days - Math.max(0, Math.min(days, dayOf(now) - dayOf(start) + 1));   // pay days the transaction still owes (the first is the purchase day)
+    if (left < 1) return { ...r, status: 'dup' };
   } else if (left < 1) return { ...r, status: 'dup' };
-  const mv = await db.prepare('UPDATE iaptx SET pid = ?1, mvts = ?2 WHERE txid = ?3 AND pid = ?4 AND mvts = ?5 AND revoked = 0').bind(pid, now, tx, was, known.mvts || 0).run();   // never a refunded transaction (it could be refunded between the read and here)
-  if (!mv.meta || mv.meta.changes !== 1) { const k2 = await db.prepare('SELECT revoked FROM iaptx WHERE txid = ?1').bind(tx).first(); return { ...r, status: k2 && k2.revoked ? 'revoked' : 'taken' }; }   // refunded meanwhile, or somebody else moved it first
+  // One batch: this transaction moves (compare-and-swap, never a refunded one), and in the same step every other unrefunded pass of the old player goes with it (changes() = the CAS above), because
+  // all their days are taken from the old player below: a later refund of one of those must find the days at the player who holds them now (refundPass).
+  const mvb = [db.prepare('UPDATE iaptx SET pid = ?1, mvts = ?2 WHERE txid = ?3 AND pid = ?4 AND mvts = ?5 AND revoked = 0').bind(pid, now, tx, was, known.mvts || 0)];
+  if (hasOld) mvb.push(db.prepare("UPDATE iaptx SET pid = ?1, mvts = ?2 WHERE pid = ?4 AND product = 'pass' AND revoked = 0 AND txid <> ?3 AND changes() = 1").bind(pid, now, tx, was));
+  const mv = (await db.batch(mvb))[0];
+  if (!mv.meta || mv.meta.changes !== 1) { const k2 = await db.prepare('SELECT revoked FROM iaptx WHERE txid = ?1').bind(tx).first(); return { ...r, status: k2 && k2.revoked ? 'revoked' : 'taken' }; }   // refunded meanwhile, or somebody else moved it first (nothing else moved either: changes() was 0)
   let give = left;
   if (hasOld) {
     const old = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(was).first();

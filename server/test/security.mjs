@@ -86,8 +86,10 @@ const xp = P => (q1('SELECT xp FROM prog WHERE ph = ?', P.ph) || { xp: 0 }).xp;
   sql.prepare('UPDATE players SET shade = 0 WHERE id = ?').run(A.id); const G = await player(); r = await submit(G, nudge(log, 1, 2)); ok(r.j.ok && !r.j.sus && !!scoreOf(G), 'R-5: the source with the starshade off is not a source');
   sql.prepare('UPDATE players SET shade = 1 WHERE id = ?').run(A.id);
   // the lookup is bounded: it reads rows near the score only, by index, at most NEAR_PICK of them
-  const plan = qa('EXPLAIN QUERY PLAN SELECT s.log FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ? AND s.score BETWEEN ? AND ? AND s.pid <> ? AND s.hid = 0 AND p.shade = 1 AND s.log IS NOT NULL ORDER BY ABS(s.score - ?) LIMIT 8', S + '-1', 1, 2, 3, 4).map(x => x.detail).join(' | ');
-  ok(/scores_board_score/.test(plan) && !/SCAN s/.test(plan), 'R-5: the lookup uses the index (board, score), no table scan: ' + plan);
+  for (const [cmp, ord] of [['>=', 'ASC'], ['<', 'DESC']]) {
+    const plan = qa(`EXPLAIN QUERY PLAN SELECT s.log FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ? AND s.score ${cmp} ? AND s.score BETWEEN ? AND ? AND s.pid <> ? AND s.hid = 0 AND p.shade = 1 AND s.log IS NOT NULL ORDER BY s.score ${ord} LIMIT 4`, S + '-1', 1, 0, 9, 4).map(x => x.detail).join(' | ');
+    ok(/scores_board_score/.test(plan) && !/SCAN s/.test(plan) && !/TEMP B-TREE/.test(plan), 'R-5: the ' + cmp + ' lookup uses the index (board, score), no scan, no sort: ' + plan);
+  }
   ok(logGap([[1, 1], null, 0], [[2, 1], null, 0]) === 1 / 3 && logGap([[1, 1]], [[1, 1], null]) === Infinity && logGap([null], [[0, 5]]) === 100, 'R-5: logGap: mean difference, length, hit against miss');
 }
 // ---- S-10: a replaced ticket adds no counts ----

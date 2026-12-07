@@ -4582,6 +4582,8 @@ function skyA11y(){
   addEventListener('resize',()=>{if(SKY&&skyOn())skyFit()});
 })();
 // the shop mode or the full version changed (shop.js): draw the song list and the sky again
+let lockSeen='false|false';   // the full-version lock as the pages last drew it: the first answer of the shop (no cached mode yet) must redraw an open song page / sky, which ppl-full (change events only) does not
+window.addEventListener('ppl-mode',()=>{try{const S=window.PPLSHOP,k=S&&S.lockOn?S.lockOn()+'|'+S.ownsFull():'';if(k!==lockSeen)window.dispatchEvent(new Event('ppl-full'));lockSeen=k}catch(e){}});
 window.addEventListener('ppl-full',()=>{try{if(st==='menu')buildChips();if(SKY&&!$('#sky').classList.contains('hidden')){SKY.cache=new Map();for(const C of SKY.C)C.st=skyState(C);SKY.dirty=true}}catch(e){}});
 // one star: best rank and score per difficulty, highest difficulty cleared, best rank overall
 function starOf(i){
@@ -4682,7 +4684,7 @@ $('#bNick').onclick=()=>nickOpen(ME?'rename':'set');
     PPLI18N.set(id)};
 })();
 // v68: a confirm dialog says what goes with the account (the two-tap button text could not hold it all)
-$('#bWipe').onclick=()=>cfAsk(TX('刪除我的線上資料？'),TX('以下資料會從伺服器永久刪除：暱稱、排行榜成績、好友與訊息、等級與經驗。光能與改名卡會一併刪除，無法恢復。朔望之光刪除資料後，可使用同一個 Apple ID 按「恢復購買」取回剩餘天數。未使用的付費光能可在刪除後 30 日內來信申請退還（見服務條款）；改名卡不退。完整版和外觀的擁有紀錄也會刪除，但之後可以使用同一個 Apple ID 按「恢復購買」取回。單人模式的進度仍保留在這個裝置上。'),TX('永久刪除'),doWipe);
+$('#bWipe').onclick=()=>cfAsk(TX('刪除我的線上資料？'),TX('以下資料會從伺服器永久刪除：暱稱、排行榜成績、好友與訊息、等級與經驗。光能與改名卡會一併刪除，無法恢復。刪除資料後，朔望之光的剩餘天數可使用同一個 Apple ID 按「恢復購買」取回。未使用的付費光能可在刪除後 30 日內來信申請退還（見服務條款）；改名卡不退。完整版和外觀的擁有紀錄也會刪除，但之後可以使用同一個 Apple ID 按「恢復購買」取回。單人模式的進度仍保留在這個裝置上。'),TX('永久刪除'),doWipe);
 async function doWipe(){
   const b=$('#bWipe'),idle=TX('刪除我的線上資料');
   b.disabled=true;b.textContent=TX('刪除中⋯');

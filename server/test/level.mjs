@@ -743,7 +743,7 @@ const note = (type, t, o = {}) => jws(PKI, { notificationType: type, subtype: o.
     for (let i = 0; i < 30; i++) dayPasses(A); await lvme({ pk: A.pk }); const real = prog(A).pleft;
     ok(real >= 25 && real <= 30, 'R-3 setup: two passes on one day, 30 pay days later the old player has ' + real + ' days pending');
     let r = await buy(B, t2); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === real && prog(A).pleft === 0 && prog(B).pleft === real - 1 && iptx(t2).pid === B.id, 'R-3: same-day pair restored on day 31: the real ' + real + ' days move, not 0: ' + JSON.stringify([r.j.results[0], prog(A).pleft, prog(B).pleft]));
-    r = await buy(C, t1); ok(r.j.results[0].status === 'dup' && prog(C).pleft === 0 && iptx(t1).pid === A.id, 'R-3: the other of the pair has nothing left to move: dup, nothing given twice');
+    r = await buy(C, t1); ok(r.j.results[0].status === 'taken' && prog(C).pleft === 0 && iptx(t1).pid === B.id, 'R-3: the other of the pair went along with t2 to the new holder: a third player gets taken, nothing given twice');
     r = await buy(B, t2); ok(r.j.results[0].status === 'dup' && prog(B).pleft === real - 1, 'R-3: restoring the same one again: dup, nothing added');
     r = await buy(A, t2); ok(r.j.results[0].status === 'taken' && prog(A).pleft === 0 && iptx(t2).pid === B.id, 'R-3: back to the old player within 24 hours: taken (once per day)'); }
   { const A = await mk(), B = await mk(), t1 = txOf('pass', { purchaseDate: Date.now() - 20 * DAY }), t2 = txOf('pass'); await buy(A, t1);
@@ -760,9 +760,16 @@ const note = (type, t, o = {}) => jws(PKI, { notificationType: type, subtype: o.
   { const A = await mk(), B = await mk(), st = txOf('pass', { environment: 'Sandbox' }); await buy(A, st); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
     const a0 = prog(A).psbx; const r = await buy(B, st);
     ok(a0 === prog(A).pleft + 26 && r.j.results[0].status === 'moved' && prog(A).psbx === 0 && prog(A).pleft === 0 && prog(B).psbx === prog(B).pleft && prog(B).psbx > 20, 'Sandbox pass moved: psbx goes with the days (A ' + a0 + ' -> ' + prog(A).psbx + ', B ' + prog(B).psbx + '/' + prog(B).pleft + ')'); }
-  // the old player has no progress row at all: moved, days 0
+  // the old player has no progress row at all: nothing to move, answered dup (the transaction stays where it is)
   { const A = await mk(), B = await mk(), mt = txOf('pass'); await buy(A, mt); sql.prepare('DELETE FROM prog WHERE ph = ?').run(A.ph);
-    const r = await buy(B, mt); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === 0 && prog(B).pleft === 0 && iptx(mt).pid === B.id, 'old player without progress: moved, days 0: ' + JSON.stringify(r.j.results[0])); }
+    const r = await buy(B, mt); ok(r.j.results[0].status === 'dup' && prog(B).pleft === 0 && iptx(mt).pid === A.id, 'old player without progress: dup, nothing moved: ' + JSON.stringify(r.j.results[0])); }
+  // R-3: the other passes of the old player move with the days, so a refund of one of them later comes out of the new holder
+  { const A = await mk(), B = await mk(), t1 = txOf('pass'), t2 = txOf('pass'); await buy(A, t1); await buy(A, t2); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
+    const real = prog(A).pleft, r = await buy(B, t1); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === real && iptx(t1).pid === B.id && iptx(t2).pid === B.id && prog(A).pleft === 0, 'R-3: restoring t1 moves t2 with it: ' + JSON.stringify([r.j.results[0], iptx(t1), iptx(t2)]));
+    const b0 = prog(B).pleft, rf = await notify({ signedPayload: note('REFUND', t2) });
+    ok(rf.j.note === 'revoked' && iptx(t2).revoked === 1 && prog(B).pleft < b0 && prog(B).pleft >= b0 - 30, 'R-3: t2 refunded afterwards: its days come back from the new holder (' + b0 + ' -> ' + prog(B).pleft + ')');
+    const C = await mk(), D = await mk(), u1 = txOf('pass'), u2 = txOf('pass'); await buy(C, u1); await buy(C, u2); await buy(C, { ...u2, revocationDate: Date.now() });
+    await buy(D, u1); ok(iptx(u2).pid === C.id && iptx(u2).revoked === 1, 'R-3: an already refunded pass of the old player stays where it is'); }
   // S-11: a refund that finds the light spent is written down
   { const A = await mk(), lt = txOf('light.m'); await buy(A, lt); setProg(A, { paid: 100 }); await buy(A, { ...lt, revocationDate: Date.now() });
     ok(prog(A).paid === 0 && q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'refund_short'", A.ph).amt === -200 && q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'refund'", A.ph).amt === -100, 'refund of spent light: 100 taken, the 200 missing logged as refund_short'); }
