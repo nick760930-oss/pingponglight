@@ -40,8 +40,9 @@ async function ticket(K, song, d, ageMs) {
   ldb().prepare('INSERT INTO runs (nonce, pid, song, d, ts, done) VALUES (?, ?, ?, ?, ?, 0)').run(nonce, pid, song, d, ts);
   const p = [song, d, ts, nonce, pid].join('.'); return p + '.' + b64u(crypto.createHmac('sha256', SECRET).update(p).digest());
 }
-const perfect = (song, d) => Array.from({ length: CHARTS[song].n[d] }, () => [0, 300]);      // every beat dead on: accuracy 100 %
-const okayLog = (song, d) => Array.from({ length: CHARTS[song].n[d] }, () => [60, 200]);      // every beat 60 ms off (a "good", no perfects)
+import { human, okay } from './human.mjs';
+const perfect = (song, d) => human(CHARTS[song].n[d], d);
+const okayLog = (song, d) => okay(CHARTS[song].n[d]);      // every beat about 65 ms off (a "great", no perfects), like a person
 const submit = async (K, song, d, log) => post('/lb/submit', { run: await ticket(K, song, d, 600e3), pk: K, log });
 const T = a => Object.keys(CATALOG).find(k => k.startsWith('title.') && CATALOG[k].how === 'ach:' + a);   // the title an achievement gives
 const name = () => 'T' + crypto.randomBytes(4).toString('hex');
@@ -49,7 +50,7 @@ const made = [];   // every player created here is deleted at the end, so the lo
 async function player() { const k = pk(), r = await post('/lb/name', { pk: k, name: name() }); made.push(k); return { pk: k, id: r.j.id }; }
 
 function start(port, vars) {
-  const args = ['wrangler', 'dev', '--port', String(port), '--var', 'LB_SECRET:' + SECRET, ...Object.entries(vars).flatMap(([k, v]) => ['--var', k + ':' + v])];
+  const args = ['wrangler', 'dev', '--port', String(port), ...(process.env.PPL_INSPECT ? ['--inspector-port', String(+process.env.PPL_INSPECT + (port % 2))] : []), '--var', 'LB_SECRET:' + SECRET, ...Object.entries(vars).flatMap(([k, v]) => ['--var', k + ':' + v])];
   const p = spawn('npx', args, { cwd: SRV, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d);
   return { p, log: () => log };
@@ -153,7 +154,7 @@ async function suiteA(PKI) {
   const names = st.ach.map(a => a.id);
   ok(['新星', '起程', '暖身', '第一顆星', '半座', '古老旋律座完成'].every(x => names.includes(x)), 'achievement list: ' + names.join(','));
   ok(!names.includes('初得') && !names.includes('四十九'), '初得 is decided on the phone now, 四十九 is gone');
-  ok(st.pts > 0 && Array.isArray(st.na) && st.na.length === 0, 'points and the list of not-yet-open achievements (now empty)');
+  ok(st.pts > 0 && Array.isArray(st.na) && st.na.length === 1 && st.na[0] === '新曲嘗鮮', 'points and the list of not-yet-open achievements (only 新曲嘗鮮, until there are new songs)');
   r = await post('/shop/equip', { pk: c.pk, slot: 'title', item: T('新星') }); ok(r.j.ok, 'title earned by achievement can be worn');
   ok((await post('/shop/equip', { pk: c.pk, slot: 'plate', item: 'plate.glow' })).s === 403, 'the 冷光 plate is not owned before 半程');
   // local achievements: recorded only
@@ -163,7 +164,8 @@ async function suiteA(PKI) {
   ok(!r.j.ach.some(a => a.id === '摘星者') && !r.j.owned.includes('title.摘星者'), 'a phone cannot claim a server-decided achievement');
   ok(!r.j.owned.includes('title.threader'), 'before 穿星者 III the title is not owned');
   r = await post('/ach/sync', { pk: c.pk, local: ['分享喜悅'] });
-  ok(r.j.ach.some(a => a.id === '分享喜悅' && a.l === 1) && !r.j.owned.includes('emote.music'), '分享喜悅 self-reported records the achievement but gives no emote.music');
+  ok(r.j.ach.some(a => a.id === '分享喜悅' && a.l === 1) && !r.j.owned.includes('emote.music'), '分享喜悅 self-reported records the achievement but gives no emote pack 音樂包 (points only)');
+  r = await post('/ach/sync', { pk: c.pk, local: ['分享喜悅'] }); ok(!r.j.owned.includes('emote.music'), '分享喜悅: a second sync still gives no pack');
   r = await post('/ach/sync', { pk: c.pk, local: ['穿星者', '穿星者 II', '穿星者 III'] });
   ok(r.j.ach.filter(a => a.l === 1).map(a => a.id).includes('穿星者 III') && r.j.owned.includes('title.threader'), '穿星者 III (decided on the phone) gives the title 穿星者');
   r = await post('/shop/equip', { pk: c.pk, slot: 'title', item: 'title.threader' }); ok(r.j.ok, 'the title 穿星者 can be worn');

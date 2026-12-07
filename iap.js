@@ -7,14 +7,15 @@
 const G=window.PPLG,C=window.PPLC;if(!G||!C||!G.APP)return;
 const cap=window.Capacitor;
 const call=(m,o)=>cap&&cap.nativePromise?cap.nativePromise('PPLIAP',m,o||{}):Promise.reject(new Error('no bridge'));
-const DONE=new Set(['granted','dup','moved','taken','revoked']);   // the server has dealt with it: safe to finish
+const DONE=new Set(['granted','dup','moved','taken','revoked','sbxcap']);   // the server has dealt with it: safe to finish. 'sbxcap' (a Sandbox account over its test cap) gives nothing and never will: finish it, with its own message in buy()
+const MAX_BAD=5;                                                  // a transaction the server answers 'bad' (a permanent refusal) is sent at most this many times in all, then finished so it stops coming back
 const BATCH=16,LIMIT=80000;                                                   // the server takes at most 16 transactions per call
 let prod=null;                                                     // Map pid -> displayPrice once the store answered; null = not known
 const inflight=new Map();                                          // txid -> Promise of its outcome, while it is being verified
 
-// light (level system): three consumable bottles and the monthly pass. The game's level page (game.js) buys them through the same buy();
+// light (level system): three consumable bottles and the monthly pass (a Non-Renewing Subscription since 1.1: it can be restored, see restore()). The game's level page (game.js) buys them through the same buy();
 // the server's answer carries the new light, which is handed to game.js (PPLG.lvFrom) at once
-const LIGHT=['com.nocticat.pingponglight.light.s','com.nocticat.pingponglight.light.m','com.nocticat.pingponglight.light.l','com.nocticat.pingponglight.pass','com.nocticat.pingponglight.rename'];   // v67: the rename card (consumable) is listed with them so its store price is loaded
+const LIGHT=['com.nocticat.pingponglight.light.s','com.nocticat.pingponglight.light.m','com.nocticat.pingponglight.light.l','com.nocticat.pingponglight.pass.month','com.nocticat.pingponglight.rename'];   // v67: the rename card (consumable) is listed with them so its store price is loaded
 const pids=()=>C.items.filter(i=>i.pid).map(i=>i.pid).concat(LIGHT);
 const lvFrom=st=>{try{if(st&&typeof G.lvFrom==='function')G.lvFrom(st)}catch(e){}};
 async function loadProducts(){
@@ -43,6 +44,12 @@ async function verify(jws){
   return{results,state};
 }
 async function fin(txid){try{await call('finish',{txid})}catch(e){}}
+// how many times a transaction got a 'bad' answer (kept on the phone, by transaction id; the oldest entries are dropped)
+function badCount(txid,add){
+  let m={};try{m=JSON.parse(localStorage.getItem('ppl-iapbad')||'{}')||{}}catch(e){m={}}
+  if(add){m[txid]=(m[txid]|0)+1;const k=Object.keys(m);if(k.length>50)for(const x of k.slice(0,k.length-50))delete m[x];try{localStorage.setItem('ppl-iapbad',JSON.stringify(m))}catch(e){}}
+  return m[txid]|0;
+}
 
 // Verify [{jws, txid}] and finish the ones the server accepted. -> one { r: the server's result | null, fail: the failed answer | null, state } per item, in order.
 // A transaction already being verified (buy and unfinished/"tx" can meet) is not sent twice: the second caller waits for the first one's outcome.
@@ -59,7 +66,7 @@ async function processItems(items){
       const txid=items[i].txid;
       const p=run.then(v=>({r:v.results[k]||null,fail:v.results[k]?null:(v.fail||{error:'net'}),state:v.state}));   // results are in the order sent
       inflight.set(txid,p);
-      waits.push(p.then(o=>{out[i]=o;if(o.r&&DONE.has(o.r.status))fin(txid)}).then(()=>{inflight.delete(txid)}));
+      waits.push(p.then(o=>{out[i]=o;if(o.r&&DONE.has(o.r.status))fin(txid);else if(o.r&&o.r.status==='bad'&&o.r.err!=='noname'&&badCount(txid,true)>=MAX_BAD)fin(txid)}).then(()=>{inflight.delete(txid)}));
     }
   }
   await Promise.all(waits);
@@ -106,13 +113,15 @@ async function buy(pid){
   if(r.status!=='success'||typeof r.jws!=='string')return{ok:false,error:'native'};
   const o=(await processItems([{jws:r.jws,txid:String(r.txid)}]))[0];
   if(o.fail){failed(o.fail);return Object.assign({},o.fail,{ok:false,paid:true,unverified:true})}   // paid but not recorded yet: it stays unfinished and is sent again
+  if(o.r&&o.r.status==='sbxcap')return{ok:false,paid:true,sbxcap:true,error:'sbxcap',results:[o.r],state:o.state};   // Sandbox account over its test cap: finished, nothing given (the page shows its own message)
   if(!DONE.has(o.r&&o.r.status))return{ok:false,paid:true,bad:true,error:'bad',results:[o.r],state:o.state};
   return{ok:true,paid:true,results:[o.r],state:o.state};
 }
 async function restore(){
   if(!G.ME)return{ok:false,noname:true};
-  let jws=[];try{const r=await call('entitlements',{});jws=(r&&r.jws)||[]}catch(e){return{ok:false,error:'native'}}
-  if(!jws.length)return{ok:true,results:[]};
+  // sync:true = the user asked for it: the native side first runs AppStore.sync() (it may ask for the Apple ID password; cancelling it answers cancelled)
+  let jws=[],syncFailed=false;try{const r=await call('entitlements',{sync:true});if(r&&r.cancelled)return{ok:false,cancelled:true};jws=(r&&r.jws)||[];syncFailed=!!(r&&r.syncFailed)}catch(e){return{ok:false,error:'native'}}
+  if(!jws.length)return syncFailed?{ok:false,error:'sync'}:{ok:true,results:[]};   // nothing found AND the sync did not work (no network): not "nothing to restore" 
   const v=await verify(jws);
   if(v.fail)return Object.assign({},v.fail,{ok:false});   // e.g. { error: 'off' }
   return{ok:true,results:v.results,state:v.state};

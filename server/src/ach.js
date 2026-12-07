@@ -11,7 +11,7 @@
 // life, and /lb/end records runs that failed or were quit (tries table: ends, fails per player, song and difficulty). With that the server
 // decides 拾級而上, 試聽, 遍聽 (巡遍星空), 百折不撓, 屢敗屢戰, 一線生機, 不滅, 星光初拾, 星光全收 (星河盡收), 金色時刻 and 新曲嘗鮮.
 // The single-run ones (the life ones, the star ones, 金色時刻, 屢敗屢戰) are only given at the submit of a new-ticket run; a run
-// on a legacy ticket earns nothing. NA (not decidable, never granted) is empty now.
+// on a legacy ticket earns nothing. NA (not decidable, never granted) holds 新曲嘗鮮 until there are new songs.
 // The 21 duel and social achievements (DUEL_IDS) come from the rounds the Arena settled (src/duel.js -> duels, duelp: only valid, unvoided rounds count), the friends
 // table (引路人) and the room invites the Arena recorded directly (邀約). See docs/design/ach-duel-spec.md.
 import { ACHDATA } from './achdata.js';
@@ -28,10 +28,11 @@ for (const [cat, tier, name, pts, chk, title] of ACHDATA) {
   if (name.startsWith('○○座完成')) { for (let i = 0; i < 10; i++) ACHS[CID(i)] = { cat, tier, pts: consPts(CONS[i][1].length), chk, title: 0 }; continue; }
   ACHS[name] = { cat, tier, pts, chk, title };
 }
-// not decidable on the server: left out of every sync, shown as "coming soon" by the app
-export const NA = [];
-// Songs added after the App was released (the 新曲嘗鮮 list): put their keys here. While it is empty nobody can earn 新曲嘗鮮, but the achievement is open.
+// Songs added after the App was released (the 新曲嘗鮮 list): put their keys here. While it is empty 新曲嘗鮮 cannot be earned, so it is listed in NA (shown as "coming soon",
+// never granted, left out of every sync). When the first new songs ship: fill NEW_SONGS (>= 5 keys) and the achievement leaves NA by itself.
 export const NEW_SONGS = [];
+// not decidable on the server: left out of every sync, shown as "coming soon" by the app
+export const NA = NEW_SONGS.length >= 5 ? [] : ['新曲嘗鮮'];
 const isServer = id => ACHS[id] && ACHS[id].chk === 's' && !NA.includes(id);
 export const SERVER_IDS = Object.keys(ACHS).filter(isServer);
 export const LOCAL_IDS = Object.keys(ACHS).filter(id => ACHS[id].chk === 'l');
@@ -322,8 +323,8 @@ export async function achRecalc(db, pid, now, run, ensure, more) {
 }
 
 // the phone says it decided these ("local" achievements): recorded; unknown or server-decided ids are ignored.
-// Only the ids in LOCAL_REWARD (today 穿星者 III: the title "穿星者") also give their catalogue item on the phone's word:
-// a title is only a name, nothing a cheater gains by. Every other local achievement (e.g. 分享喜悅, whose reward is an emote) gives points only.
+// Only the ids in LOCAL_REWARD also give their catalogue item on the phone's word: 穿星者 III (the title "穿星者", only a name). 分享喜悅 gives points only (its emote pack reward was taken out).
+// Every other local achievement gives points only.
 const LOCAL_REWARD = ['穿星者 III'];
 export async function achLocal(db, pid, ids, now) {
   const ok = [...new Set(ids)].filter(id => typeof id === 'string' && ACHS[id] && ACHS[id].chk === 'l').slice(0, 60);

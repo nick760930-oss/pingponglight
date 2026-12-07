@@ -2,7 +2,7 @@
 // See docs/multiplayer-protocol.md. Same hardening style as the two-player Room in index.js:
 // per-socket token bucket, 512-byte messages, idle sweep, reserved codes, everything rebuilt from clamped fields.
 import { CHARTS } from './charts.js';
-import { cleanName, nameProblem, NAME_MAX } from './names.js';
+import { cleanName, nameProblem, nameKey, NAME_MAX } from './names.js';
 import { friendRequest, relations, pidOf, blockedBy } from './friends.js';
 import { cosOf, NOCOS } from './cos.js';
 import { duelJudge, parseLg, ordering, settle, duelFactsFor, duelWrite, LG_MAX } from './duel.js';
@@ -17,6 +17,7 @@ const SONGS = Object.keys(CHARTS).filter(k => !CHARTS[k].rw);   // quick match: 
 const HELLO_MS = 5000;   // a connection that has not sent a hello with a version >= MIN_V by then is dropped (webSocketMessage: nothing but ping works without it)
 const MAX_MSG = 512, MAX_V = 1000, V_PER_SEC = 20, V_BURST = 150, V_OVER = 100, COS_GAP = 3000;   // v = spectator frames (a looser size limit and their own rate limit, see relayV)
 const BUCKET = 30, REFILL = 8, MAX_DROPS = 60;
+const V_EVENTS = 10, EV_BURST = 40, EV_PER_SEC = 25, V_G_SLACK = 5;   // spectator frames (S-05): events kept per frame; events per socket (a bucket: burst, then per second); how far ahead of the round clock a frame's time may be (s)
 const INV_MAX = 20, INV_TTL = 60000, INV_PUSH_TTL = 600000;      // room invites kept for the 邀約 achievement (friends.js /fr/invite tells this room via /inv)
 const PEND_TRIES = 5, PEND_MAX = 10, PEND_MS = 5000;   // finished rounds not written to D1 yet: retried by the alarm, dropped after PEND_TRIES retries
 const LG_KEYS = Array.from({ length: 8 }, (_, i) => 'lg:' + i);   // the raw beat logs of the round in progress (ctx.storage; never in the 2 KB socket attachment)
@@ -164,7 +165,7 @@ export class Arena {
       // left a moment ago would otherwise come back as an empty room without its host; a private or ordinary room is never replaced
       const was = await this.get('cfg'), again = !!(o.ai && typeof o.ai === 'object') && (!was || !!was.hostAi);
       if (this.rawSocks().length || (held && now - held < RESERVE_MS && !again)) return Response.json({ ok: false });
-      const qm = !!o.qm, cfg = { song: rndSong(), di: int(o.di, 0, 4), pub: qm || !!o.pub, max: int(o.max, 2, 8), vote: false, qm };
+      const qm = !!o.qm, cfg = { song: isSong(o.song) ? o.song : rndSong(), di: int(o.di, 0, 4), pub: qm || !!o.pub, max: int(o.max, 2, 8), vote: false, qm };
       let ais = [];
       const sp = o.ai;                                // an AI room from the lobby list (index.js, only when somebody walks in): its host and seats are made by ai.js aiRoomsAt
       if (again && sp && typeof sp === 'object' && isSong(sp.song) && Array.isArray(sp.ais) && sp.ais.every(AI.isAid)) {
@@ -173,6 +174,10 @@ export class Arena {
       }
       await this.ctx.storage.put({ resv: now, cfg, phase: 'lobby', auto: null, gone: [], ais, asay: [], aiStale: false });
       return Response.json({ ok: true });
+    }
+    if (url.pathname === '/who') {                    // called by /fr/invite only: { pid } -> is this player sitting in this room right now (S-16)
+      let o = {}; try { o = await req.json(); } catch (e) {}
+      return Response.json({ in: Number.isInteger(o.pid) && o.pid > 0 && this.socks().some(w => this.info(w).pid === o.pid) });
     }
     if (url.pathname === '/inv') {                    // called by /fr/invite only (never reachable from a client): { from, to } player ids
       let o = {}; try { o = await req.json(); } catch (e) {}
@@ -454,9 +459,36 @@ export class Arena {
     if (a.fin) return;
     const to = this.socks().filter(w => this.watching(w) === a.i); if (!to.length) return;
     let d; try { d = JSON.parse(msg); } catch (e) { return; }
-    if (!d || typeof d !== 'object' || Array.isArray(d)) return;
-    const out = JSON.stringify({ ...d, t: 'v', i: a.i });
+    const f = await this.vFrame(d, b, now); if (!f) return;
+    const out = JSON.stringify({ ...f, t: 'v', i: a.i });
     for (const w of to) { try { w.send(out); } catch (e) {} }
+  }
+  // A spectator frame rebuilt from whitelisted fields (S-05): nothing the sender wrote is passed on as it is. The checks are the ones the watching phone makes (game.js spFrame) plus the ones
+  // only the server can: the frame time g never runs ahead of the round clock or back, at most V_EVENTS events a frame and EV_PER_SEC a second per sender. -> the frame, or null (dropped)
+  async vFrame(d, b, now) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi, r3 = v => Math.round(v * 1000) / 1000;
+    if (!num(d.g, -5, 36000) || !Array.isArray(d.b) || d.b.length > 8) return null;
+    const round = await this.get('round', null);
+    if (round && Number.isFinite(round.at) && d.g > (now - round.at) / 1000 + V_G_SLACK) return null;   // from the future: the first frame cannot hold the whole replay
+    if (d.g < b.vg) return null; b.vg = d.g;
+    const bl = []; for (const q of d.b) { if (!Array.isArray(q) || !num(q[0], -.5, 1.5) || !num(q[1], -.5, 1.5)) return null; bl.push([r3(q[0]), r3(q[1])]); }
+    b.evtok = Math.min(EV_BURST, (b.evtok ?? EV_BURST) + Math.max(0, now - (b.evt || now)) / 1000 * EV_PER_SEC); b.evt = now;
+    const ev = [];
+    if (Array.isArray(d.e)) for (const x of d.e.slice(0, V_EVENTS)) {
+      let o = null;
+      if (x === 'fog' || x === 'shrink') o = x;
+      else if (Array.isArray(x) && (x.length === 3 || x.length === 5 || (x.length === 4 && x[0] === 'arc')) && num(x[1], -.5, 1.5) && num(x[2], -.5, 1.5)
+        && (x[0] === 'bump' || x[0] === 'arc' || x[0] === 'arcw' || (Number.isInteger(x[0]) && x[0] >= 0 && x[0] <= 4))) {
+        o = [x[0], r3(x[1]), r3(x[2])];
+        if (x.length === 5 && Number.isInteger(x[0]) && x[0] <= 3 && Number.isInteger(x[3]) && x[3] >= 0 && x[3] < 1e5 && num(x[4], -30, 30)) o.push(x[3], r3(x[4]));
+      }
+      if (!o) continue;
+      if (b.evtok < 1) break; b.evtok -= 1; ev.push(o);
+    }
+    const f = { g: r3(d.g), b: bl, e: ev, s: int(d.s, 0, 1e8), c: int(d.c, 0, 1e5), l: int(d.l, 0, 100), m: Number.isInteger(d.m) && d.m >= -1 && d.m <= 3 ? d.m : -1 };
+    if (Array.isArray(d.k)) f.k = d.k.slice(0, 5).map(v => typeof v === 'string' && v.length <= 40 && /^[a-z]+.[a-z0-9]+$/.test(v) ? v : '');   // what the watched player wears (item ids, game.js dCos)
+    return f;
   }
 
   // the seat's beat log {"t":"lg","log":[...],"star":[...],"seq":[...]}, once per round, sent just before 'fin' (docs/multiplayer-protocol.md). Handled before the 512-byte limit
@@ -492,7 +524,7 @@ export class Arena {
   }
 
   // ---- socket lifecycle ----
-  bucket(ws, now) { let b = this.rate.get(ws); if (!b) { b = { tok: BUCKET, t: now, drops: 0, atk: 0, cfg: 0, vtok: V_BURST, vt: now, vx: 0 }; this.rate.set(ws, b); } return b; }
+  bucket(ws, now) { let b = this.rate.get(ws); if (!b) { b = { tok: BUCKET, t: now, drops: 0, atk: 0, cfg: 0, vtok: V_BURST, vt: now, vx: 0, evtok: EV_BURST, evt: now, vg: -Infinity }; this.rate.set(ws, b); } return b; }
   async allow(ws) {
     const now = Date.now(), b = this.bucket(ws, now);
     b.tok = Math.min(BUCKET, b.tok + (now - b.t) / 1000 * REFILL); b.t = now;
@@ -556,6 +588,9 @@ export class Arena {
         }   // (the socket is only counted as a seat from here: the host, the room list, the AI fill timer and the room broadcast all start now)
         if (phase !== 'lobby') return;
         const n = cleanName(d.name, NAME_MAX * 2); if (!n || n === a.name || nameProblem(n)) return;
+        if (a.pid) return;                               // a signed-in seat shows its account's nickname, whatever its hello says (S-04)
+        if (this.env.LB) { let taken = true; try { taken = !!(await this.env.LB.prepare('SELECT 1 FROM players WHERE nkey = ?1').bind(nameKey(n)).first()); } catch (e) {}   // a guest cannot wear a registered nickname: the seat keeps the name the server gave it (玩家N)
+          if (taken) return; }
         a.name = n; ws.serializeAttachment(a); await this.room();
         if (a.i === this.hostOf(this.socks())) await this.upsertSoon(now);   // only the host's name is in the lobby summary
         return;
@@ -567,8 +602,9 @@ export class Arena {
         let pl = null; try { pl = await pidOf(this.env.LB, d.pk); } catch (e) {}
         if (!pl) return;
         let cm = null; try { cm = (await cosOf(this.env.LB, this.env, [pl.id])).get(pl.id) || null; } catch (e) {}
-        const b2 = this.info(ws); b2.pid = pl.id; b2.acct = pl.name; b2.cos = cm; ws.serializeAttachment(b2);
+        const b2 = this.info(ws); b2.pid = pl.id; b2.acct = pl.name; b2.cos = cm; if (!pl.hidden) b2.name = pl.name; else if (!b2.name || b2.name === pl.name) b2.name = '玩家' + (b2.i + 1); ws.serializeAttachment(b2);   // the seat is shown under the account's nickname (S-04); a hidden nickname is not shown
         await this.room();                              // the others see what this seat wears
+        if (b2.i === this.hostOf(this.socks())) await this.upsertSoon(now);
         for (const w of this.socks()) if (w === ws || this.info(w).pid) await this.rels(w);   // everyone signed in gets this seat's relation
         await this.checkInv(pl.id, now);
         return;

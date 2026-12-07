@@ -31,6 +31,12 @@ const good = chain(), R = parseCert(good.root), t = () => tx();
   // Apple's marker extensions
   const nl = chain({ noLeafOid: true }); v = await verifyJws(jws(nl, t()), parseCert(nl.root)); ok(!v.ok && v.why === 'apple', 'leaf without the Apple marker refused: ' + v.why);
   const ni = chain({ noInterOid: true }); v = await verifyJws(jws(ni, t()), parseCert(ni.root)); ok(!v.ok && v.why === 'apple', 'intermediate without the Apple marker refused: ' + v.why);
+  // S-09: the chain is exactly leaf + intermediate (+ the root); the intermediate must be a CA, the leaf must not be; the markers must be real extensions
+  const nc = chain({ noInterCa: true }); v = await verifyJws(jws(nc, t()), parseCert(nc.root)); ok(!v.ok && v.why === 'ca', 'an intermediate that is not a CA refused: ' + v.why);
+  const lc = chain({ leafCa: true }); v = await verifyJws(jws(lc, t()), parseCert(lc.root)); ok(!v.ok && v.why === 'ca', 'a leaf that claims to be a CA refused: ' + v.why);
+  const ex = chain({ extra: good.inter }); v = await verifyJws(jws(ex, t()), parseCert(ex.root)); ok(!v.ok && v.why === 'chain', 'a chain with an extra certificate refused: ' + v.why);
+  const six = chain(); v = await verifyJws(jws(six, t(), { x5c: [six.leaf, six.inter, six.inter, six.inter, six.inter, six.root].map(x => x.toString('base64')) }), parseCert(six.root)); ok(!v.ok, 'six certificates refused');
+  ok(parseCert(good.leaf).exts.has('1.2.840.113635.100.6.11.1') && parseCert(good.inter).ca === true && parseCert(good.leaf).ca === null, 'parseCert reads extensions and basicConstraints');
   // a leaf signed by something other than the intermediate
   const ls = chain({ leafSigner: key('P-384').privateKey }); v = await verifyJws(jws(ls, t()), parseCert(ls.root)); ok(!v.ok && v.why === 'chain', 'leaf not signed by the intermediate refused: ' + v.why);
   // SHA-256 certificate signatures under a P-384 issuer work too

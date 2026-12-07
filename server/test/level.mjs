@@ -38,7 +38,7 @@ const env = { LB: DB, LB_SECRET: SECRET, IAP_ON: '1', ALLOW_LOCAL: '1', IAP_TEST
 let slow = false; const seen = [];
 const limited = async (e, k) => { seen.push(k); return slow; };
 const raw = (path, body, method = 'POST') => new Request('http://t' + path, { method, body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined });
-async function post(path, body, e = env) { const r = await handleLb(raw(path, body), e, path, '203.0.113.7', null, {}, limited); return { s: r.status, j: await r.json() }; }
+async function post(path, body, e = env) { if (path === '/lb/submit' && body && Array.isArray(body.log)) body = { ...body, log: fresh(body.log) }; const r = await handleLb(raw(path, body), e, path, '203.0.113.7', null, {}, limited); return { s: r.status, j: await r.json() }; }
 async function shop(path, body, e = env) { const r = await handleShop(raw(path, body), e, path, '203.0.113.9', {}, limited); return { s: r.status, j: await r.json() }; }
 async function lvme(body, method = 'POST', e = env) { const r = await L.handleLv(raw('/lv/me', body, method), e, '/lv/me', '203.0.113.5', {}, limited); return { s: r.status, j: await r.json() }; }
 async function notify(body, e = env, method = 'POST') { const r = await handleIapNotify(raw('/iap/notify', body, method), e, '203.0.113.11', limited); return { s: r.status, j: await r.json() }; }
@@ -60,7 +60,8 @@ const newPk = () => crypto.randomBytes(16).toString('hex');
 async function player() { const pk = newPk(), r = await post('/lb/name', { pk, name: 'L' + (++pn) + crypto.randomBytes(3).toString('hex') }); return { pk, id: r.j.id, ph: sha(pk) }; }
 const anon = () => { const pk = newPk(); return { pk, id: 0, ph: sha(pk) }; };
 const songs = Object.keys(CHARTS), N = (s, d) => CHARTS[s].n[d], S = 'twinkle', LONG = 'prelude';
-const perfect = (s, d) => Array.from({ length: N(s, d) }, () => [0, 300]);
+import { human, fresh } from './human.mjs';
+const perfect = (s, d) => human(N(s, d), d);
 const sub = (P, s, d, m = 1, log = perfect(s, d)) => post('/lb/submit', { run: ticket(P.id, P.ph, s, d, m), pk: P.pk, log });
 const end = (P, s, d, kind, m = 1, log, ageMs = kind === 'quit' ? 900e3 : 20e3) => post('/lb/end', { run: ticket(P.id, P.ph, s, d, m, ageMs), pk: P.pk, kind, ...(log ? { log } : {}) });
 const prog = P => q1('SELECT * FROM prog WHERE ph = ?', P.ph);
@@ -241,7 +242,7 @@ const today = () => L.dayOf(Date.now());
   const X = anon(); r = await post('/lb/submit', { run: ticket(0, U.ph, S, 1), pk: X.pk, log }); ok(r.s === 400 && r.j.error === 'ticket', "anonymous: another key cannot use somebody's ticket");
   r = await post('/lb/submit', { run: ticket(0, null, S, 1), pk: U.pk, log }); ok(r.j.error === 'ticket', 'anonymous: a ticket that was never tied to a key hash is refused');
   r = await post('/lb/submit', { run: ticket(777, U.ph, S, 1), pk: U.pk, log }); ok(r.j.error === 'noname' && !r.j.lv, 'a ticket naming some player that is not this key: noname, nothing settled');
-  r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: U.pk, log }); ok(r.j.error === 'noname' && !r.j.lv, 'legacy ticket without a nickname: noname as before, nothing settled');
+  r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: U.pk, log }); ok(r.j.error === 'ticket' && !r.j.lv, 'legacy ticket without a nickname: refused (LEGACY_TICKETS is off), nothing settled');
   ok(prog(U).xp === xp1, 'those did not change experience');
   r = await post('/lb/submit', { run: ticket(0, U.ph, S, 1, 1, 1000), pk: U.pk, log }); ok(r.j.error === 'ticket', 'anonymous: too early for the song length');
   r = await post('/lb/submit', { run: ticket(0, U.ph, S, 1), pk: U.pk, log: [] }); ok(r.j.error === 'log' || r.s === 400, 'anonymous: a bad log is refused');
@@ -270,7 +271,7 @@ const today = () => L.dayOf(Date.now());
 {
   const P = await player(); await lvme({ pk: P.pk }); lv2(P);
   const x0 = prog(P).xp; let r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: P.pk, log: perfect(S, 1) });
-  ok(r.j.ok && r.j.improved && !('lv' in r.j) && prog(P).xp === x0, 'legacy ticket: no experience, no lv in the answer');
+  ok(r.s === 400 && r.j.error === 'ticket' && !('lv' in r.j) && prog(P).xp === x0 && !q1('SELECT 1 FROM scores WHERE pid = ?', P.id), 'legacy ticket: refused (1.1), nothing written, no experience');
   r = await post('/lb/end', { run: legacy(S, 1, 600e3), pk: P.pk, kind: 'quit' }); ok(r.s === 400 && r.j.error === 'ticket', 'legacy ticket cannot end a run (as before)');
   // old game: registered, no m -> x1
   const s = await post('/lb/start', { song: S, d: 1, pk: P.pk }); const p = s.j.run.split('.'); sql.prepare('UPDATE runs SET ts = ts - 600000 WHERE nonce = ?').run(p[3]);
@@ -313,7 +314,7 @@ const today = () => L.dayOf(Date.now());
 }
 
 // ---- light purchases ----
-const txOf = (product, o = {}) => tx({ productId: 'com.nocticat.pingponglight.' + product, type: 'Consumable', ...o });
+const txOf = (product, o = {}) => tx({ productId: 'com.nocticat.pingponglight.' + (product === 'pass' ? 'pass.month' : product), type: product === 'pass' ? 'Non-Renewing Subscription' : 'Consumable', ...o });
 const buy = (P, t, e = env) => shop('/iap/verify', { pk: P.pk, jws: jws(PKI, t) }, e);
 {
   const P = await player(), now = Date.now(); await lvme({ pk: P.pk });
@@ -383,7 +384,9 @@ const buy = (P, t, e = env) => shop('/iap/verify', { pk: P.pk, jws: jws(PKI, t) 
   r = await buy(K, txOf('pass', { quantity: 2 })); ok(prog(K).pleft === 118 && r.j.results[0].pts === 1800, 'quantity 2 adds 60 days');
   await buy(K, txOf('pass', { quantity: 99 })); ok(prog(K).pleft === 118 + 300, 'quantity is clamped to 10');
   r = await buy(K, txOf('pass', { type: 'Auto-Renewable Subscription' })); ok(r.j.results[0].err === 'type', 'the auto-renewable subscription type is refused');
-  r = await buy(K, txOf('pass', { type: 'Non-Renewing Subscription' })); ok(r.j.results[0].status === 'granted', 'the pass is also accepted as a Non-Renewing Subscription');
+  r = await buy(K, txOf('pass', { type: 'Consumable' })); ok(r.j.results[0].err === 'type', 'the pass is a Non-Renewing Subscription only: a Consumable is refused');
+  r = await buy(K, txOf('pass')); ok(r.j.results[0].status === 'granted', 'the pass is accepted as a Non-Renewing Subscription');
+  r = await shop('/iap/verify', { pk: K.pk, jws: jws(PKI, tx({ productId: 'com.nocticat.pingponglight.pass', type: 'Non-Renewing Subscription' })) }); ok(r.j.results[0].err === 'product', 'the old product id (never sold) is not known any more');
   r = await buy(K, txOf('light.m', { type: 'Non-Renewing Subscription' })); ok(r.j.results[0].err === 'type', 'the light packs stay Consumable only');
   r = await buy(K, txOf('light.m', { type: 'Non-Consumable' })); ok(r.j.results[0].err === 'type', 'a light pack as a Non-Consumable: refused');
   // nothing pending: buying long after does not pay old days
@@ -411,6 +414,26 @@ const buy = (P, t, e = env) => shop('/iap/verify', { pk: P.pk, jws: jws(PKI, t) 
   ok(prog(R3).sub === 0 && prog(R3).pleft === 0, 'refund on the day of purchase: the first day paid (30) comes back too');
   const R4 = await player(); await lvme({ pk: R4.pk }); const q2 = txOf('pass', { quantity: 2 }); await buy(R4, q2); const keep = txOf('pass'); await buy(R4, keep);   // 60 + 30 days
   await buy(R4, { ...q2, revocationDate: Date.now() }); ok(prog(R4).pleft === 29 && prog(R4).sub === 30, 'refund of a quantity 2 pass takes its 60 pending days (89 - 60 = 29), the 30 paid stay: ' + JSON.stringify([prog(R4).pleft, prog(R4).sub]));
+  // restore on another player (Non-Renewing Subscription: another device / reinstall): the days not paid yet move, once a day, nothing is paid twice
+  { const A = await player(), B = await player(); await lvme({ pk: A.pk }); await lvme({ pk: B.pk });
+    const mt = txOf('pass'); await buy(A, mt); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });   // 4 days paid, 26 pending
+    r = await buy(B, mt); const a = prog(A), b = prog(B);
+    ok(r.j.results[0].status === 'moved' && r.j.results[0].days === 26 && a.pleft === 0 && a.sub === 120 && b.pleft === 25 && b.sub === 30 && q1('SELECT pid FROM iaptx WHERE txid = ?', mt.transactionId).pid === B.id, 'pass restore: the 26 unpaid days move to the new player (first one paid at once): ' + JSON.stringify([r.j.results[0], a.pleft, a.sub, b.pleft, b.sub]));
+    ok(a.pass === endOf(a) && a.pass < Date.now() + DAY && b.pass > Date.now() + 24 * DAY && b.pass === endOf(b), 'pass restore: the old player keeps the pass only to the end of the day already paid, the new one has it until the last pay day');
+    ok(q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'pass_move_out'", A.ph).amt === -26 && q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'pass_move_in'", B.ph).amt === 26, 'pass restore: logged on both sides');
+    r = await buy(B, mt); ok(r.j.results[0].status === 'dup' && prog(B).pleft === 25, 'the same restore again: dup, nothing added');
+    r = await buy(A, mt); ok(r.j.results[0].status === 'taken' && prog(A).pleft === 0, 'moving it straight back within 24 hours: taken');
+    sql.prepare('UPDATE iaptx SET mvts = 0 WHERE txid = ?').run(mt.transactionId); r = await buy(A, mt);
+    ok(r.j.results[0].status === 'moved' && prog(A).pleft === 25 && prog(B).pleft === 0, 'a day later it can move again (the new holder had 25 pending; today is already paid for the old player): ' + JSON.stringify([r.j.results[0], prog(A).pleft, prog(B).pleft]));
+    const C = await player(), D = await player(); await lvme({ pk: C.pk }); await lvme({ pk: D.pk }); const dt = txOf('pass'); await buy(C, dt);
+    sql.prepare('UPDATE iaptx SET pid = 0 WHERE txid = ?').run(dt.transactionId); sql.prepare('DELETE FROM players WHERE id = ?').run(C.id);   // the old player deleted their data
+    r = await buy(D, dt); ok(r.j.results[0].status === 'moved' && prog(D).pleft === 28 && prog(D).sub === 30, 'pass restore after the old player deleted their data: the days the clock says are left (29, one paid at once)');
+    const E = await player(), F = await player(); await lvme({ pk: E.pk }); await lvme({ pk: F.pk }); const et = txOf('pass', { purchaseDate: Date.now() - 40 * DAY }); await buy(E, et);
+    r = await buy(F, et); ok(r.j.results[0].status === 'dup' && prog(F).pleft === 0 && prog(F).sub === 0 && q1('SELECT pid FROM iaptx WHERE txid = ?', et.transactionId).pid === E.id, 'restoring a pass whose 30 days are over: nothing to move');
+    const G2 = await player(); await lvme({ pk: G2.pk }); const rv = txOf('pass'); await buy(B, rv); await buy(B, { ...rv, revocationDate: Date.now() });
+    r = await buy(G2, rv); ok(r.j.results[0].status === 'revoked' && prog(G2).pleft === 0, 'a refunded pass cannot be restored on another player');
+    const sbT = txOf('light.m'); await buy(B, sbT); r = await buy(G2, sbT); ok(r.j.results[0].status === 'taken', 'bought light still never moves');
+  }
   ok(q1("SELECT SUM(amt) AS s FROM lightlog WHERE ph = ? AND pool = 'sub'", R4.ph).s === 30 && q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'refund_days'", R4.ph).amt === -60, 'refund log: -60 days, no light taken');
   // two readers at once pay once
   const C = await player(); await lvme({ pk: C.pk }); setProg(C, { pleft: 5, pday: today() - 3, sub: 0 });
@@ -616,7 +639,7 @@ const note = (type, t, o = {}) => jws(PKI, { notificationType: type, subtype: o.
   // overlapping runs: a run that began before the last experience run ended earns nothing
   const O = await player(); await lvme({ pk: O.pk }); setProg(O, { len: Date.now() + 1 });
   const ot = sign([S, 1, Date.now() - 600e3, 'aaaaaaaaaaaaaaaa', O.id].join('.')); sql.prepare('INSERT INTO runs (nonce, pid, song, d, ts, done, m, ph) VALUES (?, ?, ?, ?, ?, 0, 1, ?)').run('aaaaaaaaaaaaaaaa', O.id, S, 1, Date.now() - 600e3, O.ph);
-  const ro = await post('/lb/submit', { run: ot, pk: O.pk, log }); ok(ro.j.ok && ro.j.lv.gain === 0 && prog(O).xp === 0, 'overlap: a run that began before the previous one ended earns nothing');
+  const ro = await post('/lb/submit', { run: ot, pk: O.pk, log: perfect(S, 1) }); ok(ro.j.ok && ro.j.lv.gain === 0 && prog(O).xp === 0, 'overlap: a run that began before the previous one ended earns nothing');
   const L0 = Date.now(); setProg(O, { len: 0 }); const r5 = await sub(O, S, 1, 1); ok(r5.j.lv.gain > 0 && prog(O).len >= L0 && prog(O).lst > 0 && prog(O).lst < prog(O).len, 'each settled run records its start and end');
 }
 
@@ -683,6 +706,48 @@ const note = (type, t, o = {}) => jws(PKI, { notificationType: type, subtype: o.
   const x1 = prog(P).xp; r = await sub(P, S, 1, 1); ok(r.j.lv.from.lv === 2 && r.j.lv.gain === plain && prog(P).xp === x1 + plain, '/lb/submit: the second clear is the plain reward');
   await lvme({ pk: Q.pk }); setProg(Q, { xp: 500 }); r = await sub(Q, S, 1, 1); ok(r.j.lv.from.lv >= 2 && r.j.lv.gain === plain, '/lb/submit: a level 2+ player is not lifted (' + JSON.stringify([r.j.lv.from.lv, r.j.lv.gain, plain]) + ')');
   r = await post('/lb/submit', { run: ticket(0, U.ph, S, 1), pk: U.pk, log: perfect(S, 1) }); ok(r.j.lv && r.j.lv.lv === 2, '/lb/submit: a player without a nickname is lifted too (' + (r.j.lv && r.j.lv.lv) + ')');
+}
+
+
+// ---- 1.1 pass restore races, refunds after a move, stacked purchases, Sandbox, no old progress (B1, B2, S-11) ----
+{
+  const DAY = 86400e3, dayPasses = P => sql.prepare('UPDATE prog SET pday = pday - 1 WHERE ph = ?').run(P.ph), mk = async () => { const P = await player(); await lvme({ pk: P.pk }); return P; };
+  const iptx = t => q1('SELECT pid, revoked FROM iaptx WHERE txid = ?', t.transactionId);
+  // two restores at the same moment: one wins, the days are not given twice
+  { const A = await mk(), B = await mk(), C = await mk(), mt = txOf('pass'); await buy(A, mt); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
+    const [rb, rc] = await Promise.all([buy(B, mt), buy(C, mt)]), st = [rb.j.results[0].status, rc.j.results[0].status].sort();
+    ok(st[0] === 'moved' && st[1] === 'taken' && prog(A).pleft === 0 && prog(B).pleft + prog(C).pleft === 25 && [B.id, C.id].includes(iptx(mt).pid), 'two restores at once: one moves it, the other is taken, 25 days in total: ' + JSON.stringify([st, prog(B).pleft, prog(C).pleft])); }
+  // move first, refund after (the App Store notification names the transaction; the days come back from the new holder), then the refund is reversed
+  { const A = await mk(), B = await mk(), mt = txOf('pass'); await buy(A, mt); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
+    await buy(B, mt); const bp = prog(B).pleft, bs = prog(B).sub;
+    let r = await notify({ signedPayload: note('REFUND', mt) });
+    ok(r.j.note === 'revoked' && iptx(mt).revoked === 1 && iptx(mt).pid === B.id && prog(B).pleft === 0 && prog(B).sub === 0 && prog(A).sub === 120, 'move, then REFUND: taken from the new holder (' + JSON.stringify([bp, bs, prog(B).pleft, prog(B).sub]) + ')');
+    r = await notify({ signedPayload: note('REFUND_REVERSED', mt) });
+    ok(r.j.note === 'granted' && iptx(mt).revoked === 0 && iptx(mt).pid === B.id && prog(B).pleft === bp && prog(B).sub === bs, 'REFUND_REVERSED after a move: given back to the holder: ' + JSON.stringify([r.j.note, prog(B).pleft, prog(B).sub]));
+    r = await buy(A, mt); ok(r.j.results[0].status === 'taken', 'and the receipt cannot be moved back within a day'); }
+  // a refund and a restore at the same moment: whatever the order, nothing stays given
+  for (const first of [0, 1]) { const A = await mk(), B = await mk(), mt = txOf('pass'); await buy(A, mt); for (let i = 0; i < 2; i++) dayPasses(A); await lvme({ pk: A.pk });
+    const ops = [() => buy(B, mt), () => buy(A, { ...mt, revocationDate: Date.now() })]; if (first) ops.reverse();
+    await Promise.all(ops.map(f => f()));
+    ok(iptx(mt).revoked === 1 && prog(A).pleft === 0 && prog(B).pleft === 0 && prog(A).sub + prog(B).sub <= 30 * 3, 'refund and restore together (order ' + first + '): refunded, no pending days left anywhere: ' + JSON.stringify([iptx(mt), prog(A).pleft, prog(B).pleft, prog(A).sub, prog(B).sub])); }
+  // the refund of a transaction that already moved, sent as a receipt by the old player (stale holder): taken from the real holder
+  { const A = await mk(), B = await mk(), mt = txOf('pass'); await buy(A, mt); await buy(B, mt);
+    await buy(A, { ...mt, revocationDate: Date.now() }); ok(iptx(mt).revoked === 1 && iptx(mt).pid === B.id && prog(B).pleft === 0, 'a refund receipt sent by the old holder is applied to the new holder'); }
+  // stacked purchase (quantity 2): the whole transaction moves; with two separate transactions only the one that is restored moves
+  { const A = await mk(), B = await mk(), q2 = txOf('pass', { quantity: 2 }); await buy(A, q2);
+    const r = await buy(B, q2); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === 59 && prog(A).pleft === 0 && prog(B).pleft === 58, 'quantity 2: 59 unpaid days move: ' + JSON.stringify([r.j.results[0], prog(A).pleft, prog(B).pleft]));
+    const C = await mk(), D = await mk(), t1 = txOf('pass'), t2 = txOf('pass'); await buy(C, t1); await buy(C, t2);
+    const r2 = await buy(D, t2); ok(r2.j.results[0].status === 'moved' && r2.j.results[0].days === 29 && prog(C).pleft === 30 && prog(D).pleft === 28, 'two stacked purchases: restoring the newest moves its days only: ' + JSON.stringify([r2.j.results[0], prog(C).pleft, prog(D).pleft])); }
+  // a Sandbox pass: psbx follows the days to the new player
+  { const A = await mk(), B = await mk(), st = txOf('pass', { environment: 'Sandbox' }); await buy(A, st); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
+    const a0 = prog(A).psbx; const r = await buy(B, st);
+    ok(a0 === prog(A).pleft + 26 && r.j.results[0].status === 'moved' && prog(A).psbx === 0 && prog(A).pleft === 0 && prog(B).psbx === prog(B).pleft && prog(B).psbx > 20, 'Sandbox pass moved: psbx goes with the days (A ' + a0 + ' -> ' + prog(A).psbx + ', B ' + prog(B).psbx + '/' + prog(B).pleft + ')'); }
+  // the old player has no progress row at all: moved, days 0
+  { const A = await mk(), B = await mk(), mt = txOf('pass'); await buy(A, mt); sql.prepare('DELETE FROM prog WHERE ph = ?').run(A.ph);
+    const r = await buy(B, mt); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === 0 && prog(B).pleft === 0 && iptx(mt).pid === B.id, 'old player without progress: moved, days 0: ' + JSON.stringify(r.j.results[0])); }
+  // S-11: a refund that finds the light spent is written down
+  { const A = await mk(), lt = txOf('light.m'); await buy(A, lt); setProg(A, { paid: 100 }); await buy(A, { ...lt, revocationDate: Date.now() });
+    ok(prog(A).paid === 0 && q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'refund_short'", A.ph).amt === -200 && q1("SELECT amt FROM lightlog WHERE ph = ? AND kind = 'refund'", A.ph).amt === -100, 'refund of spent light: 100 taken, the 200 missing logged as refund_short'); }
 }
 
 console.log(fail ? 'FAILED' : 'level tests passed', pass + ' passed, ' + fail + ' failed');

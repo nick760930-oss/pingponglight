@@ -106,6 +106,6 @@ export async function handleIapNotify(req, env, who, limited) {
   let body; try { const t = await req.text(); if (t.length > MAX_IAP_BODY) return json({ error: 'big' }, 413); body = JSON.parse(t); } catch (e) { return json({ error: 'bad' }, 400); }
   if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.signedPayload !== 'string') return json({ error: 'bad' }, 400);
   const root = await loadRoot(env); if (!root) return json({ error: 'off' }, 503);
-  let r; try { r = await iapNotify(env.LB, root, body.signedPayload, Date.now()); } catch (e) { return json({ error: 'busy' }, 503); }   // 5xx: Apple tries again later
+  let r; try { r = await iapNotify(env.LB, root, body.signedPayload, Date.now(), env.APPLE_APP_ID); } catch (e) { return json({ error: 'busy' }, 503); }   // 5xx: Apple tries again later
   return r.ok ? json({ ok: true, note: r.note }) : json({ error: 'bad', why: r.why }, 400);
 }

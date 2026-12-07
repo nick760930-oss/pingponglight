@@ -115,5 +115,6 @@ export const bugWipe = (db, pid) => [
 export async function bugSweep(env) {
   if (!env.LB) return;
   const old = Date.now() - KEEP_MS, db = env.LB;
+  try { await db.prepare("UPDATE bugs SET by = '' WHERE by <> '' AND ts < ?1").bind(Date.now() - 2 * DAY).run(); } catch (e) {}   // the hashed network is only for the daily cap: gone after two days (S-08)
   try { await db.batch([db.prepare('DELETE FROM bugimgs WHERE bug IN (SELECT id FROM bugs WHERE ts < ?1)').bind(old), db.prepare('DELETE FROM bugs WHERE ts < ?1').bind(old)]); } catch (e) {}
 }

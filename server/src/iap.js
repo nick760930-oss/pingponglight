@@ -25,7 +25,7 @@ export const APPLE_ROOT_G3_B64 = 'MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAw
 // published SHA-256 fingerprint of that certificate
 export const APPLE_ROOT_G3_SHA256 = '63343ABFB89A6A03EBB57E9B3F5FA7BE7C4F5C756F3017B3A8C488C3653E9179';
 const LEAF_OID = '1.2.840.113635.100.6.11.1', INTER_OID = '1.2.840.113635.100.6.2.1';   // Apple's marker extensions
-const MAX_CHAIN = 5, SKEW_MS = 5 * 60000, MAX_JWS = 16384;
+const MAX_CHAIN = 3, SKEW_MS = 5 * 60000, MAX_JWS = 16384;
 
 const te = new TextEncoder();
 const b64 = s => { const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
@@ -47,12 +47,6 @@ function oid(buf, n) {
   for (let i = 1; i < b.length; i++) { v = v * 128 + (b[i] & 0x7f); if (!(b[i] & 0x80)) { parts.push(v); v = 0; } }
   return parts.join('.');
 }
-function oidBytes(s) {                                    // dotted -> DER content bytes
-  const a = s.split('.').map(Number), out = [a[0] * 40 + a[1]];
-  for (const x of a.slice(2)) { const t = [x & 0x7f]; for (let y = x >> 7; y; y >>= 7) t.unshift((y & 0x7f) | 0x80); out.push(...t); }
-  return new Uint8Array(out);
-}
-const has = (hay, needle) => { outer: for (let i = 0; i + needle.length <= hay.length; i++) { for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer; return true; } return false; };
 function time(buf, n) {
   const t = String.fromCharCode(...buf.subarray(n.s, n.e)); let m;
   if (n.tag === 0x17 && (m = t.match(/^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/))) return Date.UTC(+m[1] >= 50 ? 1900 + +m[1] : 2000 + +m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
@@ -68,12 +62,19 @@ export function parseCert(der) {
   const [, sigAlg, issuer, validity, subject, spki] = [f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 4], f[i + 5]];
   const v = kids(der, validity), sa = oid(der, kids(der, sigAlg)[0]);
   const sp = kids(der, spki), ap = kids(der, sp[0]);
+  // extensions ([3] EXPLICIT SEQUENCE OF Extension { OID, BOOLEAN critical DEFAULT FALSE, OCTET STRING }): read as structure (S-09), not searched for as bytes. exts: OID -> value bytes; ca: basicConstraints cA (null = no such extension)
+  const exts = new Map(); let ca = null; const xn = f.find(k => k.tag === 0xa3);
+  if (xn) for (const e of kids(der, kids(der, xn)[0])) {
+    const p = kids(der, e), o = oid(der, p[0]), val = p[p.length - 1]; if (val.tag !== 0x04) throw new Error('ext');
+    exts.set(o, der.subarray(val.s, val.e));
+    if (o === '2.5.29.19') { const bc = kids(der, node(der, val.s)); ca = !!bc.length && bc[0].tag === 0x01 && der[bc[0].s] !== 0; }   // basicConstraints: SEQUENCE { cA BOOLEAN DEFAULT FALSE, pathLen }
+  }
   if (oid(der, ap[0]) !== '1.2.840.10045.2.1') throw new Error('key');
   const curve = CURVES[oid(der, ap[1])]; if (!curve || !SIGHASH[sa]) throw new Error('alg');
   return {
     raw: der, tbs: der.subarray(tbs.o, tbs.e), hash: SIGHASH[sa], sig: der.subarray(sig.s + 1, sig.e),
     issuer: der.subarray(issuer.o, issuer.e), subject: der.subarray(subject.o, subject.e), spki: der.subarray(spki.o, spki.e),
-    from: time(der, v[0]), to: time(der, v[1]), curve: curve[0], size: curve[1],
+    from: time(der, v[0]), to: time(der, v[1]), curve: curve[0], size: curve[1], exts, ca,
   };
 }
 function rawSig(der, size) {                              // ECDSA-Sig-Value (DER SEQUENCE of two INTEGERs) -> r || s
@@ -117,13 +118,14 @@ export async function verifyJws(jws, root, now = Date.now(), max = MAX_JWS) {   
     if (typeof jws !== 'string' || jws.length > max || !root) return bad('input');
     const p = jws.split('.'); if (p.length !== 3 || p.some(x => !/^[A-Za-z0-9_-]+$/.test(x))) return bad('format');
     const head = JSON.parse(new TextDecoder().decode(b64(p[0]))), payload = JSON.parse(new TextDecoder().decode(b64(p[1])));
-    if (!head || head.alg !== 'ES256' || !Array.isArray(head.x5c) || head.x5c.length < 1 || head.x5c.length > MAX_CHAIN) return bad('header');
+    if (!head || head.alg !== 'ES256' || !Array.isArray(head.x5c) || head.x5c.length < 2 || head.x5c.length > MAX_CHAIN) return bad('header');
     if (!payload || typeof payload !== 'object') return bad('payload');
     let at = now; const sd = payload.signedDate; if (Number.isFinite(sd) && sd > 0 && sd <= now + SKEW_MS) at = sd;   // judged when it was signed, so old receipts stay valid
     let chain = head.x5c.map(x => parseCert(b64(x)));
     if (eq(chain[chain.length - 1].raw, root.raw)) chain = chain.slice(0, -1);   // the root itself came along: we use ours
-    if (chain.length < 2) return bad('chain');
-    if (!has(chain[0].raw, oidBytes(LEAF_OID)) || !has(chain[1].raw, oidBytes(INTER_OID))) return bad('apple');
+    if (chain.length !== 2) return bad('chain');            // exactly leaf and intermediate under the pinned root (Apple sends three certificates, root included)
+    if (!chain[0].exts.has(LEAF_OID) || !chain[1].exts.has(INTER_OID)) return bad('apple');   // Apple's marker extensions, as real extensions
+    if (chain[1].ca !== true || chain[0].ca === true) return bad('ca');                  // the intermediate is a CA, the leaf is not
     for (let i = 0; i < chain.length; i++) {
       const c = chain[i], parent = i + 1 < chain.length ? chain[i + 1] : root;
       if (at < c.from || at > c.to) return bad('expired');
@@ -252,16 +254,17 @@ export async function iapProcess(db, root, pid, list, now = Date.now(), opts = {
 // Apple POSTs { signedPayload } (a JWS, verified like a transaction; the outer text may be up to 64 KB, the transaction inside keeps the usual limit) to /iap/notify. We act on:
 //   REFUND, REVOKE     -> the transaction is revoked: light is taken back (never below 0; a pass also loses its 30 days), a cosmetic is taken away (iapProcess)
 //   REFUND_REVERSED    -> the refund was taken back: the light (and the pass days) are given again
-// Anything else is acknowledged and ignored (the monthly pass is a consumable now: there are no renewals). Each notificationUUID is handled once (iapnote), and the
+// Anything else is acknowledged and ignored (the monthly pass is a Non-Renewing Subscription: Apple sends no renewals for it). Each notificationUUID is handled once (iapnote), and the
 // environment of the notification must be the environment of the transaction inside it.
 // -> { ok: true, note } (answer 200 so Apple stops retrying) or { ok: false, why } (answer 400)
 export const MAX_NOTE_JWS = 65536;
-export async function iapNotify(db, root, signedPayload, now = Date.now()) {
+export async function iapNotify(db, root, signedPayload, now = Date.now(), appId = '') {   // appId: env.APPLE_APP_ID (optional): when set, a notification that names another app is refused (S-09)
   const v = await verifyJws(signedPayload, root, now, MAX_NOTE_JWS);
   if (!v.ok) return { ok: false, why: v.why };
   const n = v.payload, data = n && n.data;
   if (!data || typeof data !== 'object' || data.bundleId !== BUNDLE_ID || typeof n.notificationType !== 'string') return { ok: false, why: 'payload' };
   if (data.environment !== 'Sandbox' && data.environment !== 'Production') return { ok: false, why: 'env' };
+  if (appId && data.appAppleId != null && String(data.appAppleId) !== String(appId)) return { ok: false, why: 'app' };
   const type = n.notificationType;
   if (!['REFUND', 'REVOKE', 'REFUND_REVERSED'].includes(type)) return { ok: true, note: 'ignored' };
   if (typeof n.notificationUUID !== 'string' || !/^[0-9A-Za-z-]{8,64}$/.test(n.notificationUUID) || typeof data.signedTransactionInfo !== 'string') return { ok: false, why: 'payload' };

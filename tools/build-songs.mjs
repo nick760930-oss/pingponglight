@@ -125,10 +125,10 @@ const kept = (html.match(/<tr><td class="no">/g) || []).length - (html.split(A)[
 const LIC_URL = { 'CC0': 'https://creativecommons.org/publicdomain/zero/1.0/deed.zh_TW' };
 // "Public Domain" in a spec is shown as 公有領域, like the hand-kept rows (the English and Japanese pages translate it back: tools/i18n.mjs)
 const licHtml = l => esc(l).replace(/^Public Domain/, '公有領域').replace(/CC0/, m => '<a href="' + LIC_URL[m] + '" target="_blank" rel="noopener noreferrer">' + m + '</a>');
-const rows = OPEN.filter(k => DATA[k].credit).map((k, i) => {
+const rows = OPEN.filter(k => DATA[k].credit).map(k => {
   const d = DATA[k], c = d.credit;
   const src = c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.source) + '</a>' : '<span class="muted">' + esc(c.source) + '</span>';
-  return '<tr><td class="no">' + (kept + i + 1) + '</td><td>' + esc(d.name) + '</td><td>' + esc(d.composer) + '</td><td>' + esc(d.year) + '</td><td>' + src
+  return '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.composer) + '</td><td>' + esc(d.year) + '</td><td>' + src
     + ' · ' + licHtml(c.licence) + (c.by ? ' · ' + esc(c.by) : '') + (c.note ? '<br><span class="muted">' + esc(c.note) + '</span>' : '') + '</td></tr>';
 });
 html = html.split(A)[0] + A + '\n' + rows.join('\n') + (rows.length ? '\n' : '') + B + html.split(B)[1];

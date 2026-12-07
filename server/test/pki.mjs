@@ -11,12 +11,13 @@ const utc = d => { const p = n => String(n).padStart(2, '0'), x = new Date(d); r
 const name = cn => seq(set(seq(oid('2.5.4.3'), tlv(0x0c, Buffer.from(cn)))));
 const SIGALG = { sha256: '1.2.840.10045.4.3.2', sha384: '1.2.840.10045.4.3.3' };
 
+export const BASIC = ca => ({ oid: '2.5.29.19', value: ca ? seq(tlv(0x01, Buffer.from([0xff]))) : seq() });   // basicConstraints: cA TRUE, or an empty SEQUENCE (cA false)
 export const APPLE_LEAF = '1.2.840.113635.100.6.11.1', APPLE_INTER = '1.2.840.113635.100.6.2.1';
 export function key(curve) { return crypto.generateKeyPairSync('ec', { namedCurve: curve }); }
 // a certificate for pub, signed by issuerPriv (the issuer's name is issuer)
 export function cert({ cn, pub, issuer, issuerPriv, hash = 'sha384', from, to, exts = [], serial = 1 }) {
   const alg = seq(oid(SIGALG[hash]));
-  const e = exts.length ? tlv(0xa3, seq(...exts.map(x => seq(oid(x), tlv(0x04, Buffer.from([0x05, 0x00])))))) : Buffer.alloc(0);
+  const e = exts.length ? tlv(0xa3, seq(...exts.map(x => typeof x === 'string' ? seq(oid(x), tlv(0x04, Buffer.from([0x05, 0x00]))) : seq(oid(x.oid), tlv(0x04, x.value))))) : Buffer.alloc(0);
   const tbs = seq(tlv(0xa0, int(2)), int(serial), alg, name(issuer), seq(utc(from), utc(to)), name(cn), pub.export({ type: 'spki', format: 'der' }), e);
   const sig = crypto.sign(hash, tbs, { key: issuerPriv, dsaEncoding: 'der' });
   return seq(tbs, alg, tlv(0x03, Buffer.concat([Buffer.from([0]), sig])));
@@ -27,9 +28,9 @@ export function chain(o = {}) {
   const now = Date.now(), Y = 365 * 86400e3, from = o.from ?? now - Y, to = o.to ?? now + 5 * Y;
   const rk = key('P-384'), ik = key('P-384'), lk = key('P-256');
   const root = cert({ cn: 'Test Root G3', pub: rk.publicKey, issuer: 'Test Root G3', issuerPriv: rk.privateKey, from, to });
-  const inter = cert({ cn: 'Test WWDR', pub: ik.publicKey, issuer: 'Test Root G3', issuerPriv: rk.privateKey, from, to: o.interTo ?? to, exts: o.noInterOid ? [] : [APPLE_INTER], serial: 2 });
-  const leaf = cert({ cn: 'Test Leaf', pub: lk.publicKey, issuer: 'Test WWDR', issuerPriv: o.leafSigner ?? ik.privateKey, from, to: o.leafTo ?? to, exts: o.noLeafOid ? [] : [APPLE_LEAF], serial: 3, hash: o.leafHash ?? 'sha384' });
-  return { root, inter, leaf, leafPriv: lk.privateKey, rootB64: root.toString('base64'), x5c: (withRoot = false) => [leaf, inter, ...(withRoot ? [root] : [])].map(x => x.toString('base64')) };
+  const inter = cert({ cn: 'Test WWDR', pub: ik.publicKey, issuer: 'Test Root G3', issuerPriv: rk.privateKey, from, to: o.interTo ?? to, exts: [...(o.noInterOid ? [] : [APPLE_INTER]), ...(o.noInterCa ? [] : [BASIC(true)])], serial: 2 });
+  const leaf = cert({ cn: 'Test Leaf', pub: lk.publicKey, issuer: 'Test WWDR', issuerPriv: o.leafSigner ?? ik.privateKey, from, to: o.leafTo ?? to, exts: [...(o.noLeafOid ? [] : [APPLE_LEAF]), ...(o.leafCa ? [BASIC(true)] : [])], serial: 3, hash: o.leafHash ?? 'sha384' });
+  return { root, inter, leaf, leafPriv: lk.privateKey, rootB64: root.toString('base64'), extra: o.extra, x5c: (withRoot = false) => [leaf, inter, ...(o.extra ? [o.extra] : []), ...(withRoot ? [root] : [])].map(x => x.toString('base64')) };
 }
 export function jws(c, payload, o = {}) {
   const head = { alg: o.alg ?? 'ES256', x5c: o.x5c ?? c.x5c(!!o.withRoot) };

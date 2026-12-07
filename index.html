@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://pingponglight-duel.nick760930.workers.dev wss://pingponglight-duel.nick760930.workers.dev https://pingponglight.vercel.app http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -99,6 +100,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .selBody{flex:1 1 auto;min-height:0;display:flex;gap:18px}
 .slist{flex:1 1 0;min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;border-top:1px solid var(--ln-weak)}
 .era{position:sticky;top:0;z-index:1;display:flex;gap:10px;align-items:baseline;padding:7px 10px 4px;background:#070917;font-size:var(--f-xs);letter-spacing:.14em;color:var(--accent);border-bottom:1px solid var(--ln-weak)}
+.era{white-space:nowrap}.era .enm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.era>:not(.enm){flex:none}   /* one line: a long constellation name is cut with an ellipsis, the counts stay whole (U-08) */
 .era small{letter-spacing:.04em;color:#6f78a8;font-size:var(--f-xs)}
 .era .rwt{font-style:normal;letter-spacing:.06em;color:#ffd36b;border:1px solid #ffd36b66;border-radius:var(--r-m);padding:0 6px;font-size:var(--f-xs)}
 .era .eh{margin-left:auto;display:flex;gap:10px;letter-spacing:.02em;color:#6f78a8}.era .ehd{width:56px;text-align:center}
@@ -133,7 +135,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .seg button.on small{color:#9fdcec}
 .seg button:active{transform:none}
 .best{display:flex;gap:12px;align-items:center;font-size:var(--f-sm);color:#b9c1ea;line-height:1.5}
-.best .bk{font-size:28px;font-weight:800;line-height:1;min-width:24px}
+.best .bk{font-size:28px;font-weight:800;line-height:1;min-width:24px;flex:none;white-space:nowrap;padding-right:.08em}
 .best b{color:var(--fg);font-variant-numeric:tabular-nums}
 .mini{display:flex;flex-direction:column;font-size:var(--f-sm);border-top:1px solid var(--ln-weak)}
 .mini>div{display:grid;grid-template-columns:20px 1fr auto;gap:8px;padding:4px 0;border-bottom:1px solid var(--ln-weak)}
@@ -177,9 +179,10 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .rlb em{font-style:normal;font-size:var(--f-sm);color:#8fe388;margin-left:6px}
 .rlb .dim{font-size:var(--f-sm);color:#8a93c0}
 /* nickname */
-#nick .card{max-width:440px}
+#nick .card{max-width:440px}#nick .card p,#nick .ag span{text-wrap:balance}   /* no one-word last line such as 「ません」 (U-29) */
 #nick input,#frv input{font:inherit;font-size:var(--f-lg);color:var(--fg);background:rgba(0,0,0,.28);border:1px solid var(--ln-strong);border-radius:var(--r-m);padding:10px 14px;width:100%;max-width:300px;user-select:text;-webkit-user-select:text}
 #nick input:focus,#frv input:focus{outline:none;border-color:var(--accent)}
+#nick input{max-width:360px}#nick input::placeholder{font-size:var(--f-sm);letter-spacing:0}   /* the long rule hint fits in en and ja (U-04) */
 .nkm{min-height:1.3em;font-size:var(--f-md);color:#ffb86b!important;margin:4px 0!important}
 .small{font-size:var(--f-sm)!important;color:#8a93c0!important}
 button.warn{color:#ffb3c0;border-color:rgba(255,122,147,.45)}
@@ -193,6 +196,7 @@ button.warn{color:#ffb3c0;border-color:rgba(255,122,147,.45)}
 .fcode{font-size:var(--f-2xl);font-weight:800;letter-spacing:.14em;font-variant-numeric:tabular-nums;margin:2px 0 6px;user-select:text;-webkit-user-select:text}
 .frl .btns{display:flex;gap:6px;flex-wrap:wrap}
 .fadd{display:flex;gap:6px}
+.fadd input::placeholder{letter-spacing:0;font-size:var(--f-sm);text-transform:none}   /* U-09 */
 .fadd input{font-size:var(--f-base)!important;padding:8px 12px!important;min-width:0;flex:1 1 auto;letter-spacing:.08em;text-transform:uppercase}
 .fadd button{flex:0 0 auto}
 .fmsg{font-size:var(--f-sm);color:#ffb86b;min-height:1.2em;margin:0}
@@ -426,7 +430,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .seat i{font-style:normal;position:absolute;top:-7px;left:8px;font-size:var(--f-xs);line-height:12px;padding:0 4px;background:#070917;color:#ffd36b;border:1px solid #ffd36b;border-radius:var(--r-s)}
 .seat.pl0.ok{border-color:rgba(124,255,170,.5)}.seat.ok:after{content:'✓';position:absolute;right:7px;top:3px;color:#7cffaa;font-weight:800;font-size:var(--f-sm)}
 .seat.me{box-shadow:0 0 0 1px #ffd36b}.seat.empty{display:flex;align-items:center;justify-content:center;min-height:38px;border:1px dashed rgba(120,130,220,.3);background:none;color:#5a6090;padding:0}
-#menu.room .rnote{display:block;font-size:var(--f-sm);color:#ffd36b;min-height:1.3em}
+#menu.room .rnote{display:block;font-size:var(--f-sm);color:#ffd36b;min-height:1.3em;padding-right:4px}
 .sr .vt{flex:0 1 auto;max-width:34%;font-size:var(--f-xs);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rbar{display:none}
 .mt em.rt{font-style:normal;margin-left:6px;padding:0 6px;border-radius:var(--r-s);background:rgba(255,211,107,.15);color:#ffd36b;font-size:var(--f-xs)}
@@ -462,7 +466,9 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .seat .ft{position:absolute;top:-7px;right:8px;font-size:var(--f-xs);font-weight:700;line-height:12px;border-radius:999px;padding:0 6px;background:#0b0f2e}
 .seat .ft.f{color:#7cf0ff;border:1px solid var(--ln-acc)}.seat .ft.p{color:var(--dim);border:1px solid rgba(138,147,192,.5)}.seat .ft.i{color:#04060f;border:1px solid transparent;background:linear-gradient(90deg,#ffd36b,#ff9f5a)}
 .seat .bub{position:absolute;left:0;right:0;bottom:calc(100% + 7px);width:max-content;max-width:100%;margin:0 auto;white-space:normal;word-break:break-all;text-align:center;line-height:1.25;padding:3px 8px;border-radius:var(--r-m);background:linear-gradient(160deg,#22285a,#12143a);border:1px solid var(--ln-acc);box-shadow:0 0 14px rgba(80,120,255,.35);color:var(--fg);font-size:var(--f-xs);font-weight:700;z-index:5;pointer-events:none;animation:bubIn .18s ease-out}
+.seat .bub{animation:bubFd .18s ease-out;left:auto;right:4px;bottom:auto;top:50%;transform:translateY(-50%);margin:0;max-width:calc(100% - 42px);word-break:normal;overflow-wrap:anywhere}.seat .bub:after{display:none}   /* a phrase now sits over its own seat's name and title, never over the neighbour's (U-31) */
 .seat .bub:after{content:'';position:absolute;left:50%;top:100%;width:8px;height:8px;margin-left:-4px;background:#14173f;border-right:1px solid var(--ln-acc);border-bottom:1px solid var(--ln-acc);transform:translateY(-4px) rotate(45deg)}
+@keyframes bubFd{from{opacity:0}to{opacity:1}}
 @keyframes bubIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 /* friend chat */
 .dmw{position:fixed;inset:0;z-index:80;background:rgba(2,3,10,.6);display:flex;justify-content:center;align-items:stretch;padding:calc(env(safe-area-inset-top) + 8px) max(8px,var(--sr)) max(8px,env(safe-area-inset-bottom)) max(8px,var(--sl))}
@@ -489,7 +495,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dmv .dmok b{font-size:var(--f-lg)}.dmv .dmok ul{margin:0;padding-left:20px;color:#cfd5f5}.dmv .dmok p{margin:0;color:var(--dim);font-size:var(--f-sm)}
 .dmv .dmok .r{display:flex;gap:8px;margin-top:auto;padding-top:6px}.dmv .dmok .r button{flex:1}
 .dmv .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.dmv .dn{text-align:center;font-size:var(--f-xs);color:var(--dim);margin-top:6px;flex:0 0 auto}
+.dmv .dn{text-wrap:balance;text-align:center;font-size:var(--f-xs);color:var(--dim);margin-top:6px;flex:0 0 auto}
 @media (max-height:400px){.dmv{padding:8px 12px 6px}.dmv .dh{padding-bottom:6px}.dmv .qs{padding:2px 0 6px}.dmv .dn{margin-top:4px}}
 @media (prefers-reduced-motion:reduce){.seat .bub,.frpop,.qp{animation:none}}
 #menu.room .sdet .act{position:sticky;bottom:0;background:#070917;padding-top:4px}   /* the ready button never scrolls away */
@@ -518,6 +524,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .spbar{position:fixed;display:flex;justify-content:center;pointer-events:none;z-index:7}.spbar[hidden],.spar[hidden],.spnote[hidden],.speye[hidden],#bWatch[hidden]{display:none}
 .spbar .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:4px 5px 4px 11px;border-radius:18px;background:rgba(10,14,40,.72);box-shadow:0 0 0 1px rgba(124,240,255,.45);color:#e8ecff;font-size:13px;max-width:100%;white-space:nowrap}
 .spbar svg,.speye svg{width:16px;height:16px;flex:none;stroke:#7cf0ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spbar .st{flex:0 0 auto}#spNm{display:inline-block;max-width:7em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}@media (max-width:700px){.spbar .pill{gap:5px;font-size:12px;padding-left:8px}.spbar button{padding:4px 8px}}   /* the name gives way, the score line stays whole (U-21) */
 .spbar b{color:#7cf0ff}.spbar em{font-style:normal;color:#ffd36b;font-weight:700}.spbar .st{color:#cfe0ff;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
 .spbar button{min-height:0;border:1px solid rgba(124,240,255,.45);background:rgba(124,240,255,.12);color:#e8ecff;border-radius:14px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer}
 .spar{position:fixed;width:40px;height:40px;border-radius:50%;border:1px solid rgba(124,240,255,.4);background:rgba(10,14,40,.6);color:#cfe0ff;font-size:24px;line-height:1;cursor:pointer;z-index:7;padding:0}
@@ -585,13 +592,13 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 #end.duel .res{max-width:820px;overflow:hidden;padding:12px 16px;display:flex;flex-direction:column}#end.duel .dend{flex:1 1 auto;min-height:0}.dr{min-height:0}.dtab{min-height:0;flex:0 1 auto;overflow-y:auto}   /* a short screen shrinks the table, never the buttons */
 #end.duel .res>:not(#dEnd){display:none!important}
 #end.tutdone .rsh .kicker,#end.tutdone .rright,#end.tutdone #rank,#end.tutdone #rgap,#end.tutdone #rscore,#end.tutdone #rlb,#end.tutdone #rbest,#end.tutdone #xpr,#end.tutdone #rsky{display:none!important}
-#end.tutdone .rsh{justify-content:center}#end.tutdone .rsh h2{flex:0 1 auto;font-size:24px}#end.tutdone .resrow{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}#end.tutdone #rnew .sub{font-size:var(--f-lg,16px);color:#cfd6ff}
+#end.tutdone .rsh{justify-content:center}#end.tutdone .rsh h2{flex:0 1 auto;font-size:24px}#end.tutdone .resrow{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}#end.tutdone #rnew .sub{font-size:var(--f-md,14px);color:#cfd6ff;white-space:normal;letter-spacing:0;line-height:1.4;max-width:min(520px,100%);margin:0 auto}
 #end.duel .dend{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:16px;text-align:left}
 .dl{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
 .dl .kicker{align-self:flex-start}.dsong{align-self:flex-start;font-size:var(--f-md);color:#c3caf0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dres{font-size:42px;font-weight:800;letter-spacing:.12em;margin:8px 0 0;line-height:1.1;color:#fff;text-shadow:0 0 6px var(--c),0 0 18px var(--c),0 0 36px var(--c);white-space:nowrap}
 .dres.sm{font-size:24px;letter-spacing:.06em}
-.dsc{font-size:var(--f-md);color:#c3caf0}.dsc b{font-size:var(--f-xl);color:#fff;margin-right:6px;font-variant-numeric:tabular-nums}
+.dsc{font-size:var(--f-md);color:#c3caf0;white-space:nowrap}@media (max-width:700px){.dsc{font-size:var(--f-sm,12px)}.dsc b{font-size:var(--f-lg)!important;margin-right:4px}}   /* rank and accuracy stay on one line on the narrowest screens (U-20) */.dsc b{font-size:var(--f-xl);color:#fff;margin-right:6px;font-variant-numeric:tabular-nums}
 .dr{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dtab{display:grid;gap:2px}
 .dtr{display:grid;grid-template-columns:22px minmax(0,1fr) 72px 40px 54px 62px;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:var(--r-m);font-size:var(--f-md)}
@@ -656,6 +663,8 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 @keyframes cx-notes{from{transform:translate(-50%,-50%)}to{transform:translate(0,-50%)}}
 @media (prefers-reduced-motion:reduce){.rsss{animation:none!important}.cx-plate,.cx-plate::after,.cx-avw::before,.cx-tt{animation:none!important}}
 /* avatar + plate + title next to a name in the leaderboard, friend list, chat header and result screen (game.js whoAv / whoNm) */
+.cx-pn{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* a long nickname inside a narrow card ends in … instead of being cut mid-letter (U-18) */
+.shIt .ctr .cx-plate{font-size:var(--f-xs);padding-right:8px;gap:4px}
 .cx-plate.np{padding:1px 10px;font-size:inherit;vertical-align:middle}
 .who{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;vertical-align:middle}
 .who .wn,.nm .wn,.pn .wn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -699,9 +708,10 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .shIt{display:block;text-align:left;border:1px solid var(--ln-weak);border-radius:var(--r-m);padding:5px;font-size:var(--f-xs);background:rgba(14,16,40,.7);min-width:0}
 .shIt.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .shIt .sw{display:block;width:100%;aspect-ratio:5/2;border-radius:var(--r-s);margin-bottom:4px;background:#0a0c1e;object-fit:cover}
-.shIt .ctr{display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:4px;overflow:hidden}
+.shIt .ctr{display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:4px;padding:3px 4px;overflow:hidden}   /* the padding keeps a glowing title or plate edge inside the card's clip (U-18) */
 .shIt .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 6px;align-items:baseline;margin-top:0}   /* the global .row adds a top margin; a name and price that do not fit side by side stack inside the card (price on its own line, right-aligned) */
-.shIt .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:100%}
+.shIt .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25;min-width:0;max-width:100%;overflow-wrap:anywhere}   /* a long name takes a second line before it is cut (U-18) */
+#shSide button{word-break:keep-all}
 .shIt .pr{font-weight:700;white-space:nowrap;flex:0 0 auto;margin-left:auto;max-width:100%}
 .pr.own{color:#8fe388}.pr.eq{color:var(--accent)}.pr.pay{color:#ffd36b}.pr.ach{color:#c9b6ff}
 .shIt.lk{opacity:.62}
@@ -732,6 +742,7 @@ button.gold:hover{background:linear-gradient(90deg,#ffe08a,#ffad55)}
 #busyOv .spin{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:3px solid rgba(124,240,255,.25);border-top-color:var(--accent);animation:pplSpin .8s linear infinite}@keyframes pplSpin{to{transform:rotate(360deg)}}
 /* v68: a short note (purchase done, failed ...) sits at the bottom: at the top it covered the title bar of the shop and of every page */
 #invT[data-k="note"]{top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px))}
+body:has(#shop:not(.hidden)) #invT[data-k="note"]{left:max(12px,var(--sl,0px));transform:none;width:min(420px,calc(100% - 250px))}   /* in the shop a notice stays clear of the buy buttons on the right (U-25) */
 /* v68 layout: E5 star card on a short phone, A7 no dot on the language control, A4 close button vs AI board, A8 result-table titles, A3 settings/select on 667 */
 @media (max-height:400px) and (max-width:720px){.lvHn{display:none!important}}
 #langSeg button.on::before{display:none}
@@ -777,6 +788,7 @@ button:where(:not(.tog,.vial,.xbtn,.skyHint))::after{content:"";position:absolut
 .acCat{font-size:var(--f-md);font-weight:800;color:#ffd36b;background:rgba(255,211,107,.06);padding:6px 8px;margin-top:6px;border-radius:var(--r-s)}
 @media (max-width:700px){.acHd{display:none}.acR{grid-template-columns:20px minmax(0,1fr) 38px;grid-template-areas:"st nm pt" ". cd cd" ". rw rw"}.acR .st{grid-area:st}.acR .nm{grid-area:nm}.acR .pt{grid-area:pt}.acR .cd{grid-area:cd}.acR .rw{grid-area:rw}}
 @media (max-height:480px){.acTt{display:none}.acHead{padding:5px 10px}}
+@media (max-height:420px){.acAv,.acBar{display:none}.acHead{padding:3px 10px}.acNm{display:inline-block;margin:0 10px 0 0;vertical-align:baseline}.acPts{display:inline}.acMe{flex-basis:100%}.achtabs{margin:4px 0 2px}}   /* a short phone screen: the head takes one line and a half, so the list shows more rows (U-25) */
 #achPop{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;width:min(420px,calc(100vw - 24px));pointer-events:none}
 .achNote{pointer-events:auto;display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--r-m);border:1px solid #6b5a2d;background:linear-gradient(90deg,rgba(40,32,12,.96),rgba(18,20,50,.96));box-shadow:0 6px 22px rgba(0,0,0,.5);animation:achIn .35s ease-out}
 .achNote .tx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:var(--f-xs);color:var(--dim)}.achNote b{color:#ffd36b;font-size:var(--f-md)}.achNote .rw{color:#8fe388}
@@ -813,6 +825,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .mseg button+button{border-left:1px solid var(--ln)}
 .mseg button small{font-size:var(--f-xs);color:#8a93c0}
 .mseg button:active{transform:none}
+html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-spacing:-.03em;padding:0 1px}   /* the longest caption (3 Orbs · Fast) keeps clear of the button edge (U-13) */
 .mseg button.on{background:rgba(124,240,255,.13);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:700}
 .mseg button.on small{color:#9fdcec}
 .mseg button.off{opacity:.38}
@@ -829,28 +842,20 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .xpr .f{display:flex;justify-content:space-between;gap:8px;font-size:var(--f-xs);color:var(--dim);font-variant-numeric:tabular-nums}
 .xpr .n{font-size:var(--f-xs);color:#9aa3d6;line-height:1.45;margin-top:2px}.xpr .n.w{color:#ffb86b}
 @media (max-height:480px){.xpr{padding:4px 10px}.xpr .xbar{margin:3px 0 2px}}
-/* practice, first clear / first fail, daily pick */
-#life.dead{width:100%!important;background:#4b5273}   /* practice, life at 0: the bar stays full length but grey (the run goes on) */
+/* first clear / first fail, daily pick */
 .pracw{display:flex;flex-direction:column;gap:5px;flex-shrink:0;border:1px solid var(--ln);border-radius:var(--r-m);padding:6px 8px;background:rgba(255,255,255,.03)}
 .pracw .ph{display:flex;align-items:center;justify-content:space-between;font-size:var(--f-sm);color:#cfd5f5;font-weight:700}
-.pracw .pr{display:flex;align-items:center;gap:6px;font-size:var(--f-xs);color:#9aa3d6}
-.pracw .pr>span{flex:0 0 auto;min-width:2.4em}
-.pracw .pr .mseg{flex:1 1 auto;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
-.pracw .pr .mseg button{min-height:30px;font-size:var(--f-sm);white-space:normal;line-height:1.15;padding:2px 4px}
-.pracw .pr .mseg button.on::before{display:none}
-.pracw .px{font-size:var(--f-xs);line-height:1.4;color:#9aa3d6}
 .hrec{display:block;margin:8px auto 0;min-height:var(--bh-s);padding:0 14px;font-size:var(--f-sm);color:#cfd5f5;background:rgba(255,255,255,.05);max-width:min(340px,100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrec[hidden]{display:none}
 @media (max-height:480px){.hrec{margin-top:6px;min-height:28px}}
 #fcl{z-index:6}
 .fcc{max-width:400px;text-align:center}
 .fcc .kicker{color:#ffd36b;letter-spacing:.3em;font-size:var(--f-md)}
-.fcb{font-size:var(--f-2xl);font-weight:900;margin:8px 0 4px}
+.fcb{font-size:var(--f-2xl);font-weight:900;margin:8px 0 4px}.fcb.msg{font-size:var(--f-lg);font-weight:700}
 #end.tutdone .rcard{margin:10px auto 0;padding:10px 18px;border:1px solid var(--ln);border-radius:var(--r-m);background:rgba(255,255,255,.05);max-width:340px}
 #end.tutdone .rcard .rk1{font-size:var(--f-sm);color:var(--dim)}#end.tutdone .rcard .rk2{font-size:var(--f-xl);font-weight:800;margin-top:2px}#end.tutdone .rcard .rk2 small{font-size:var(--f-md);color:var(--dim);font-weight:400;margin-left:6px}
 #end.tutdone .ffl{font-size:var(--f-lg);color:#e8ecff}#end.tutdone .ffl b{color:var(--accent);font-size:var(--f-xl)}
 #end.tutdone .ffbar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;width:min(360px,80%);margin:8px auto}#end.tutdone .ffbar i{display:block;height:100%;background:linear-gradient(90deg,#5fe0ff,#9b7bff)}
-#end.tutdone .ffd{font-size:var(--f-md);color:#9aa3d6;margin-top:4px}
 /* level-up card and the small notice */
 #lvup{z-index:7}
 .lvc{max-width:380px}
@@ -930,7 +935,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .lvLt .tx b{font-size:var(--f-lg);line-height:1.2}.lvLt .tx b small{font-size:var(--f-xs);font-weight:700}
 .lvLt .tx b.lgt em{font-size:var(--f-xs);font-weight:400;color:var(--dim);font-style:normal}   /* v69: 「150 可用光能」 */
 .lvLt .lsub{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center}.lvLt .lsub i{font-style:normal;white-space:nowrap;padding:0 6px;border:1px solid var(--ln);border-radius:9px;line-height:1.35}.lvLt .lsub span{white-space:nowrap}
-.lvEq .dft{display:table;margin:1px auto 0;font-style:normal;font-size:.85em;line-height:1.15;padding:0 3px;border-radius:5px;color:#aab3e0;border:1px solid rgba(160,170,230,.4);white-space:nowrap}   /* v70: the 預設 tag, on its own line under the slot name in every cell (it used to follow the name and wrapped in some cells only) */
+.lvEq .dft{display:table;margin:1px auto 0;font-style:normal;font-size:max(10px,.85em);line-height:1.15;padding:0 3px;border-radius:5px;color:#aab3e0;border:1px solid rgba(160,170,230,.4);white-space:nowrap}   /* v70: the 預設 tag, on its own line under the slot name in every cell (it used to follow the name and wrapped in some cells only) */
 .lvEq .pv img.sw{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);border-radius:0}   /* v69: the close-up fades out at its edges instead of ending in a hard cut */
 .lvEq .pv canvas.mv{display:block;width:100%;height:100%}   /* v69: live orb / trail / hit, clear background */
 .lvEq .eq8 button{gap:3px;padding-top:3px}
@@ -1020,7 +1025,10 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 @media (max-height:400px){.lvCard{padding:4px 6px 6px;gap:2px}.lvAv{width:64px;height:64px;margin-bottom:2px}.lvAv .av img{width:44px;height:44px}.lvInfo{gap:2px}.lvCard .lvRec{margin-top:2px;gap:4px}.lvCard .lvRec>div{padding:2px 3px}.lvRec small{line-height:1.1}}   /* a title on the card adds a row: everything still fits above the share buttons */
 .bugb svg.i .ib{fill:#ffd36b}
 @media (max-height:430px){#end:not(.duel) .res{padding:8px 16px}#end:not(.duel) #rank{font-size:clamp(40px,12vh,56px)!important}#end:not(.duel) .resrow{gap:14px;margin-top:4px}#end:not(.duel) #rgap{display:none}#end:not(.duel) .res>.row{margin-top:6px}.rsh h2{font-size:var(--f-lg)}}   /* a phone on its side: the experience row still fits without scrolling */
-#docv{z-index:7}   /* terms and privacy open over the level page too */
+#docv{z-index:9}   /* terms and privacy open over the level page and the nickname page too */
+#nick .ag{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin:4px 0;font-size:var(--f-sm);line-height:1.45;color:#cfd5f5;cursor:pointer;text-align:left}
+#nick .ag[hidden]{display:none}
+#nick .ag input{width:20px;height:20px;max-width:none;padding:0;flex:0 0 auto;margin:0;accent-color:#7cf0ff}
 
 /* starshade HUD, waiting card, challenge card and result line (batch 2) */
 .pgw{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px;align-self:center}.pgw #prog{flex:0 0 8px;align-self:stretch}   /* (the progress bar has to stretch: in a column its own align-self:center would make it 0 wide) */
@@ -1092,7 +1100,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .sws .shnote{flex:1 1 150px;min-width:0;font-size:var(--f-xs);color:var(--dim);line-height:1.4;text-align:left;align-self:center}
 @media (max-height:480px){.mpstat{font-size:var(--f-xs);margin-bottom:0}.aiTr{min-height:28px}.aiRc{padding:4px 10px}.lbk{gap:8px}}
 @media (max-width:700px){.aiRc{grid-template-columns:26px minmax(0,1fr) auto}.aiRc .dt{display:none}.aiRc .mt{max-width:34vw}}
-/* v67: on short screens (up to 440 px high: every phone held sideways) the song page's right-hand panel (title, facts, level buttons, practice, light multiplier, best, top 3, buttons) and the room's panel never scroll:
+/* v67: on short screens (up to 440 px high: every phone held sideways) the song page's right-hand panel (title, facts, level buttons, light multiplier, best, top 3, buttons) and the room's panel never scroll:
    tighter spacing and type, the same information (text stays 11 px or more) */
 @media (max-height:440px){
 #menu{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom))}
@@ -1113,8 +1121,6 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 #menu .pracw{padding:0 8px;gap:2px}
 #menu .pracw button.tog{height:32px}
 #menu .pracw button.tog::before{top:3px}#menu .pracw button.tog::after{top:6px}
-#menu .pracw .pr .mseg button{min-height:26px}
-#menu .pracw .px{line-height:1.3}
 #menu .mulw{gap:1px}
 #menu .mulh{font-size:var(--f-xs)}
 #menu .mseg button{min-height:30px;padding-top:1px;padding-bottom:1px;line-height:1.15}
@@ -1142,7 +1148,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 
 <div class="hud" id="hud">
   <div class="hl"><h1>PingPongLight</h1><div class="sub" id="sub">節奏彈球遊戲</div></div>
-  <div class="pgw"><div id="shHud" hidden><span class="pl you">你 <b id="shMe">0</b></span><span class="pl sh"><em class="shtag">星影</em><span id="shNm"></span><b id="shSc">0</b></span></div><div id="prog"><div id="pf"></div></div></div>
+  <div class="pgw"><div id="shHud" hidden><span class="pl you">您 <b id="shMe">0</b></span><span class="pl sh"><em class="shtag">星影</em><span id="shNm"></span><b id="shSc">0</b></span></div><div id="prog"><div id="pf"></div></div></div>
   <div class="hr"><div style="display:flex;gap:10px;align-items:center;justify-content:flex-end"><div id="score">0</div><button id="bPause" aria-label="暫停">❚❚</button><button id="bFs" aria-label="全螢幕">⛶</button></div><div id="lifeW"><div id="life"></div></div><div class="sub" id="combo">&nbsp;</div></div>
 </div>
 
@@ -1187,7 +1193,6 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
       <div class="mt" id="sM"></div>
       <p class="tip" id="sT"></p>
       <div class="seg" id="diffs"></div>
-      <div class="pracw" id="pracW" hidden></div>
       <div class="pracw" id="fillW" hidden></div>
       <div class="rnote" id="rnote"></div>
       <div class="mulw" id="mulW"><div class="mulh"><span>光能倍率</span><span class="lgt" id="mulL"></span></div><div class="mseg" id="mulS" role="group" aria-label="光能倍率"></div><div class="mulx" id="mulX"></div></div>
@@ -1236,7 +1241,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
       <button class="skyHint" id="rsky" hidden></button>
       <button class="rchal" id="bChal" hidden>邀請好友挑戰</button></div>
   </div>
-  <div class="row"><button class="pri" id="bNext">下一關</button><button class="pri" id="bCont">從存檔點繼續</button><button id="bRetry">再挑戰一次</button><button id="bPrac" style="display:none"></button><button id="bSel">關卡選擇</button><button id="bShare">分享成績</button></div>
+  <div class="row"><button class="pri" id="bNext">下一關</button><button class="pri" id="bCont">從存檔點繼續</button><button id="bRetry">再挑戰一次</button><button id="bSel">關卡選擇</button><button id="bShare">分享成績</button></div>
   <div class="dend" id="dEnd">
     <div class="dl"><div class="kicker" id="deK"></div><div class="dsong" id="deS"></div><div class="dres" id="deR"></div><div class="dsc" id="deSc"></div><div class="pod" id="dePod"></div></div>
     <div class="dr"><div class="dtab" id="deT"></div><div class="dme" id="deMe"></div><div class="dxp" id="deXp" hidden></div><div class="dnote" id="deN"></div>
@@ -1316,7 +1321,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
     <span class="sw"><label id="lVib" for="tVib">震動回饋</label><button class="tog" id="tVib" role="switch" aria-labelledby="lVib"></button></span>
     <span class="sw" id="swPush" style="display:none"><label id="lPush" for="tPush">好友邀請通知</label><button class="tog" id="tPush" role="switch" aria-labelledby="lPush"></button></span>
     <span class="sw" id="swShade"><label id="lShade" for="tShade">我的紀錄可當星影</label><button class="tog" id="tShade" role="switch" aria-labelledby="lShade"></button></span>
-    <span class="shnote" id="shNote">你的最佳紀錄可能以星影形式出現在其他玩家的遊戲中。</span>
+    <span class="shnote" id="shNote">您的最佳紀錄可能以星影形式出現在其他玩家的遊戲中。</span>
   </div>
   <div class="srow" id="langRow"><label id="lLang">語言 Language</label><div class="seg" id="langSeg" role="radiogroup" aria-labelledby="lLang"></div></div>
   <div class="srow"><label>暱稱</label><span class="v" id="sNick" style="flex:1 1 auto;text-align:left;margin-left:6px"></span><button id="bNick">變更暱稱</button></div>
@@ -1327,6 +1332,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
   <div class="srow" id="contactRow"><label>聯絡我們</label><span class="v" id="contactMail" style="flex:1 1 auto;text-align:left;margin-left:6px"></span><button id="bContact">寄信給我們</button></div>
   <div class="row"><button class="warn" id="bWipe">刪除我的線上資料</button></div>
   </div>
+  <p class="small" style="margin:8px 0 0;text-align:center;line-height:1.9"><a href="terms.html" style="color:#8a93c0">服務條款</a> · <a href="privacy.html" style="color:#8a93c0">隱私權政策</a> · <a href="tokushoho.html" style="color:#8a93c0">日本法規標示（特定商取引法・資金決済法）</a></p>
 </div></div>
 
 <div class="ov hidden" id="cal"><div class="card" style="max-width:460px">
@@ -1363,7 +1369,9 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
   <div class="row"><input id="nkIn" placeholder="最多 8 個中文字或 16 個英數字" autocomplete="nickname" enterkeyhint="done"></div>
   <p class="nkm nkinfo" id="nkInfo" hidden></p>
   <p class="nkm" id="nkMsg"></p>
-  <p class="small">無須註冊，僅上傳暱稱與成績。請勿使用真實姓名。之後可於「設定」變更暱稱，或刪除所有線上資料。</p>
+  <label class="ag" id="nkAgL"><input type="checkbox" id="nkTos"><span>我已閱讀並同意服務條款與隱私權政策，包含禁止行為與違規停權的規定。</span></label>
+  <p class="small">無須註冊。暱稱與成績會上傳並公開顯示，其他資料的處理方式見隱私權政策。請勿使用真實姓名。首次設定暱稱後 7 天內可免費變更，之後需要改名卡；也可隨時在「設定」刪除所有線上資料。</p>
+  <p class="small"><a href="terms.html">服務條款</a> · <a href="privacy.html">隱私權政策</a></p>
   <div class="row"><button id="nkSkip" hidden>暫不設定，離線遊玩</button><button id="nkShop" hidden>前往商城</button><button class="pri" id="nkGo">確定</button></div>
 </div></div>
 

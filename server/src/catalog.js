@@ -53,7 +53,7 @@ export const CATALOG = {
  "emote.lv5": {"cat":"emote","vis":0,"how":"lv:5","pid":"","parts":[],"price":0},
  "emote.lv55": {"cat":"emote","vis":0,"how":"lv:55","pid":"","parts":[],"price":0},
  "emote.lv95": {"cat":"emote","vis":0,"how":"lv:95","pid":"","parts":[],"price":0},
- "emote.music": {"cat":"emote","vis":0,"how":"buy","pid":"com.nocticat.pingponglight.emote.music","parts":[],"price":30,"also":"ach:分享喜悅"},
+ "emote.music": {"cat":"emote","vis":0,"how":"buy","pid":"com.nocticat.pingponglight.emote.music","parts":[],"price":30},
  "frame.glow": {"cat":"frame","vis":0,"how":"default","pid":"","parts":[],"price":0},
  "frame.gold": {"cat":"frame","vis":0,"how":"buy","pid":"com.nocticat.pingponglight.frame.gold","parts":[],"price":30},
  "frame.ice": {"cat":"frame","vis":0,"how":"buy","pid":"com.nocticat.pingponglight.frame.ice","parts":[],"price":30},

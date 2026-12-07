@@ -12,7 +12,7 @@ const ZH_NAME = ['官方', '管理員', '管理员', '客服', '開發者', '开
 const EN_ANY = ['fuck', 'shit', 'bitch', 'cunt', 'pussy', 'whore', 'slut', 'nigger', 'nigga', 'faggot', 'retard', 'rape', 'porn',
   'penis', 'vagina', 'dildo', 'hitler', 'nazi', 'asshole', 'bastard', 'motherf', 'cocaine', 'heroin', 'casino'];
 const EN_NAME = ['admin', 'moderator', 'official', 'support'];
-const EN_WORD = ['ass', 'dick', 'cock', 'fag', 'sex', 'cum', 'gay', 'kkk', 'kys', 'wtf', 'stfu'];
+const EN_WORD = ['ass', 'dick', 'cock', 'fag', 'sex', 'cum', 'kkk', 'kys', 'wtf', 'stfu'];
 const EN_WORD_NAME = ['gm', 'dev', 'staff', 'apple'];
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', '$': 's', '!': 'i' };
 // Japanese: a first draft, to be read by a native speaker before the Japanese version goes live.

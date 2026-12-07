@@ -111,12 +111,32 @@ public class PPLIAPPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // entitlements() -> { jws: [String] }   (everything the user owns now, verified or not: the server decides)
+    // entitlements({ sync?: Bool }) -> { jws: [String], cancelled?: Bool, syncFailed?: Bool }   (everything the user owns now, verified or not: the server decides)
+    // sync: true (the user pressed "restore purchases"): AppStore.sync() runs first, so a purchase made on another device or before a reinstall is fetched (it may ask for the Apple ID password).
+    //   The user cancelling that prompt answers { cancelled: true } (nothing is read); any other failure (no network ...) is noted as syncFailed and what the device already knows is still returned.
+    // Non-renewing subscriptions (the monthly pass) are part of currentEntitlements, so the server can move the days it has not paid out yet to this player.
     @objc func entitlements(_ call: CAPPluginCall) {
+        let wantSync = call.getBool("sync") ?? false
         Task {
+            var syncFailed = false
+            if wantSync {
+                do {
+                    try await AppStore.sync()
+                } catch let e as StoreKitError {
+                    if case .userCancelled = e {
+                        call.resolve(["jws": [String](), "cancelled": true])
+                        return
+                    }
+                    syncFailed = true
+                } catch {
+                    syncFailed = true
+                }
+            }
             var list: [String] = []
             for await v in Transaction.currentEntitlements { list.append(v.jwsRepresentation) }
-            call.resolve(["jws": list])
+            var out: JSObject = ["jws": list]
+            if syncFailed { out["syncFailed"] = true }
+            call.resolve(out)
         }
     }
 

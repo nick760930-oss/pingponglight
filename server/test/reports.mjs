@@ -6,6 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { handleLb, reportSweep } from '../src/lb.js';
+import { notifyDev, reportDigest } from '../src/notify.js';
 
 const SRV = join(dirname(fileURLToPath(import.meta.url)), '..'), DAY = 86400e3;
 let pass = 0, fail = 0;
@@ -50,7 +51,7 @@ const age = (t, days) => sql.prepare('UPDATE reports SET ts = ? WHERE pid = ?').
   const after = rows(T);
   ok(after.length === 1, 'the report A made about T is still there');
   ok(after[0].rp === null, 'without the reporter');
-  ok(after[0].by === before[0].by && after[0].ts === before[0].ts && after[0].pid === T.id, 'the reported player, the time and the hashed network are unchanged');
+  ok(after[0].by !== before[0].by && /^x[0-9A-F]{32}$/.test(after[0].by) && after[0].ts === before[0].ts && after[0].pid === T.id, 'the reported player and the time are unchanged; the hashed network is replaced by a random value (S-08)');
   ok(rows(A).length === 0, 'reports against A went with A');
   ok(!q1('SELECT 1 AS x FROM reports WHERE rp = ?', A.id), 'no report names A any more');
   ok(q1('SELECT COUNT(*) AS n FROM reports WHERE rp = ?', B.id).n === 0 && !q1('SELECT 1 AS x FROM reports WHERE pid = ?', A.id), 'B\'s report about A is gone with A, not kept under B');
@@ -68,6 +69,32 @@ const age = (t, days) => sql.prepare('UPDATE reports SET ts = ? WHERE pid = ?').
   ok(rows(T).length === 3 && hidden(T) === 1, 'the third report hides the nickname (reports of deleted reporters count)');
 }
 
+
+// ---- the developer is told (REPORT_WEBHOOK; without it nothing is sent) ----
+{
+  const sent = [], realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { sent.push({ u, body: JSON.parse(o.body) }); return { ok: true }; };
+  try {
+    const T = await player(), A = await player(), B = await player(), C = await player();
+    await report(A, T); await report(B, T); await report(C, T);
+    ok(hidden(T) === 1 && sent.length === 0, 'no REPORT_WEBHOOK: the third report hides the nickname and nothing is sent');
+    env.REPORT_WEBHOOK = 'https://hooks.example.test/x';
+    const T2 = await player(); await report(A, T2); await report(B, T2);
+    ok(sent.length === 0, 'with a webhook, reports below the hiding limit send nothing at once (the daily summary has them)');
+    await report(C, T2);
+    ok(hidden(T2) === 1 && sent.length === 1 && sent[0].u === env.REPORT_WEBHOOK && sent[0].body.content.includes('#' + T2.id) && sent[0].body.text === sent[0].body.content && !sent[0].body.content.includes(T2.pk || 'zz'), 'the report that hides a nickname sends one message (id and count only)');
+    const D = await player(); await report(D, T2);
+    ok(sent.length === 1, 'a fourth report does not send again');
+    ok(await reportDigest(env, Date.UTC(2026, 11, 7, 5, 0)) === false && sent.length === 1, 'the daily summary only goes out in its hour (01:xx UTC)');
+    ok(await reportDigest(env, Date.UTC(2026, 11, 7, 1, 17)) === true && sent.length === 2 && /暱稱檢舉 \d+ 人/.test(sent[1].body.content) && sent[1].body.content.includes('已隱藏'), 'the daily summary counts the open nickname reports');
+    sql.exec("INSERT INTO freports (rp, target, mid, body, fts, mts, ts, status) VALUES (1, 2, 0, 'x', 0, 0, " + (Date.now() - 5 * 3600e3) + ", 'review')");
+    ok(await reportDigest(env, 0, true) === true && /私訊檢舉待人工 1 件/.test(sent[2].body.content), 'the summary counts chat reports waiting for a person');
+    sql.exec('DELETE FROM freports'); sql.exec('UPDATE reports SET done = 1');
+    ok(await reportDigest(env, 0, true) === false && sent.length === 3, 'nothing waiting: no message');
+    env.REPORT_WEBHOOK = 'http://insecure.example.test/x'; ok(await notifyDev(env, 'x') === false && sent.length === 3, 'a webhook that is not https is ignored');
+    env.REPORT_WEBHOOK = 'https://hooks.example.test/x'; globalThis.fetch = async () => { throw new Error('down'); }; ok(await notifyDev(env, 'x') === false, 'a webhook that is down is not an error');
+  } finally { globalThis.fetch = realFetch; delete env.REPORT_WEBHOOK; }
+}
 // ---- one report per network and per reporter (unchanged) ----
 {
   const T = await player(), A = await player(), B = await player();

@@ -7,7 +7,7 @@ const all = (f, want, list) => { for (const v of list) { const r = f(v); ok(r ==
 
 // Chinese and English
 all(name, 'blocked', ['fuck', 'f.u c k', 'ＦＵＣＫ', 'sh1t', '幹你', '官方', 'admin', 'gm', 'a dick']);
-all(name, null, ['classic', '小明', 'Mozart', '光球', '麻煩']);
+all(name, null, ['classic', '小明', 'Mozart', '光球', '麻煩', 'gay', 'GayPlayer', 'happy gay pride']);
 all(msg, 'blocked', ['幹你', 'fuck you', 'fück', 'f.u.c.k', 'fu‍ck', '你去死', 'kys']);
 all(msg, null, ['大麻煩', 'classic', 'this hit was great', '官方譜面', 'grape', '再來一局', '精準度 98.5%', '反射精準度很高', '去買春聯', '湖泊池沼', '汙穢多年', '數學公式']);
 all(msg, 'link', ['加我line', 'abc.com', 'line id: abc', '0912345678']);

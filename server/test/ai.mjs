@@ -784,6 +784,34 @@ async function R_sum(A, B) {
   return count('duels') === 1 && !(await R.ctx.storage.get('ais') || []).length;
 }
 
+// =============================== 1.1 security: seat names (S-04), spectator frames (S-05), who is in the room (S-16) ===============================
+{
+  newDb(); const P = await player(), pname = q1('SELECT name FROM players WHERE id = ?', P.id).name;
+  const R = await qroom(4, 1); const g = await sit(R, null);
+  await msg(R, g, { t: 'hello', v: 67, name: pname }); ok(g.att.name === '玩家1', 'S-04: a guest cannot take a registered nickname (the seat keeps the name the server gave it): ' + g.att.name);
+  await msg(R, g, { t: 'hello', v: 67, name: 'Guesty' }); ok(g.att.name === 'Guesty', 'S-04: a guest may use a free name');
+  const wp = await sit(R, P); ok(wp.att.name === pname && wp.att.acct === pname, 'S-04: a signed-in seat shows the account nickname: ' + wp.att.name);
+  await msg(R, wp, { t: 'hello', v: 67, name: 'Somebody Else' }); ok(wp.att.name === pname, 'S-04: its hello cannot rename it');
+  ok(wp.last('room').players.find(x => x.i === wp.att.i).name === pname && wp.last('room').players.find(x => x.i === g.att.i).name === 'Guesty', 'S-04: the room list shows the nickname for the account, the guest name for the guest');
+  // S-16: /who
+  const who = async pid => (await (await R.arena.fetch(new Request('https://arena/who', { method: 'POST', body: JSON.stringify({ pid }) }))).json()).in;
+  ok((await who(P.id)) === true && (await who(P.id + 99)) === false && (await who('x')) === false, 'S-16: /who says who sits in the room');
+  // S-05
+  const b = () => ({ evtok: 40, evt: T, vg: -Infinity }); await R.ctx.storage.put('round', { id: 1, at: T - 10000 });
+  const fr = (o = {}) => ({ t: 'v', g: 3.123456, b: [[.5, .5], [.25, .75]], e: [], s: 100, c: 5, l: 30, m: 2, ...o });
+  let f = await R.arena.vFrame(fr({ evil: 'x'.repeat(300), k: ['orb.star', 'x<script>', 5, 'trail.a1', 'hit.x', 'extra.y'], z: { deep: 1 } }), b(), T);
+  ok(f && !('evil' in f) && !('z' in f) && !('t' in f) && f.g === 3.123 && f.k.join() === 'orb.star,,,trail.a1,hit.x' && f.b.length === 2 && f.m === 2, 'S-05: only the whitelisted fields go on, trimmed: ' + JSON.stringify(f));
+  ok(!(await R.arena.vFrame(fr({ g: NaN }), b(), T)) && !(await R.arena.vFrame(fr({ g: 1e9 }), b(), T)) && !(await R.arena.vFrame(fr({ b: Array(9).fill([0, 0]) }), b(), T)) && !(await R.arena.vFrame(fr({ b: [[2, 0]] }), b(), T)) && !(await R.arena.vFrame([], b(), T)), 'S-05: bad time, too many balls, a ball outside the field, a non-object: dropped');
+  ok(!(await R.arena.vFrame(fr({ g: 500 }), b(), T)), 'S-05: a frame time far ahead of the round clock is dropped');
+  { const bb = b(); ok(!!(await R.arena.vFrame(fr({ g: 5 }), bb, T)) && !(await R.arena.vFrame(fr({ g: 4 }), bb, T)) && !!(await R.arena.vFrame(fr({ g: 5.1 }), bb, T)), 'S-05: the frame time never goes back'); }
+  const ev = Array.from({ length: 16 }, (_, i) => i % 3 === 0 ? 'fog' : [0, .5, .5, 7, 1.5]);
+  f = await R.arena.vFrame(fr({ e: ev }), b(), T); ok(f.e.length === 10, 'S-05: at most 10 events a frame (' + f.e.length + ')');
+  f = await R.arena.vFrame(fr({ e: ['fog', 'bogus', [9, .5, .5], [0, 5, .5], ['arc', .1, .2, 3], [1, .5, .5, 'n', 1], [0, .5, .5, 7, 99], { a: 1 }] }), b(), T);
+  ok(JSON.stringify(f.e) === JSON.stringify(['fog', ['arc', .1, .2], [1, .5, .5], [0, .5, .5]]), 'S-05: events are rebuilt and the bad ones skipped: ' + JSON.stringify(f.e));
+  { const bb = b(); let n = 0; for (let i = 0; i < 20; i++) { const x = await R.arena.vFrame(fr({ g: 4 + i * .1, e: Array.from({ length: 10 }, () => [0, .5, .5]) }), bb, T); n += x.e.length; }
+    ok(n <= 40 + 1, 'S-05: events a second are limited (the burst of 40, then ' + n + ' in 20 frames at one instant)'); }
+}
+
 Date.now = realNow;
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

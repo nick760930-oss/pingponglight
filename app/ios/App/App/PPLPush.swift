@@ -110,7 +110,8 @@ public class PPLPushPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "token", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "unregister", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeOpened", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "takeOpened", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
 
     override public func load() {
@@ -172,6 +173,19 @@ public class PPLPushPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func takeOpened(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if let o = PPLPushStore.shared.take() { call.resolve(["open": o]) } else { call.resolve([:]) }
+        }
+    }
+
+    // openSettings() -> { opened: Bool }. Opens this app's page in the iPhone Settings (where notifications can be allowed again after the system dialog was refused).
+    // Only for a tap on a button the player pressed.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else {   // (no canOpenURL: the settings URL needs no query scheme, and the call's own answer says whether it opened)
+                call.resolve(["opened": false]); return
+            }
+            UIApplication.shared.open(url, options: [:]) { ok in
+                call.resolve(["opened": ok])
+            }
         }
     }
 }

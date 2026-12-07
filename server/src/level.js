@@ -6,7 +6,7 @@
 //   settle() itself is a compare-and-set on the prog row (retried), so two runs finishing together cannot lose or double an update.
 // - Light is kept as three pools: nat (natural, refills 1 per 6 minutes up to a cap), sub (monthly-pass gifts) and paid (bought).
 //   Spending takes nat first, then sub, then paid. sub and paid have no cap and never expire. Nothing here can go below 0.
-// - In-app light purchases (light.s / .m / .l and the monthly pass) are granted by lightTx(), called from iap.js.
+// - In-app light purchases (light.s / .m / .l and the monthly pass) are granted by lightTx(), called from iap.js.  The pass is a Non-Renewing Subscription (pass.month); restoring it on another player moves its unpaid days (passMove).
 import { CHARTS } from './charts.js';
 import { CATALOG } from './catalog.js';
 import { grantStmts } from './cos.js';
@@ -28,10 +28,11 @@ export const LIGHT_PRODUCTS = {
   'com.nocticat.pingponglight.light.s': { id: 'light.s', pts: 90, pool: 'paid', type: 'Consumable' },
   'com.nocticat.pingponglight.light.m': { id: 'light.m', pts: 300, pool: 'paid', type: 'Consumable' },
   'com.nocticat.pingponglight.light.l': { id: 'light.l', pts: 1080, pool: 'paid', type: 'Consumable' },
-  // the 30-day light pass: a consumable (no renewal). It adds 30 x quantity pending days (prog.pleft); each game day 30 light goes to the pass pool by itself (accrue()).
-  // pts = 900 is the value of one pass (the Sandbox cap counts it whole); it is not given at once.
-  'com.nocticat.pingponglight.pass': { id: 'pass', pts: 900, pool: 'sub', type: 'Consumable', alt: 'Non-Renewing Subscription', pass: true },   // alt: a second StoreKit type accepted for the pass (in case App Review asks for it)
+  // the 30-day light pass: a Non-Renewing Subscription (no renewal; 1.1 changed it from a consumable so that App Store restore works). It adds 30 x quantity pending days (prog.pleft); each game day 30 light goes to the pass pool by itself (accrue()).
+  // pts = 900 is the value of one pass (the Sandbox cap counts it whole); it is not given at once. Restoring it on another player moves the days not yet paid (passMove).
+  'com.nocticat.pingponglight.pass.month': { id: 'pass', pts: 900, pool: 'sub', type: 'Non-Renewing Subscription', pass: true },
 };
+export const PASS_MOVE_GAP = 24 * 3600e3;   // one transfer of a pass transaction per day (like a cosmetic, iap.js MOVE_GAP)
 export const PASS_DAYS = 30, PASS_DAILY = 30, SBX_CAP = 3000, MAX_QTY = 10, OVERLAP_SLACK_MS = 2000;   // SBX_CAP: most light a player's Sandbox purchases can ever give
 // wrong settings (purchases on while the free test period is still on): every request is refused. ALLOW_LOCAL=1 (local development and the tests, never set in production) is exempt.
 export const misconfigured = env => env.IAP_ON === '1' && env.SHOP_TEST === '1' && env.ALLOW_LOCAL !== '1';
@@ -203,12 +204,14 @@ export async function levelSweep(env) {
 
 // ---- light purchases ----
 // take up to n from one pool of the player, never below 0; returns what was really taken (logged)
+// a refund that found less than it should take (the light was spent already, S-11): the missing amount is only written down (kind 'refund_short', never summed by the refund / reverse logic), so abuse can be counted
+const shortLog = (db, ph, pool, n, now, ref) => n > 0 ? db.prepare(`INSERT INTO lightlog (ph, ts, kind, pool, amt, ref) VALUES (?1, ?2, 'refund_short', ?3, ?4, ?5)`).bind(ph, now, pool, -n, ref).run().catch(() => {}) : null;
 async function deduct(db, ph, pool, n, now, ref) {
   for (let i = 0; i < 6; i++) {
-    const row = await getProg(db, ph); if (!row) return 0;
-    const take = Math.min(row[pool], n); if (take <= 0) return 0;
+    const row = await getProg(db, ph); if (!row) { await shortLog(db, ph, pool, n, now, ref); return 0; }
+    const take = Math.min(row[pool], n); if (take <= 0) { await shortLog(db, ph, pool, n, now, ref); return 0; }
     const r = await db.prepare(`UPDATE prog SET ${pool} = ${pool} - ?2 WHERE ph = ?1 AND ${pool} >= ?2`).bind(ph, take).run();   // pool is 'sub' or 'paid'
-    if (r.meta && r.meta.changes === 1) { await db.prepare(`INSERT INTO lightlog (ph, ts, kind, pool, amt, ref) VALUES (?1, ?2, 'refund', ?3, ?4, ?5)`).bind(ph, now, pool, -take, ref).run(); return take; }
+    if (r.meta && r.meta.changes === 1) { await db.prepare(`INSERT INTO lightlog (ph, ts, kind, pool, amt, ref) VALUES (?1, ?2, 'refund', ?3, ?4, ?5)`).bind(ph, now, pool, -take, ref).run(); if (take < n) await shortLog(db, ph, pool, n - take, now, ref); return take; }
   }
   return 0;
 }
@@ -225,6 +228,41 @@ async function refundPass(db, ph, D, now, tx, sbx) {
     if (D > r) await deduct(db, ph, 'sub', PASS_DAILY * (D - r), now, tx);
     return;
   }
+}
+// Restoring a pass on another Apple-ID-linked player (new phone, reinstall): the days it has not paid yet move from the old player (when there is one) to this one, once per day per transaction.
+// Days already paid stay where they were. The old player gives up at most what they still have pending; a player who deleted their data (nobody to take from) passes on all the days the clock says are left.
+// A transaction that has nothing left is only answered 'dup'. -> the lightTx answer
+async function takePassDays(db, ph, n, now, sbx, tx) {
+  await accrue(db, ph, now);
+  for (let i = 0; i < 6; i++) {
+    const row = await getProg(db, ph); if (!row || !(row.pleft > 0)) return 0;
+    const r = Math.min(row.pleft, n), left = row.pleft - r;
+    const u = await db.prepare(`UPDATE prog SET pleft = ?2, psbx = MIN(?2, CASE WHEN ?6 = 1 THEN MAX(0, psbx - ?7) ELSE psbx END), pass = CASE WHEN pass > ?3 THEN MAX(?3, (pday + ?2 + 1) * 86400000 - 14400000) ELSE pass END WHERE ph = ?1 AND pleft = ?4 AND pday = ?5`).bind(ph, left, now, row.pleft, row.pday, sbx ? 1 : 0, r).run();
+    if (!u.meta || u.meta.changes !== 1) continue;
+    await db.prepare(`INSERT INTO lightlog (ph, ts, kind, pool, amt, ref) VALUES (?1, ?2, 'pass_move_out', 'pleft', ?3, ?4)`).bind(ph, now, -r, tx).run();
+    return r;
+  }
+  return 0;
+}
+async function passMove(db, ph, pid, known, t, days, sbx, now, tx, r) {
+  if (now - (known.mvts || 0) < PASS_MOVE_GAP) return { ...r, status: 'taken' };
+  const start = Number.isFinite(t.purchaseDate) && t.purchaseDate > 0 && t.purchaseDate <= now + 3600e3 ? t.purchaseDate : known.ts || now;
+  const left = days - Math.max(0, Math.min(days, dayOf(now) - dayOf(start) + 1));   // pay days the transaction still owes (the first is the purchase day)
+  if (left < 1) return { ...r, status: 'dup' };
+  const was = known.pid, mv = await db.prepare('UPDATE iaptx SET pid = ?1, mvts = ?2 WHERE txid = ?3 AND pid = ?4 AND mvts = ?5 AND revoked = 0').bind(pid, now, tx, was, known.mvts || 0).run();   // never a refunded transaction (it could be refunded between the read and here)
+  if (!mv.meta || mv.meta.changes !== 1) { const k2 = await db.prepare('SELECT revoked FROM iaptx WHERE txid = ?1').bind(tx).first(); return { ...r, status: k2 && k2.revoked ? 'revoked' : 'taken' }; }   // refunded meanwhile, or somebody else moved it first
+  let give = left;
+  if (was > 0) {
+    const old = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(was).first();
+    if (old && old.ph) give = await takePassDays(db, old.ph, left, now, sbx, tx);
+  }
+  if (give > 0) {
+    await ensureProg(db, ph, now);
+    await db.batch([db.prepare(`UPDATE prog SET pleft = pleft + ?2, pass = ((CASE WHEN pleft = 0 THEN MAX(pday, ?3 - 1) ELSE pday END) + pleft + ?2 + 1) * 86400000 - 14400000, pday = CASE WHEN pleft = 0 THEN MAX(pday, ?3 - 1) ELSE pday END, psbx = psbx + ?4 WHERE ph = ?1`).bind(ph, give, dayOf(now), sbx ? give : 0),
+      db.prepare(`INSERT INTO lightlog (ph, ts, kind, pool, amt, ref) VALUES (?1, ?2, 'pass_move_in', 'pleft', ?3, ?4)`).bind(ph, now, give, tx)]);
+    await accrue(db, ph, now);   // today's payout, when the new player has none pending yet
+  }
+  return { ...r, status: 'moved', days: give };
 }
 // One verified light transaction t (a signedTransaction payload whose product is in LIGHT_PRODUCTS, already checked for bundle, environment and type).
 // pid, ph: the player it belongs to. mode: '' (a purchase; a revocationDate in t makes it a refund), 'revoke' (App Store REFUND / REVOKE: refunded even without a revocationDate),
@@ -244,8 +282,15 @@ export async function lightTx(db, ph, pid, t, now, mode = '') {
         psbx = psbx + ?4 WHERE ph = ?1${gate}`
     : `UPDATE prog SET ${spec.pool} = ${spec.pool} + ?2 WHERE ph = ?1${gate}`;   // pool is 'paid' here
   const addArgs = spec.pass ? [days, today, sbx ? days : 0] : [pts];   // ?4: how many of the added days are Sandbox days (psbx)
-  for (let i = 0; i < 2; i++) {
-    const known = await db.prepare('SELECT pid, revoked FROM iaptx WHERE txid = ?1').bind(tx).first();
+  for (let i = 0; i < 4; i++) {
+    const known = await db.prepare('SELECT pid, revoked, ts, mvts FROM iaptx WHERE txid = ?1').bind(tx).first();
+    if (known && known.pid !== pid && revoked && !known.revoked) {   // a refund for a transaction that now belongs to somebody else (a pass moved): the refund is taken from whoever holds it now
+      const u = await db.prepare('UPDATE iaptx SET revoked = 1 WHERE txid = ?1 AND revoked = 0 AND pid = ?2').bind(tx, known.pid).run();
+      if (!u.meta || u.meta.changes !== 1) continue;           // moved again meanwhile: look once more
+      let hph = null; if (known.pid > 0) { const o = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(known.pid).first(); hph = o ? o.ph : null; }
+      if (hph) { if (spec.pass) await refundPass(db, hph, days, now, tx, sbx); else await deduct(db, hph, spec.pool, pts, now, tx); }
+      return { ...r, status: 'revoked' };
+    }
     if (mode === 'reverse') {                                  // the refund was taken back: give it again (only a transaction we refunded ourselves)
       if (!known || known.pid !== pid || !ph) return { ...r, status: 'bad' };
       if (!known.revoked) return { ...r, status: 'dup' };
@@ -285,12 +330,15 @@ export async function lightTx(db, ph, pid, t, now, mode = '') {
       if (ins) { await db.prepare('DELETE FROM iaptx WHERE txid = ?1').bind(tx).run(); return { ...r, status: 'sbxcap' }; }   // over the Sandbox cap: nothing given, the transaction is not kept
       continue;                                                // somebody inserted the same transaction first: look at it again
     }
-    if (known.pid !== pid) return { ...r, status: known.revoked || revoked ? 'revoked' : 'taken' };   // light never moves to another player
+    if (known.pid !== pid) {
+      if (known.revoked || revoked) return { ...r, status: 'revoked' };
+      if (!spec.pass || mode || !ph || pid < 1) return { ...r, status: 'taken' };   // bought light never moves to another player; only the days a pass has not paid yet can
+      return passMove(db, ph, pid, known, t, days, sbx, now, tx, r);
+    }
     if (revoked && !known.revoked) {
-      const u = await db.prepare('UPDATE iaptx SET revoked = 1 WHERE txid = ?1 AND revoked = 0').bind(tx).run();
-      if (u.meta && u.meta.changes === 1 && ph) {
-        if (spec.pass) await refundPass(db, ph, days, now, tx, sbx); else await deduct(db, ph, spec.pool, pts, now, tx);
-      }
+      const u = await db.prepare('UPDATE iaptx SET revoked = 1 WHERE txid = ?1 AND revoked = 0 AND pid = ?2').bind(tx, pid).run();   // only while it still belongs to this player (a move may have happened since the read)
+      if (!u.meta || u.meta.changes !== 1) continue;          // moved or refunded by somebody else in between: read it again and decide again
+      if (ph) { if (spec.pass) await refundPass(db, ph, days, now, tx, sbx); else await deduct(db, ph, spec.pool, pts, now, tx); }
       return { ...r, status: 'revoked' };
     }
     return { ...r, status: known.revoked || revoked ? 'revoked' : 'dup' };

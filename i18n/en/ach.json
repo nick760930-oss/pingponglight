@@ -212,7 +212,7 @@
  "墨上聽潮": {
   "name": "Ink Tides",
   "desc": "Clear every song in the Romantic constellation on Hard or higher.",
-  "reward": "Limited Ink Wash theme set, all 5 items + Ink Wash share card frame + Title “Ink Tides”"
+  "reward": "Limited Ink Wash theme set, all 5 items + Ink Wash nameplate + Ink Wash share card frame + Title “Ink Tides”"
  },
  "摘星者": {
   "name": "Star Catcher",
@@ -314,7 +314,7 @@
  },
  "絕對音準": {
   "name": "Perfect Pitch",
-  "desc": "Reach 100% accuracy on 10 songs on Hard or higher.",
+  "desc": "Reach 100% accuracy on 10 songs on Hard or higher (each difficulty counts separately).",
   "reward": "Title “Perfect Pitch” + Limited Legendary Avatar “Crosshair”"
  },
  "不朽樂章": {
@@ -349,7 +349,7 @@
  },
  "十全": {
   "name": "Perfect Ten",
-  "desc": "Get a full combo on 10 songs in total.",
+  "desc": "Get a full combo on 10 songs in total (each difficulty counts separately).",
   "reward": "Title “Perfect Ten” + Trail “Spark”"
  },
  "萬擊": {
@@ -364,12 +364,12 @@
  },
  "全連擊大師": {
   "name": "Full Combo Master",
-  "desc": "Get a full combo on 10 songs on Hard or higher.",
+  "desc": "Get a full combo on 10 songs on Hard or higher (each difficulty counts separately).",
   "reward": "Title “Full Combo Master”"
  },
  "流星雨": {
   "name": "Meteor Shower",
-  "desc": "Get a full combo on 30 songs in total.",
+  "desc": "Get a full combo on 30 songs in total (each difficulty counts separately).",
   "reward": "Title “Meteor Shower” + Limited Trail “Meteor”"
  },
  "金色時刻": {
@@ -543,7 +543,7 @@
  },
  "秘藏": {
   "name": "Hidden Trove",
-  "desc": "Own 5 achievement reward items marked “Limited” (constellation badge avatars don’t count).",
+  "desc": "Own 5 achievement reward items marked “Limited” (constellation badge avatars do not count).",
   "reward": "Title “Hidden Trove”"
  },
  "珍藏家": {
@@ -566,8 +566,7 @@
  },
  "分享喜悅": {
   "name": "Shared Joy",
-  "desc": "Share a score card once.",
-  "reward": "Emotes “Music Pack”"
+  "desc": "Share a score card once."
  },
  "仰望": {
   "name": "Look Up",
@@ -587,7 +586,7 @@
  },
  "溫故": {
   "name": "Revisited",
-  "desc": "Replay a song you haven’t played in 30 days or more and clear it."
+  "desc": "Replay a song you have not played in 30 days or more and clear it."
  },
  "遍聽": {
   "name": "Sky Wanderer",
@@ -599,7 +598,7 @@
  },
  "出師不利": {
   "name": "Rough Start",
-  "desc": "Hint: “It’s okay” → miss the very first judgment and still clear the song."
+  "desc": "Hint: “It is okay” → miss the very first judgment and still clear the song."
  },
  "心中有歌": {
   "name": "Inner Song",
@@ -628,7 +627,7 @@
  },
  "不滅": {
   "name": "Against the Odds",
-  "desc": "Hint: “It isn’t over yet” → drop to just 1 life point at some moment, and still finish with an A or better.",
+  "desc": "Hint: “It is not over yet” → drop to just 1 life point at some moment, and still finish with an A or better.",
   "reward": "Title “Against the Odds”"
  },
  "穿星者": {

@@ -6,6 +6,7 @@
 //   nothing to read, or no usable answer after 3 tries -> 'review' (a person decides: /lb/admin op 'dmreports').
 // A report is claimed with a compare-and-set (status new -> busy), so concurrent runs never judge it twice.
 // Runs right after a new report (waitUntil) and from the hourly cron for anything left over.
+import { notifyDev } from './notify.js';
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MUTE = [0, 86400e3, 7 * 86400e3, 30 * 86400e3];
 const TRIES = 3, AI_MS = 60e3, LEASE_MS = 15 * 60e3, DECAY_MS = 180 * 86400e3;   // strikes are forgotten after 180 days without a new one
@@ -60,10 +61,18 @@ async function one(env, r) {
   const claim = await db.prepare(`UPDATE freports SET status = 'busy', lease = ?2, tries = tries + 1 WHERE id = ?1 AND status = 'new' AND tries < ${TRIES}`).bind(r.id, L).run();
   if (!claim.meta || !claim.meta.changes) return;     // another run has it
   const tries = r.tries + 1;
-  const done = (st, v) => db.prepare(`UPDATE freports SET status = ?2, verdict = ?3 WHERE id = ?1 AND status = 'busy' AND lease = ?4`).bind(r.id, st, v, L).run();
+  const done = async (st, v) => {
+    const u = await db.prepare(`UPDATE freports SET status = ?2, verdict = ?3 WHERE id = ?1 AND status = 'busy' AND lease = ?4`).bind(r.id, st, v, L).run();
+    if (st === 'review' && u.meta && u.meta.changes) await notifyDev(env, `PingPongLight：私訊檢舉 #${r.id} 需要人工判定（/lb/admin 的 dmreports 項目，狀態為 review）。`);   // (nothing happens without REPORT_WEBHOOK)
+    return u;
+  };
   if (!r.body) { await done('review', '沒有可審查的訊息內容'); return; }
   let v = null; try { v = await withTimeout(judge(env, r.body.split('\n').slice(-20))); } catch (e) {}
-  if (!v) { await db.prepare(`UPDATE freports SET status = ?2 WHERE id = ?1 AND status = 'busy' AND lease = ?3`).bind(r.id, tries >= TRIES ? 'review' : 'new', L).run(); return; }
+  if (!v) {
+    const u = await db.prepare(`UPDATE freports SET status = ?2 WHERE id = ?1 AND status = 'busy' AND lease = ?3`).bind(r.id, tries >= TRIES ? 'review' : 'new', L).run();
+    if (tries >= TRIES && u.meta && u.meta.changes) await notifyDev(env, `PingPongLight：私訊檢舉 #${r.id} AI 連續三次無法判定，需要人工判定（/lb/admin 的 dmreports 項目）。`);
+    return;
+  }
   const note = (v.violation ? (v.high ? '違規（嚴重）' : '違規') : '未違規') + (v.category && v.category !== '無' ? '：' + v.category : '') + (v.reason ? '。' + v.reason : '');
   if (!v.violation) { await done(TALKS_TO_REVIEWER.test(r.body) ? 'review' : 'clear', note); return; }
   // one transaction: record the violation, then act only if this run recorded it (a run whose lease was taken over does nothing)

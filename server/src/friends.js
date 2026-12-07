@@ -9,7 +9,7 @@
 import { cleanMsg, msgProblem } from './names.js';
 import { moderate, mutedUntil } from './moderate.js';
 import { cosOf, NOCOS } from './cos.js';
-import { pushReg, pushUnreg, pushFlags, pushInvite, pushSweep } from './push.js';
+import { pushReg, pushUnreg, pushLang, pushFlags, pushInvite, pushSweep } from './push.js';
 
 export async function friendSweep(env) {    // hourly (cron): expired messages; reports older than a year; strikes 180 days old
   if (!env.LB) return;
@@ -108,7 +108,7 @@ export async function relations(db, x, ids) {
   for (const row of b.results) r[row.id] = 'b';
   return r;
 }
-export const pidOf = async (db, pk) => isPk(pk) ? await db.prepare('SELECT id, name FROM players WHERE ph = ?1').bind(await sha(pk)).first() : null;
+export const pidOf = async (db, pk) => isPk(pk) ? await db.prepare('SELECT id, name, hidden FROM players WHERE ph = ?1').bind(await sha(pk)).first() : null;
 export const blockedBy = async (db, x, ids) => {     // which of ids have blocked x (their screens should not show x's phrases)
   if (!ids.length) return new Set();
   const q = ids.map((_, k) => '?' + (k + 2)).join(',');
@@ -143,6 +143,7 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
   }
 
   if (path === '/fr/push/reg') { const r = await pushReg(db, env, mine, body, now); return json(r.j, r.s); }   // device token for offline invites (src/push.js)
+  if (path === '/fr/push/lang') { const r = await pushLang(db, mine, body); return json(r.j, r.s); }   // the game's language changed: the notifications follow
   if (path === '/fr/push/unreg') { const r = await pushUnreg(db, mine, body); return json(r.j, r.s); }
 
   if (path === '/fr/add') {
@@ -289,6 +290,8 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
     if (v !== undefined && v !== 2) return bad();     // optional protocol version; only 2 (multiplayer rooms) exists
     if (!isId(id) || typeof room !== 'string' || !ROOM.test(room) || typeof song !== 'string' || !SONG.test(song) || !Number.isInteger(d) || d < 0 || d > 4) return bad();
     if (!(await areFriends(db, me.id, id))) return json({ error: 'notfriend' });
+    // the inviter must really be sitting in that room (S-16): a notification or banner that leads a friend to any room code would otherwise be possible. (No ARENA binding = a local test setup without rooms: not checked.)
+    if (env.ARENA) { let inRoom = false; try { inRoom = !!(await (await env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/who', { method: 'POST', body: JSON.stringify({ pid: me.id }) })).json()).in; } catch (e) {} if (!inRoom) return json({ error: 'noroom' }, 400); }
     const r = await hub(env, '/i/invite', { from: mine, to: id, room, song, d, v });
     if (!r) return json({ error: 'busy' }, 503);
     if (r.limited) return json({ error: 'slow' }, 429, { 'Retry-After': '5' });
@@ -316,7 +319,7 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
 const MAX_MSG = 256;                    // legitimate messages are < 100 bytes
 const BUCKET = 10, REFILL = 2, MAX_DROPS = 30;
 const MSG_PAIR_MS = 1000, MSG_MIN = 20;
-const AUTH_MS = 10000, IDLE_MS = 75000, SWEEP_MS = 30000, MAX_SOCKS = 5;
+const AUTH_MS = 10000, IDLE_MS = 75000, SWEEP_MS = 30000, MAX_SOCKS = 5, UNAUTH_MAX = 150;   // UNAUTH_MAX: connections that have not authenticated yet, all together (S-14: they cannot fill the hub)
 
 export class Hub {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.rate = new Map(); this.pairs = new Map(); this.sent = new Map(); this.said = new Map(); this.msgd = new Map(); }
@@ -335,6 +338,7 @@ export class Hub {
   async fetch(req) {
     const url = new URL(req.url);
     if (req.headers.get('Upgrade') === 'websocket') {       // the Worker only forwards /fr/ws here; /i/* is internal
+      if (this.socks().reduce((n, w) => n + (this.info(w).pid ? 0 : 1), 0) >= UNAUTH_MAX) return new Response('busy', { status: 503 });
       const pair = new WebSocketPair(), [client, server] = Object.values(pair), now = Date.now();
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ pid: 0, seen: now });

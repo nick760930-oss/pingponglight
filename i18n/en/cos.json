@@ -1,7 +1,7 @@
 {
  "full": {
   "name": "Full Version",
-  "desc": "Removes the 30% cap on every constellation; later songs still unlock when you clear them. One-time purchase: no subscription, no ads."
+  "desc": "Removes the 30% cap on every constellation; later songs still unlock in order as you clear them. One-time purchase: no subscription, no ads."
  },
  "sponsor.30": {
   "name": "Buy Me a Coffee",
@@ -305,7 +305,7 @@
  },
  "theme.aurora": {
   "name": "Aurora",
-  "desc": "Green-blue aurora curtains flow across the night sky; rainbow bubble orb, triple braid trail, starburst."
+  "desc": "Green-blue aurora curtains flow across the night sky; rainbow bubble orb, triple braid trail, starburst and a share-image frame."
  },
  "theme.city": {
   "name": "Neon City",
@@ -313,7 +313,7 @@
  },
  "theme.sakura": {
   "name": "Cherry Blossom Night",
-  "desc": "Cherry blossoms under the moon; double blossom orb, flower vine trail, bloom & fall on every hit."
+  "desc": "Cherry blossoms under the moon; double blossom orb, flower vine trail, bloom & fall on every hit, plus a share-image frame."
  },
  "theme.sea": {
   "name": "Deep Sea",
@@ -373,7 +373,7 @@
  },
  "plate.beacon": {
   "name": "Beacon",
-  "desc": "A golden nameplate from the NT$300 supporter pack."
+  "desc": "A golden nameplate for supporters."
  },
  "plate.ink": {
   "name": "Ink Wash",
@@ -393,7 +393,7 @@
  },
  "avatar.comet": {
   "name": "Comet",
-  "desc": "Clear 1,000 songs in total."
+  "desc": "Clear songs 1,000 times in total."
  },
  "avatar.twin": {
   "name": "Twin Stars",
@@ -449,7 +449,7 @@
  },
  "avatar.gold": {
   "name": "Gold Crown",
-  "desc": "From a supporter pack of NT$90 or more."
+  "desc": "For supporters."
  },
  "avatar.cons0": {
   "name": "Old Melodies Badge",
@@ -494,36 +494,36 @@
  "emote.basic": {
   "name": "Basic Pack",
   "list": [
-   "👍 Nice hit!",
-   "😮 Wow!",
-   "🤝 GG",
-   "🔁 Rematch?"
+   "👍 Good shot",
+   "😮 So surprising",
+   "🤝 Good game",
+   "🔁 Another round"
   ]
  },
  "emote.hot": {
   "name": "Hype Pack",
   "list": [
-   "🔥 On fire!",
-   "💪 Watch this!",
-   "😤 No way",
-   "⚡ Too fast!"
+   "🔥 Giving my all",
+   "💪 Watch me play",
+   "😤 Challenge me",
+   "⚡ Too fast"
   ]
  },
  "emote.cute": {
   "name": "Cute Pack",
   "list": [
-   "🥰 So good",
-   "🙈 Oops, missed",
-   "🎉 Yay~",
-   "🍵 Break time"
+   "🥰 Wonderful",
+   "🙈 My mistake",
+   "🎉 Excellent",
+   "🍵 Taking a break"
   ]
  },
  "emote.music": {
   "name": "Music Pack",
   "list": [
-   "🎵 Nice rhythm",
-   "🎹 Sounds great",
-   "🥁 Got the beat",
+   "🎵 Great rhythm",
+   "🎹 Sounds lovely",
+   "🥁 Keeping the beat",
    "🎼 One more song"
   ]
  },
@@ -560,7 +560,7 @@
   "desc": "Clear a song you have never cleared before on Hard or higher the first time."
  },
  "title.heaven": {
-  "desc": "Complete all 10 constellations and reveal all 6 bonus constellations, and the golden Musical Note appears."
+  "desc": "Complete all 10 regular constellations and reveal all 6 bonus constellations, and the golden Musical Note appears."
  },
  "title.hair": {
   "name": "Rainbow Rider",
@@ -601,48 +601,48 @@
  "emote.lv5": {
   "name": "Applause Pack",
   "list": [
-   "👏 Brilliant!",
-   "👏 Nice hit!",
-   "👏 Lovely!",
-   "👏 Bravo to you"
+   "👏 Brilliant",
+   "👏 Good shot",
+   "👏 Beautifully done",
+   "👏 Applause for you"
   ]
  },
  "emote.lv55": {
   "name": "Encore Pack",
   "list": [
-   "🎵 Encore!",
+   "🎵 Encore",
    "🎵 One more song",
-   "👏 Sounds great!",
-   "🎵 More, please"
+   "👏 Beautiful music",
+   "🎵 I would love more"
   ]
  },
  "emote.lv95": {
   "name": "Curtain Call Pack",
   "list": [
    "🙇 Thank you all",
-   "👏 Thanks for playing",
+   "👏 Thank you for joining",
    "🎵 A perfect finale",
    "✨ See you next time"
   ]
  },
  "avatar.lv10": {
-  "name": "Frame · Bronze",
+  "name": "Avatar Frame · Bronze",
   "desc": "A bronze double-ring frame."
  },
  "avatar.lv30": {
-  "name": "Frame · Silver",
+  "name": "Avatar Frame · Silver",
   "desc": "A silver frame with tick marks."
  },
  "avatar.lv50": {
-  "name": "Frame · Gold",
+  "name": "Avatar Frame · Gold",
   "desc": "A gold gradient frame with stars at the corners."
  },
  "avatar.lv70": {
-  "name": "Frame · Platinum",
+  "name": "Avatar Frame · Platinum",
   "desc": "A platinum gradient frame over radiating light."
  },
  "avatar.lv90": {
-  "name": "Frame · Starlight",
+  "name": "Avatar Frame · Starlight",
   "desc": "A starlight frame whose light never stops flowing."
  },
  "orb.lv15": {

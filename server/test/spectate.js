@@ -42,8 +42,8 @@ const FIN = { t: 'fin', s: 100, ok: true, acc: 90, rank: 'A', mc: 5 };
   S(P[0], FIN); await sleep(200);
   m = mark(P[1]); S(P[0], { t: 'watch', i: 1 }); await sleep(250);
   ok(since(P[1], m, 'wcnt').length === 1 && last(P[1], 'wcnt').n === 1, 'watch accepted: target gets wcnt n=1');
-  m = mark(P[2]); S(P[2], { t: 'v', g: 2, s: 9 }); S(P[1], { t: 'v', g: 7, b: [[0.1, 0.2], [0.3, 0.4]], e: [[0, 0.5, 0.5]], s: 50, c: 3, l: 90, k: ['orb.star'] }); await sleep(250);
-  const got = of(P[0], 'v'); ok(got.length === 1 && got[0].i === 1 && got[0].g === 7 && got[0].b.length === 2 && got[0].s === 50, 'v from the watched seat reaches the watcher with i = sender: ' + JSON.stringify(got[0] || null));
+  m = mark(P[2]); S(P[2], { t: 'v', g: 2, s: 9 }); S(P[1], { t: 'v', g: 1, b: [[0.1, 0.2], [0.3, 0.4]], e: [[0, 0.5, 0.5]], s: 50, c: 3, l: 90, k: ['orb.star'] }); await sleep(250);
+  const got = of(P[0], 'v'); ok(got.length === 1 && got[0].i === 1 && got[0].g === 1 && got[0].b.length === 2 && got[0].s === 50, 'v from the watched seat reaches the watcher with i = sender: ' + JSON.stringify(got[0] || null));
   ok(of(P[1], 'v').length === 0 && of(P[2], 'v').length === 0 && of(P[3], 'v').length === 0, 'v goes only to whoever watches the sender (not the sender, not others, not a seat nobody watches)');
   // second watcher, switching, counts
   S(P[1], { t: 'fin', s: 50, ok: false, acc: 10, rank: 'D', mc: 1 }); await sleep(250);
@@ -58,11 +58,11 @@ const FIN = { t: 'fin', s: 100, ok: true, acc: 90, rank: 'A', mc: 5 };
   m = mark(P[1]); S(P[1], { t: 'watch', i: 1 }); S(P[1], { t: 'watch', i: 0 }); S(P[1], { t: 'watch', i: 6 }); S(P[1], { t: 'watch', i: 'x' }); await sleep(300);
   const we = since(P[1], m, 'wend').map(x => x.i); ok(we.join() === '1,0,6', 'watching self, a finished seat or an empty seat answers wend: ' + we.join());
   // size and frequency limits (watcher P0 watches seat 2)
-  m = mark(P[0]); const pad = n => '{"t":"v","g":1,"x":"' + 'a'.repeat(n) + '"}';
-  S(P[2], pad(978)); await sleep(150); const sz1 = since(P[0], m, 'v').length;
+  m = mark(P[0]); const pad = n => '{"t":"v","g":1,"b":[],"x":"' + 'a'.repeat(n) + '"}';
+  S(P[2], pad(971)); await sleep(150); const sz1 = since(P[0], m, 'v').length;
   ok(sz1 === 1 && P[2].closed === null, 'a frame of exactly 1000 bytes is delivered (' + sz1 + ')');
   // a burst (frames queued behind a network stall): the bucket holds 150, the rest is dropped silently without a kick
-  await sleep(8000); m = mark(P[0]); for (let i = 0; i < 200; i++) S(P[2], { t: 'v', g: i }); await sleep(800);
+  await sleep(8000); m = mark(P[0]); for (let i = 0; i < 200; i++) S(P[2], { t: 'v', g: 1 + i * 0.002, b: [] }); await sleep(800);   // S-05: g stays between the round clock and never goes back
   const fr = since(P[0], m, 'v').length; ok(fr >= 140 && fr <= 165 && P[2].closed === null, 'a 200-frame burst: about 150 get through (' + fr + ') and no flood kick');
   // a finished seat's frames are dropped
   m = mark(P[0]); S(P[1], { t: 'v', g: 1 }); await sleep(200); ok(since(P[0], m, 'v').length === 0, 'a finished seat cannot send v');

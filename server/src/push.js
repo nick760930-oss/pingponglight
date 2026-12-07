@@ -23,6 +23,7 @@ const pemBytes = pem => {                              // a .p8 file; a secret p
 // The cache holds the Promise, so requests that arrive together share one signing; a failed one is dropped at once (the next request tries again).
 let jwtMemo = null;                                    // { sig: what it was made from, at, p: Promise of the jwt }
 export const pushStats = { signs: 0 };                 // how many tokens were really signed (tests)
+export const dropJwt = () => { jwtMemo = null; };       // APNs said the provider token is no good: the next send signs a new one
 export function apnsJwt(env, now) {
   const sig = env.APNS_KEY_ID + '|' + env.APNS_TEAM_ID + '|' + env.APNS_KEY;
   if (jwtMemo && jwtMemo.sig === sig && now - jwtMemo.at < JWT_MS && now >= jwtMemo.at) return jwtMemo.p;
@@ -71,6 +72,12 @@ export async function pushReg(db, env, me, body, now) {
   } catch (err) { return { s: 503, j: { error: 'off' } }; }   // no table yet (migration 0016 not applied)
   return { s: 200, j: { ok: true } };
 }
+// The player changed the game's language: every token of theirs now gets notifications in it (no token needed: the page does not have to ask the phone again). body: { lang }
+export async function pushLang(db, me, body) {
+  if (!LANGS.includes(body.lang)) return { s: 400, j: { error: 'bad' } };
+  try { await db.prepare('UPDATE push_tokens SET lang = ?2 WHERE pid = ?1').bind(me.id, body.lang).run(); } catch (err) { return { s: 503, j: { error: 'off' } }; }
+  return { s: 200, j: { ok: true } };
+}
 export async function pushUnreg(db, me, body) {          // only the caller's own token can be removed
   const { token } = body;
   if (typeof token !== 'string' || !TOKEN.test(token)) return { s: 400, j: { error: 'bad' } };
@@ -97,15 +104,21 @@ export async function pushSweep(env, now) {              // hourly (friendSweep)
 // ---- sending ----
 async function sendOne(env, t, from, to, room, song, d, now) {   // 'ok' | 'dead' (token refused for good: deleted) | 'timeout' (Apple may still deliver it) | 'err'
   try {
-    const name = from.name, body = { aps: { alert: { title: 'PingPongLight', body: pushText(t.lang, name, song) }, sound: 'default' }, room, from: from.id, song, d, ts: now };
+    const name = from.name, body = { aps: { alert: { body: pushText(t.lang, name, song) }, sound: 'default' }, room, from: from.id, song, d, ts: now };
     const r = await fetch(apnsBase(env, t.env) + '/3/device/' + t.token, {
       method: 'POST', signal: AbortSignal.timeout(APNS_TIMEOUT), body: JSON.stringify(body),
       headers: { authorization: 'bearer ' + await apnsJwt(env, now), 'apns-topic': TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
         'apns-expiration': String(Math.floor(now / 1000) + TTL_S), 'apns-collapse-id': 'inv' + from.id, 'content-type': 'application/json' },
     });
     if (r.status === 200) return 'ok';
-    let reason = ''; try { reason = (await r.json()).reason || ''; } catch (e) {}
+    let reason = '', j = null; try { j = await r.json(); reason = (j && j.reason) || ''; } catch (e) {}
+    // 403 ExpiredProviderToken / InvalidProviderToken: our cached provider token is no good (a clock step, a key change): drop it so the next send signs a new one.
+    // (429 TooManyProviderTokenUpdates is the opposite problem: signing again would make it worse, so the cache stays.)
+    if (r.status === 403 && (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken')) dropJwt();
     if (r.status === 410 || reason === 'BadDeviceToken' || reason === 'DeviceTokenNotForTopic') {
+      // 410 Unregistered carries "timestamp": when Apple found the token dead. A token the app registered AGAIN after that moment (every launch registers) is alive: keep it.
+      let gone = 0; if (r.status === 410) { try { gone = Number(j && j.timestamp) || 0; } catch (e) {} }
+      if (r.status === 410 && gone > 0 && t.ts > gone) return 'err';
       try { await env.LB.prepare('DELETE FROM push_tokens WHERE token = ?1').bind(t.token).run(); } catch (e) {}
       return 'dead';
     }
@@ -123,7 +136,7 @@ export async function pushInvite(db, env, me, to, room, song, d, now) {
     const p = await db.prepare('SELECT hidden FROM players WHERE id = ?1').bind(me.id).first();
     if (!p || p.hidden) return 'none';                  // a hidden nickname never reaches a lock screen
     if (await db.prepare('SELECT 1 FROM fblocks WHERE (pid = ?1 AND target = ?2) OR (pid = ?2 AND target = ?1)').bind(me.id, to).first()) return 'none';
-    toks = (await db.prepare(`SELECT token, lang, env FROM push_tokens WHERE pid = ?1 ORDER BY ts DESC LIMIT ${MAX_TOKENS}`).bind(to).all()).results;
+    toks = (await db.prepare(`SELECT token, lang, env, ts FROM push_tokens WHERE pid = ?1 ORDER BY ts DESC LIMIT ${MAX_TOKENS}`).bind(to).all()).results;
   } catch (e) { return 'none'; }                        // no table
   if (!toks.length) return 'none';
   let row;

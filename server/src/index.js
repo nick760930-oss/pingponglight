@@ -21,6 +21,7 @@ import { handleLv, levelSweep, misconfigured } from './level.js';
 import { handleAi, aiSweep } from './aiapi.js';
 import * as AI from './ai.js';
 import { srcSweep } from './visits.js';
+import { reportDigest } from './notify.js';
 export { Hub } from './friends.js';   // presence Durable Object (friends)
 export { Arena, Lobby } from './arena.js';   // v2 multiplayer rooms (2..8) and lobby
 const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';          // no 0/O/1/I/L
@@ -56,7 +57,7 @@ async function limited(env, key) {    // true when this key is over its limit
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([friendSweep(env), moderate(env, 20), bugSweep(env), reportSweep(env), levelSweep(env), aiSweep(env), srcSweep(env, AI.dayOf(Date.now()))])); },   // hourly (wrangler.toml [triggers])
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([friendSweep(env), moderate(env, 20), bugSweep(env), reportSweep(env), levelSweep(env), aiSweep(env), srcSweep(env, AI.dayOf(Date.now())), reportDigest(env)])); },   // hourly (wrangler.toml [triggers])
   async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get('Origin');
     if (misconfigured(env)) { console.error('IAP_ON=1 and SHOP_TEST=1 at the same time: purchases would be live while every item is free. Refusing all requests (set SHOP_TEST to 0).'); return new Response('misconfigured', { status: 503, headers: BASE_H }); }
@@ -65,7 +66,7 @@ export default {
       if (!admin && !okOrigin(origin, env)) return new Response('forbidden', { status: 403, headers: BASE_H });
       const H = admin ? BASE_H : cors(origin);
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
-      return handleLb(req, env, url.pathname, clientKey(req), origin, H, limited);
+      return handleLb(req, env, url.pathname, clientKey(req), origin, H, limited, ctx);
     }
     if (url.pathname.startsWith('/ai/')) {           // AI opponents: stats, top 100, profile card, my rank (src/aiapi.js)
       if (!okOrigin(origin, env)) return new Response('forbidden', { status: 403, headers: BASE_H });
@@ -118,7 +119,7 @@ export default {
       const lob = (path, init) => env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch('https://lobby' + path, init);
       if (url.pathname === '/m/new') {
         if (await limited(env, 'mnew:' + who)) return Response.json({ error: 'slow down' }, { status: 429, headers: { ...H, 'Retry-After': '60' } });
-        const o = { pub: P.get('pub') === '1', max: num('max', 6, 2, 8), di: num('di', 1, 0, 4), qm: false };
+        const o = { pub: P.get('pub') === '1', max: num('max', 6, 2, 8), di: num('di', 1, 0, 4), qm: false, song: P.get('song') || '' };   // song: the host's own pick among the songs unlocked on their account (the room's first song); anything unknown falls back to a random one
         for (let i = 0; i < 4; i++) { const c = code4(); if (await claim(c, o)) return Response.json({ code: c }, { headers: H }); }
         return Response.json({ error: 'busy' }, { status: 503, headers: H });
       }
@@ -149,7 +150,9 @@ export default {
         if (await limited(env, 'mws:' + who)) return new Response('slow down', { status: 429, headers: { ...BASE_H, 'Retry-After': '60' } });
         const spec = AI.aiRoomByCode(mw[1], Date.now());   // a listed AI room: it is created now, with its host AI (a live room with that code is left as it is)
         if (spec) { try { await claim(mw[1], { ai: { song: spec.song, di: spec.di, max: spec.max, ais: spec.ais } }); } catch (e) {} }
-        return env.ARENA.get(env.ARENA.idFromName(mw[1])).fetch(req);
+        const ar = await env.ARENA.get(env.ARENA.idFromName(mw[1])).fetch(req);
+        if (ar.status === 404) { await limited(env, 'mws:' + who); await limited(env, 'mws:' + who); await limited(env, 'mws:' + who); }   // a code that is no room: three more requests off this network's mws budget (30 a minute), so guessing 4-character codes gets about 7 tries a minute (S-15)
+        return ar;
       }
       return new Response('not found', { status: 404, headers: BASE_H });
     }

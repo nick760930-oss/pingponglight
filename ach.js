@@ -11,7 +11,7 @@
 'use strict';
 const G=window.PPLG,C=window.PPLC,D=window.PPLACH;if(!G||!D||!Array.isArray(D.list))return;
 const $=s=>document.querySelector(s),esc=G.esc,LS='ppl-ach-';
-const BY={};for(const a of D.list)BY[a.id]=a;
+const BY=Object.create(null);for(const a of D.list)BY[a.id]=a;
 const TN=TXA(['','銅','銀','金','傳說']);
 const aO=a=>PPLI18N.ach(a.id),aName=a=>{const o=aO(a);return o&&o.name||a.name},aDesc=a=>{const o=aO(a);return o&&o.desc||a.desc},aRew=a=>{const o=aO(a);return o&&o.reward||TX(a.reward)};   // shown texts: the translation when there is one, else the Chinese in the data
 const jget=(k,d)=>{try{const v=JSON.parse(G.lsGet(LS+k)||'null');return v==null?d:v}catch(e){return d}};
@@ -48,7 +48,7 @@ async function upload(){
   const ids=Object.keys(LOC);                             // may be empty: the server still looks again and hands out rewards that moved or are new
   upBusy=true;
   try{
-    const r=await G.api('/ach/sync',{local:ids.slice(0,200),pk:G.pkey()},8000);
+    const r=await G.apiPk('/ach/sync',{local:ids.slice(0,200)},8000);
     if(r&&r.ok&&Array.isArray(r.ach)){
       const before=new Set(Object.keys(SRV));setServer(r);
       if(window.PPLSHOP&&window.PPLSHOP.apply)window.PPLSHOP.apply(r);
@@ -63,10 +63,12 @@ const NQ=[];                                              // notices waiting for
 function grant(id){
   const a=BY[id];if(!a||a.chk!=='l'||earned(id)||soon(a))return false;
   LOC[id]=Date.now();jset('loc',LOC);note(id);flush();if(pageOn())render();return true}
-function note(id){const a=BY[id];if(!a)return;NQ.push(id);if(!G.busy())showNotes()}
+function note(id){const a=BY[id];if(!a)return;NQ.push(id);if(!G.busy())setTimeout(showNotes,450)}   // after the screen that caused it has opened, so showNotes can see what is on top (U-05)
 // the result screen asks for the waiting notices when it appears (and a notice also appears at once outside a run)
+let coverT=0;
 function showNotes(){
   const box=$('#achPop');if(!box)return;
+  if(NQ.length&&G.cover&&G.cover()){clearTimeout(coverT);coverT=setTimeout(showNotes,1200);return}   // not over a result card, level-up card, the sky or the shop: wait until it is closed (U-05)
   while(NQ.length&&box.children.length<3){
     const a=BY[NQ.shift()];if(!a)continue;
     const e=document.createElement('div');e.className='achNote';e.setAttribute('role','status');

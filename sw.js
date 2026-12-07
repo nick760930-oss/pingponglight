@@ -24,6 +24,7 @@ const PRECACHE = [
   'privacy.html',
   'credits.en.html', 'privacy.en.html', 'credits.ja.html', 'privacy.ja.html',
   'terms.html', 'terms.en.html', 'terms.ja.html',
+  'tokushoho.html', 'tokushoho.en.html', 'tokushoho.ja.html',
   'ai_stars.webp', 'ai_aurora.webp', 'ai_sea.webp', 'ai_sakura.webp', 'ai_lava.webp',
   'ai_snow.webp', 'ai_candy.webp', 'ai_nebula.webp', 'ai_paper.webp', 'ai_mysky.webp',
   'meteor_1.webp', 'meteor_2.webp', 'meteor_3.webp',

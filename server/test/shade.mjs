@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { fresh } from './human.mjs';
 import { handleLb } from '../src/lb.js';
 import { inviteDone, INV_CAP, cleanCode } from '../src/shade.js';
 import { CHARTS } from '../src/charts.js';
@@ -25,6 +26,7 @@ const DB = { prepare: q => new Stmt(q), async batch(list) { const out = []; sql.
 const env = { LB: DB, LB_SECRET: 'shade-test-secret' };
 let net = 0;
 async function post(path, body, who = '203.0.113.' + (++net % 250 + 1), limited = async () => false) {
+  if (path === '/lb/submit' && body && Array.isArray(body.log)) body = { ...body, log: fresh(body.log) };   // (tests reuse one log for several players: see human.mjs)
   const r = await handleLb(new Request('http://t' + path, { method: 'POST', body: JSON.stringify(body) }), env, path, who, null, {}, limited);
   return { s: r.status, j: await r.json() };
 }
@@ -119,17 +121,17 @@ const codeOf = async p => (await post('/lb/inv', { pk: p.pk })).j.code;
 // a real first clear through /lb/submit finishes the invitation (the answer says inv: 1), a second clear does not
 {
   const b64u = b => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const ticket = (song, d, ageMs) => { const p = [song, d, Date.now() - ageMs, crypto.randomBytes(8).toString('hex')].join('.'); return p + '.' + b64u(crypto.createHmac('sha256', env.LB_SECRET).update(p).digest()); };
+  const ticket = (song, d, ageMs, P) => { const nonce = crypto.randomBytes(8).toString('hex'), ts = Date.now() - ageMs; sql.prepare('INSERT INTO runs (nonce, pid, song, d, ts, done, m, ph) VALUES (?, ?, ?, ?, ?, 0, 1, ?)').run(nonce, P.id, song, d, ts, crypto.createHash('sha256').update(P.pk).digest('hex')); const p = [song, d, ts, nonce, P.id].join('.'); return p + '.' + b64u(crypto.createHmac('sha256', env.LB_SECRET).update(p).digest()); };
   function humanLog(n, spread = 30, seed = 1) {
     let x = seed; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
     return Array.from({ length: n }, () => { const e = Math.round((rnd() + rnd() + rnd() - 1.5) * spread * 1.6), a = Math.abs(e); const m = a < 45 ? 3 : a < 90 ? 2 : a < 150 ? 1.2 : 1; return [e, Math.round(100 * m * (1 + rnd()))]; });
   }
   const A = await player(), B = await player(); await post('/lb/redeem', { pk: B.pk, code: await codeOf(A) });
-  const r1 = await post('/lb/submit', { run: ticket(S, D, 120e3), pk: B.pk, log: humanLog(N, 30, 7) });
+  const r1 = await post('/lb/submit', { run: ticket(S, D, 120e3, B), pk: B.pk, log: humanLog(N, 30, 7) });
   ok(r1.j.ok === true && r1.j.inv === 1, 'first clear through /lb/submit: inv 1 (' + JSON.stringify(r1.j).slice(0, 120) + ')');
   const has = id => qa("SELECT 1 FROM ents WHERE pid = ? AND item = 'hit.companion'", id).length;
   ok(has(A.id) === 1 && has(B.id) === 1, 'both got hit.companion');
-  const r2 = await post('/lb/submit', { run: ticket(S, D, 120e3), pk: B.pk, log: humanLog(N, 30, 9) });
+  const r2 = await post('/lb/submit', { run: ticket(S, D, 120e3, B), pk: B.pk, log: humanLog(N, 30, 9) });
   ok(r2.j.ok === true && !r2.j.inv, 'a second clear: no inv flag');
   ok(q1('SELECT done FROM invites WHERE invitee = ?', B.id).done === 1, 'invitation done');
 }

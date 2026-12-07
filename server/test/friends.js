@@ -34,6 +34,13 @@ async function player(name) {
   return { pk: k, id: r.j.id, name: r.j.name, code: me.j.code };
 }
 const list = async p => (await post('/fr/list', { pk: p.pk })).j;
+// S-16: an invite is only taken from somebody who sits in that room: open a real room (GET /m/new) and a seat in it (socket, hello, auth); the socket stays open
+async function seat(p) {
+  const r = await fetch(BASE + '/m/new?v=67&max=8', { signal: AbortSignal.timeout(10000), headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }), code = (await r.json()).code;
+  const ws = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + code + '?v=67', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => res(w)); w.on('error', () => res(w)); });
+  S(ws, { t: 'hello', v: 67 }); S(ws, { t: 'auth', pk: p.pk }); await waitFor(() => last(ws, 'room')); await sleep(700);
+  return code;
+}
 async function online(p, st, song) {
   const ws = await conn(); S(ws, { t: 'auth', pk: p.pk }); await waitFor(() => last(ws, 'hi'));
   if (st) S(ws, { t: 'st', s: st, song: song === undefined ? null : song });
@@ -136,13 +143,15 @@ async function online(p, st, song) {
   ok(lb.friends.find(f => f.id === A.id).name === A.name && !('pk' in fa) && !('ph' in fa), 'friend row has no keys');
   S(ws1, { t: 'st', s: 'play', song: null }); await sleep(300);
   ok((await list(B)).friends[0].st === 'play' && (await list(B)).friends[0].song === null, 'status change and null song');
-  const inv = { id: B.id, room: 'K7P2', song: 'minuetg', d: 2 };
+  const RA = await seat(A);
+  const nr = await post('/fr/invite', { pk: A.pk, id: B.id, room: 'K7P2', song: 'minuetg', d: 2 }); ok(nr.s === 400 && nr.j.error === 'noroom', 'S-16: invite to a room the inviter does not sit in: 400 noroom');
+  const inv = { id: B.id, room: RA, song: 'minuetg', d: 2 };
   const t0 = Date.now();
   const iv = await post('/fr/invite', { pk: A.pk, ...inv });
   ok(iv.j.ok === true && iv.j.delivered === true, 'invite delivered');
   ok(await waitFor(() => last(ws2, 'inv')), 'B socket receives inv');
   const m = last(ws2, 'inv');
-  ok(m && m.from.id === A.id && m.from.name === A.name && m.room === 'K7P2' && m.song === 'minuetg' && m.d === 2 && m.exp > t0 + 55000 && m.exp < Date.now() + 61000, 'inv fields: ' + JSON.stringify(m));
+  ok(m && m.from.id === A.id && m.from.name === A.name && m.room === RA && m.song === 'minuetg' && m.d === 2 && m.exp > t0 + 55000 && m.exp < Date.now() + 61000, 'inv fields: ' + JSON.stringify(m));
   ok((await post('/fr/invite', { pk: A.pk, ...inv })).s === 429, 'second invite within 5 s to the same friend: 429');
   S(ws2, { t: 'st', s: 'menu', song: null });
   ok((await post('/fr/decline', { pk: B.pk, id: A.id })).j.ok, 'B declines');
@@ -158,7 +167,7 @@ async function online(p, st, song) {
   const ws3 = await online(B, 'menu'); let sent = 0, limitedAt = 0;
   // pair spacing is 5 s, so the cap needs many different recipients: befriend a few extra players
   const extra = []; for (let i = 0; i < 22; i++) { const p = await player('E'); extra.push(p); await post('/fr/add', { pk: A.pk, code: p.code }); await post('/fr/respond', { pk: p.pk, id: A.id, accept: true }); }
-  for (const p of extra) { const x = await post('/fr/invite', { pk: A.pk, id: p.id, room: 'ABCD', song: 'minuetg', d: 0 }); if (x.j.ok) sent++; else if (x.s === 429 && !limitedAt) limitedAt = sent; }
+  for (const p of extra) { const x = await post('/fr/invite', { pk: A.pk, id: p.id, room: RA, song: 'minuetg', d: 0 }); if (x.j.ok) sent++; else if (x.s === 429 && !limitedAt) limitedAt = sent; }
   ok(limitedAt >= 17 && limitedAt <= 19 && sent === limitedAt, 'sender capped at 20 invites per minute (sent ' + sent + ' more after the earlier ones)');
   ws3.close();
   // oversized and binary messages close the socket

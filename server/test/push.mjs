@@ -2,9 +2,9 @@
 //   node test/push.mjs        (npm run test:push)
 // Starts everything itself: a mock APNs server, three local Workers (wrangler dev, each with its own throw-away local database) and checks the database
 // files directly (node:sqlite). Needs wrangler (from ../node_modules, or WRANGLER_JS=path/to/wrangler.js) and `ws` (../node_modules/ws, or WS_DIR=dir that holds ws).
-//   A  everything on                  (secrets, migration 0015)
-//   B  secrets set, but migration 0015 never applied  (the tables are dropped)
-//   C  migration 0015 applied, secrets missing
+//   A  everything on                  (secrets, migration 0016)
+//   B  secrets set, but migration 0016 never applied  (the tables are dropped)
+//   C  migration 0016 applied, secrets missing
 // Nothing here talks to Apple: APNS_URL points the Worker at the mock (only a loopback address is accepted by src/push.js).
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -44,6 +44,9 @@ const mock = createServer((rq, rs) => {
     const send = (s, reason) => { rs.writeHead(s, { 'content-type': 'application/json' }); rs.end(reason ? JSON.stringify({ reason }) : ''); };
     const k = token.slice(0, 2);
     if (k === 'a0') return send(410, 'Unregistered');
+    if (k === 'a1') { rs.writeHead(410, { 'content-type': 'application/json' }); return void rs.end(JSON.stringify({ reason: 'Unregistered', timestamp: Date.now() + 3600e3 })); }   // Apple found it dead AFTER we stored it: delete
+    if (k === 'a2') { rs.writeHead(410, { 'content-type': 'application/json' }); return void rs.end(JSON.stringify({ reason: 'Unregistered', timestamp: 1000 })); }   // dead long before the app registered it again: keep
+    if (k === 'e1') return send(403, 'ExpiredProviderToken');
     if (k === 'b0') return send(400, 'BadDeviceToken');
     if (k === 'c0') return send(400, 'DeviceTokenNotForTopic');
     if (k === 'd0') return send(500, 'InternalServerError');
@@ -83,9 +86,19 @@ const mk = BASE => {
   const befriend = async (a, b) => { await post('/fr/add', { pk: a.pk, code: b.code }); await post('/fr/respond', { pk: b.pk, id: a.id, accept: true }); };
   const list = async p => (await post('/fr/list', { pk: p.pk })).j;
   const reg = (p, token, lang = 'zh', env = 'prod') => post('/fr/push/reg', { pk: p.pk, token, lang, env });
-  const inv = (a, b, o = {}) => post('/fr/invite', { pk: a.pk, id: b.id, room: 'K7P2', song: 'minuetg', d: 2, push: true, ...o });
+  // S-16: the server only takes an invite from somebody who sits in that room. So the inviter first opens a real room (GET /m/new) and a seat in it (socket + hello + auth); the sockets stay open until the end.
+  const seats = [];
+  const seat = async p => {
+    if (p.room) return p.room;
+    const r = await fetch(BASE + '/m/new?v=67&max=8', { signal: AbortSignal.timeout(20000), headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); const code = (await r.json()).code;
+    const ws = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + code + '?v=67', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => res(w)); w.on('error', () => res(w)); });
+    ws.send(JSON.stringify({ t: 'hello', v: 67 })); ws.send(JSON.stringify({ t: 'auth', pk: p.pk }));
+    await waitFor(() => ws.msgs.some(m => m.t === 'room'), 4000); await sleep(700);
+    seats.push(ws); p.room = code; return code;
+  };
+  const inv = async (a, b, o = {}) => post('/fr/invite', { pk: a.pk, id: b.id, room: o.room || await seat(a), song: 'minuetg', d: 2, push: true, ...o });
   const online = async p => { const ws = await conn(); ws.send(JSON.stringify({ t: 'auth', pk: p.pk })); await waitFor(() => ws.msgs.some(m => m.t === 'hi')); return ws; };
-  return { post, list, player, befriend, reg, inv, online, waitFor };
+  return { post, list, player, befriend, reg, inv, online, waitFor, seat, seats };
 };
 
 let root = null;
@@ -211,6 +224,7 @@ let root = null;
   await A.reg(bob, tBob, 'zh', 'prod'); hits.length = 0;
   r = await A.inv(ann, bob, { push: undefined });
   ok(r.j.ok === true && r.j.delivered === false && !('push' in r.j) && Object.keys(r.j).length === 2, 'invite without push: answer exactly as before ' + JSON.stringify(r.j));
+  r = await A.inv(ann, bob, { room: 'K7P2' }); ok(r.s === 400 && r.j.error === 'noroom' && hits.length === 0, 'S-16: an invite to a room the inviter does not sit in: 400 noroom, nothing sent');
   r = await A.inv(ann, bob, { push: false }); ok(!('push' in r.j) && hits.length === 0, 'push:false: no push key, nothing sent');
   r = await A.inv(ann, bob, { push: 'yes' }); ok(!('push' in r.j) && hits.length === 0, "push:'yes' (not true) is not a request");
   r = await A.inv(ann, bob, { push: 1 }); ok(!('push' in r.j) && hits.length === 0, 'push:1 is not a request');
@@ -228,8 +242,8 @@ let root = null;
   ok(Math.abs(+hd['apns-expiration'] - (Math.floor(now / 1000) + 600)) <= 15, 'expiration = about 10 minutes from now');
   ok(hd['apns-collapse-id'] === 'inv' + ann.id, 'collapse-id is the sender: ' + hd['apns-collapse-id']);
   ok(/^bearer /.test(hd.authorization) && verify(hd.authorization.slice(7)) && dec(hd.authorization.slice(7).split('.')[0]).kid === KID && dec(hd.authorization.slice(7).split('.')[1]).iss === TEAM, 'authorization: valid ES256 provider token');
-  ok(h.body.aps.alert.title === 'PingPongLight' && h.body.aps.alert.body === P.pushText('zh', ann.name, 'minuetg') && h.body.aps.sound === 'default', 'alert: title and zh text ' + h.body.aps.alert.body);
-  ok(h.body.room === 'K7P2' && h.body.from === ann.id && h.body.song === 'minuetg' && h.body.d === 2 && Math.abs(h.body.ts - now) < 20000 && Object.keys(h.body).sort().join() === 'aps,d,from,room,song,ts', 'payload: room, from, song, d, ts only');
+  ok(!('title' in h.body.aps.alert) && h.body.aps.alert.body === P.pushText('zh', ann.name, 'minuetg') && h.body.aps.sound === 'default', 'alert: title and zh text ' + h.body.aps.alert.body);
+  ok(h.body.room === ann.room && h.body.from === ann.id && h.body.song === 'minuetg' && h.body.d === 2 && Math.abs(h.body.ts - now) < 20000 && Object.keys(h.body).sort().join() === 'aps,d,from,room,song,ts', 'payload: room, from, song, d, ts only');
   ok(!JSON.stringify(r.j).includes(tBob) && !JSON.stringify(r.j).includes(PEM.slice(30, 60)), 'invite answer holds no token or key');
   const lg = db.all('SELECT * FROM push_log');
   ok(lg.length === 1 && lg[0].frm === ann.id && lg[0].to === bob.id, 'one push_log row');
@@ -274,6 +288,22 @@ let root = null;
     ok(r.j.push === 'fail' && db.get('SELECT 1 FROM push_tokens WHERE token = ?', t), label + ": 'fail', token NOT deleted");
     ok(!db.get('SELECT 1 FROM push_log WHERE "to" = ?', p.id), label + ': the quota is given back so the player can try again');
   }
+  // 410 carries Apple's timestamp: a token registered again after it is alive
+  { const p = await A.player('Gone'), s = await sender(p), t = tok('a1'); await A.reg(p, t); r = await A.inv(s, p);
+    ok(r.j.push === 'none' && !db.get('SELECT 1 FROM push_tokens WHERE token = ?', t), '410 with a timestamp newer than the stored token: deleted'); }
+  { const p = await A.player('Back'), s = await sender(p), t = tok('a2'); await A.reg(p, t); r = await A.inv(s, p);
+    ok(r.j.push === 'fail' && db.get('SELECT 1 FROM push_tokens WHERE token = ?', t) && !db.get('SELECT 1 FROM push_log WHERE "to" = ?', p.id), '410 with a timestamp older than the stored token (registered again since): token kept, no quota used'); }
+  // 403 ExpiredProviderToken: the cached provider token is dropped, the next send signs a new one
+  { const p = await A.player('Exp'), s = await sender(p), t = tok('e1'); await A.reg(p, t); r = await A.inv(s, p);
+    ok(r.j.push === 'fail' && db.get('SELECT 1 FROM push_tokens WHERE token = ?', t), '403 ExpiredProviderToken: fail, token kept');
+    const p2 = await A.player('Exp2'), s2 = await sender(p2), t2 = tok(); await A.reg(p2, t2); r = await A.inv(s2, p2);
+    ok(r.j.push === 'sent' && hitsFor(t)[0].headers.authorization !== hitsFor(t2)[0].headers.authorization, 'after 403 ExpiredProviderToken the next send uses a freshly signed provider token'); }
+  // the language follows the game
+  { const p = await A.player('Lang'), s = await sender(p), t = tok(); await A.reg(p, t, 'zh');
+    ok((await A.post('/fr/push/lang', { pk: p.pk, lang: 'fr' })).s === 400, 'lang: unknown language refused');
+    ok((await A.post('/fr/push/lang', { pk: p.pk, lang: 'en' })).j.ok && db.get('SELECT lang FROM push_tokens WHERE token = ?', t).lang === 'en', 'lang: every token of the player switches to the new language');
+    r = await A.inv(s, p); ok(r.j.push === 'sent' && hitsFor(t)[0].body.aps.alert.body.includes('invited you'), 'lang: the next notification is in the new language');
+    ok((await A.post('/fr/push/lang', { pk: pk(), lang: 'en' })).j.error === 'noname', 'lang: unregistered key -> noname'); }
   { const p = await A.player('Slow'), s = await sender(p), t = tok('f0'); await A.reg(p, t);
     const s0 = Date.now(); r = await A.inv(s, p); const dt = Date.now() - s0;
     ok(db.get('SELECT COUNT(*) n FROM push_log WHERE "to" = ?', p.id).n === 1, 'a timeout does NOT give the quota back (Apple may still deliver it)');
@@ -355,7 +385,7 @@ let root = null;
     ok(db.get('SELECT COUNT(*) n FROM push_tokens WHERE pid = ?', v.id).n === 1, 'the other player keeps their token');
     // moderator delete too
     const w2 = await A.player('Wipe2'); await A.reg(w2, tok()); db.run('INSERT INTO push_log (frm, "to", ts) VALUES (?, ?, ?)', 1, w2.id, Date.now());
-    ok((await admin({ op: 'delete', id: w2.id })).j.ok && db.get('SELECT COUNT(*) n FROM push_tokens WHERE pid = ?', w2.id).n === 0 && db.get('SELECT COUNT(*) n FROM push_log WHERE "to" = ?', w2.id).n === 0, 'moderator delete wipes them too');
+    ok((await admin({ op: 'delete', id: w2.id, confirm: w2.id })).j.ok && db.get('SELECT COUNT(*) n FROM push_tokens WHERE pid = ?', w2.id).n === 0 && db.get('SELECT COUNT(*) n FROM push_log WHERE "to" = ?', w2.id).n === 0, 'moderator delete wipes them too');
   }
 
   // ----- cron sweep -----
@@ -403,7 +433,7 @@ let root = null;
   ok(!seenTokens.some(t => logA.includes(t)) && !logA.includes(PEM.slice(40, 80).replace(/\n/g, '\\n')) && !logA.includes(PEM.split('\n')[1]), 'Worker log holds no device token and no key');
   ok(!logA.includes('eyJhbGciOiJFUzI1NiI'), 'Worker log holds no provider token (JWT)');
 
-  // ================= B: migration 0015 never applied =================
+  // ================= B: migration 0016 never applied =================
   { const B = mk('http://127.0.0.1:8852'); const a = await B.player('Ba'), b = await B.player('Bb'), c = await B.player('Bc'); await B.befriend(a, b); await B.befriend(a, c);
     r = await B.reg(b, tok()); ok(r.s === 503 && r.j.error === 'off', 'no tables: reg answers 503 off');
     r = await B.post('/fr/push/unreg', { pk: b.pk, token: tok() }); ok(r.s === 503, 'no tables: unreg answers 503 off');

@@ -35,12 +35,15 @@ import { FREE_MS, renameInfo } from './rename.js';
 import { daystatBump } from './aiapi.js';
 import { dayOf as twDay } from './ai.js';
 import { srcHit, srcAdmin } from './visits.js';
+import { notifyDev } from './notify.js';
 
+const ADMIN_LOG = ['hide', 'unhide', 'delete', 'mute', 'unmute', 'report', 'bugdone', 'duelvoid', 'susok', 'lhfill'];   // the admin operations that change something (adminlog, S-13)
 const DIFFS = 5, TICKET_MAX_MS = 3 * 3600e3, MAX_BODY = 16384, TOP = 100, HIDE_AT = 3, BOARD_CACHE_S = 30, FIX_GAP = 30 * 86400e3, REREPORT_MS = 30 * 86400e3;
 const MAX_ERR = 400, MISS = null;                      // ms; a missed beat is null in the log (0 = a miss the shield absorbed)
 // Run tickets: new ones are song.d.ts.nonce.pid.sig (6 parts, single use, recorded in the runs table); old ones have 5 parts (no pid).
-// A legacy ticket can still be used (it only updates the best score: no run count, no totals, no achievements). Set this to false to stop accepting them.
-const LEGACY_TICKETS = true;
+// A legacy ticket (no player in it) is no longer accepted (1.1, S-02): it skipped the single-use rule, the player binding and the star/shield limits, and doubled the per-beat base limit.
+// /lb/start still answers a client without a registered key with one (it cannot be used for anything); every phone since MIN_V = 67 sends its key. true would accept them again.
+const LEGACY_TICKETS = false;
 const END_MIN_MS = 10e3, FAIL_MIN_MS = 3e3, STAR_MAX = 50, RUNS_KEEP_MS = TICKET_MAX_MS;   // /lb/end: a quit must be at least 10 s old, a fail 3 s (missing every beat from the start ends the fastest charts after about 3.4 s); at most 50 star-time ranges per log
 const LIFE0 = 30, DMG = RULES.map(r => r.dmg), HEAL = RULES.map(r => r.hl);   // game.js: opening life (= cap); by difficulty index (DIFFS order, same as CHARTS): damage per miss, life a hit of tier 0..3 gives back
 export const TIER_MS = RULES.map(r => r.tm), tierAt = (d, a) => { const L = TIER_MS[d]; return a < L[0] ? 0 : a < L[1] ? 1 : a < L[2] ? 2 : 3; }, TIER_W20 = [20, 16, 10, 5];   // integer tier weights (x20, a miss is 0): the sum does not depend on the order of the hits
@@ -48,6 +51,29 @@ export const TIER_MS = RULES.map(r => r.tm), tierAt = (d, a) => { const L = TIER
 // speed factor is clamped to [.3, 8] there. pressure was the touch force (0..1) until ppl-v61 (2026-11-27); since then it is
 // always .5 (game.js P_FIX), but Q_MAX keeps the 1.3 so runs from older phones still pass
 export const TIER_M = [3, 2, 1.2, 1], Q_MIN = Math.pow(.3, 1.1) * .99, Q_MAX = Math.pow(8, 1.1) * 1.3 * 2 * 1.01, SCORE_CAP = 999999999;
+// Machine-made runs (S-01). The server cannot see the game, only the beat log, so these rules look for what no hand produces; a run that trips one is not put on a board
+// and earns nothing (it is kept in susruns for a person to look at). Each needs a minimum number of hits (short charts say too little) and was set so that simulated players
+// of every skill (test/sus.mjs, spread 6..70 ms, drift, misses) are not caught. why: steady = mean error < 4 ms or spread < 3 ms (the old rule); tight = spread < 5 ms over 30 hits;
+// few = at most 4 different errors over 30 hits (alternating +20 / -20, constants); grid = every error a multiple of the same number >= 2 (30 hits); cap = 70 % of the hits claim
+// 90 % or more of the most a hit could earn (the script filled the upper limit); flat = errors spread evenly (largest error <= 1.7 standard deviations, 60 hits; a person's errors have tails).
+const CAP_AT = .9, CAP_SHARE = .7, FLAT_RATIO = 1.7;
+const gcd = (a, b) => { while (b) { const t = a % b; a = b; b = t; } return a; };
+export function suspect(es, cap) {                                  // es: the timing errors (ms) of the hits; cap: how many of them claimed the top base -> '' or the reason
+  const n = es.length; if (n < 20) return '';
+  let sa = 0, s1 = 0, s2 = 0, mx = 0;
+  for (const e of es) { const a = Math.abs(e); sa += a; s1 += e; s2 += e * e; if (a > mx) mx = a; }
+  const mean = s1 / n, sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
+  if (sa / n < 4 || sd < 3) return 'steady';
+  if (cap >= n * CAP_SHARE) return 'cap';
+  if (n >= 30) {
+    if (sd < 5) return 'tight';
+    if (new Set(es).size <= 4) return 'few';
+    let g = 0, nz = 0; for (const e of es) if (e) { g = gcd(g, Math.abs(e)); nz++; }
+    if (nz >= 25 && g >= 2) return 'grid';
+  }
+  if (n >= 60 && mx / sd <= FLAT_RATIO) return 'flat';
+  return '';
+}
 const enc = new TextEncoder();
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 const b64u = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -90,7 +116,7 @@ export const itemCap = (song, d) => Math.max(1, 2 + Math.floor((CHARTS[song].dur
 export function scan(d, log, segs, strict, sp) {
   const L = log.length, inStar = new Uint8Array(L);
   for (const [a, b] of segs) for (let i = a; i < b; i++) inStar[i] = 1;
-  const tiers = [0, 0, 0, 0]; let miss = 0, w = 0, sumAbs = 0, sum = 0, sum2 = 0, hits = 0, combo = 0, maxCombo = 0, score = 0, gold = 0, zeros = 0;
+  const tiers = [0, 0, 0, 0]; let miss = 0, w = 0, sumAbs = 0, sum = 0, sum2 = 0, hits = 0, combo = 0, maxCombo = 0, score = 0, gold = 0, zeros = 0, cap = 0;
   const outMax = strict ? Q_MAX / 2 : Q_MAX;
   for (let i = 0; i < L; i++) {
     const x = log[i];
@@ -102,6 +128,7 @@ export function scan(d, log, segs, strict, sp) {
     const q = base / (100 * TIER_M[t]);
     const k = sp !== undefined && i >= sp ? 2 : 1;
     if (inStar[i] ? (q < Q_MIN * 2 || q > Q_MAX * k) : (q < Q_MIN || q > outMax * k)) return null;   // more (or less) than this hit could earn
+    if (q >= (inStar[i] ? Q_MAX : outMax) * k * CAP_AT) cap++;   // a hit claiming (nearly) the most it could earn
     tiers[t]++; w += TIER_W20[t]; hits++; sumAbs += a; sum += e; sum2 += e * e;
     combo = t <= 2 ? combo + 1 : 0; maxCombo = Math.max(maxCombo, combo);
     if (inStar[i] && combo >= 100) gold = 1;
@@ -109,7 +136,7 @@ export function scan(d, log, segs, strict, sp) {
   }
   let clean = 0;   // star ranges without a single miss
   for (const [a, b] of segs) { let c = 1; for (let i = a; i < b; i++) if (log[i] === MISS || log[i] === 0) { c = 0; break; } clean += c; }
-  return { tiers, miss, w, sumAbs, sum, sum2, hits, maxCombo, score, gold, zeros, sg: segs.length, sc: clean };
+  return { tiers, miss, w, sumAbs, sum, sum2, hits, maxCombo, score, gold, zeros, cap, sg: segs.length, sc: clean };
 }
 
 // Life, replayed in the order the beats were settled (order = beat indices). Opening 30 (also the cap); a hit heals HEAL[d] by tier; a null costs the
@@ -162,11 +189,11 @@ export function judge(song, d, log, star, strict, seq) {
   const life = lifeScan(d, log, order || Array.from({ length: N }, (_, i) => i));
   const { tiers, miss, w, sumAbs, sum, sum2, hits } = s;
   const mean = sum / hits, sd = Math.sqrt(Math.max(0, sum2 / hits - mean * mean)), err = Math.round(sumAbs / hits);
-  const sus = hits >= 20 && (sumAbs / hits < 4 || sd < 3) ? 1 : 0;   // unusually steady: kept, but listed for review
+  const why = suspect(log.filter(Array.isArray).map(x => x[0]), s.cap), sus = why ? 1 : 0;   // looks machine-made (see suspect): not put on a board
   const acc = Math.floor(w * 500 / N);                           // basis points, integer arithmetic (w is x20): 9842 = 98.42 %; same formula as game.js bpOf
   const rank = rankOf(acc, miss, tiers[2], tiers[3]);
   const score = Math.min(SCORE_CAP, s.score);
-  return { acc, err, maxCombo: s.maxCombo, miss, tiers, rank, sus, score, key: acc * 1e9 + score, life, lifeBad, starBad, sg: starBad ? 0 : s.sg, sc: starBad ? 0 : s.sc, gold: starBad ? 0 : s.gold };   // key < 2^53, exact in JS and SQLite
+  return { acc, err, maxCombo: s.maxCombo, miss, tiers, rank, sus, why, score, key: acc * 1e9 + score, life, lifeBad, starBad, sg: starBad ? 0 : s.sg, sc: starBad ? 0 : s.sc, gold: starBad ? 0 : s.gold };   // key < 2^53, exact in JS and SQLite
 }
 
 // A run that ended in failure (new tickets only, so always strict): the log has 1 to N beats. Life, replayed in settle order, must be above 0 until the
@@ -189,7 +216,7 @@ export function failCheck(song, d, log, star, seq) {
   return l.dead === order.length - 1 && log[order[order.length - 1]] === MISS;
 }
 
-export async function handleLb(req, env, path, who, origin, H, limited) {
+export async function handleLb(req, env, path, who, origin, H, limited, ctx) {
   const json = (o, s = 200, extra) => Response.json(o, { status: s, headers: { ...H, ...extra } });
   if (!env.LB || !env.LB_SECRET) return json({ error: 'off' }, 503);
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -295,21 +322,31 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     if (!tk.legacy) {                                 // a new ticket is used once, and only by the player it was issued to (a pid 0 ticket of the same key also counts: the nickname came after the start)
       if (!(tk.pid === pl.id ? await useRun(db, tk.nonce) : tk.pid === 0 && await useRunPh(db, tk.nonce, ph))) return json({ error: 'ticket' }, 400);
     }
+    // machine-made or copied runs (S-01, S-03): no board, no experience, no achievements; kept in susruns for a person. An older ticket of the same player that a newer one replaced (runs.xp = 0) still
+    // updates the board but adds no run counts (S-10: parallel tickets cannot multiply the counters).
+    const lh = await logHash(log);
+    let why = r.sus ? r.why : '';
+    if (!why) { try { if (await db.prepare('SELECT 1 FROM scores WHERE lh = ?1 AND NOT (board = ?2 AND pid = ?3) LIMIT 1').bind(lh, b, pl.id).first()) why = 'dup'; } catch (e) {} }
+    if (why) {
+      try { await db.prepare('INSERT INTO susruns (board, pid, ts, why, acc, err, score, pf, log) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)').bind(b, pl.id, now, why, r.acc, r.err, r.score, pf, JSON.stringify(log)).run(); } catch (e) {}
+      return json({ ok: true, improved: false, sus: 1, acc: r.acc, err: r.err, score: r.score, rank: r.rank, me: await myRank(db, b, pl.id), total: await total(db, b), ach: [] });
+    }
+    let sup = false; if (!tk.legacy) { try { const rr = await db.prepare('SELECT xp FROM runs WHERE nonce = ?1').bind(tk.nonce).first(); sup = !!rr && rr.xp === 0; } catch (e) {} }
     const firstClear = !(await db.prepare('SELECT 1 FROM scores WHERE pid = ?1 LIMIT 1').bind(pl.id).first());   // no clear on any board yet (an invitation is finished by the first one)
     const prev = await db.prepare('SELECT key FROM scores WHERE board = ?1 AND pid = ?2').bind(b, pl.id).first();
     const seen = await db.prepare('SELECT 1 FROM scores WHERE pid = ?1 AND board LIKE ?2').bind(pl.id, song + '-%').first();   // any difficulty of this song cleared before? (越級者)
     const improved = !prev || r.key > prev.key, F = logFeats(log, CHARTS[song].n[d], d);
     // the run count (n: 百回, 迴聲) only grows with a new, single-use ticket; a legacy ticket only updates the best score (a new row then starts at 0)
-    const bump = tk.legacy ? 0 : 1;
-    if (improved) await db.prepare(`INSERT INTO scores (board, pid, key, acc, err, combo, ts, hid, log, pf, sus, score, ft, n) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
-      ON CONFLICT(board, pid) DO UPDATE SET key = ?3, acc = ?4, err = ?5, combo = ?6, ts = ?7, log = ?9, pf = ?10, sus = ?11, score = ?12, ft = ?13, n = n + ?14`)
-      .bind(b, pl.id, r.key, r.acc, r.err, r.maxCombo, now, pl.hidden, JSON.stringify(log), pf, r.sus, r.score, ftOf(F, r.acc), bump).run();
+    const bump = tk.legacy || sup ? 0 : 1;
+    if (improved) await db.prepare(`INSERT INTO scores (board, pid, key, acc, err, combo, ts, hid, log, pf, sus, score, ft, n, lh) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+      ON CONFLICT(board, pid) DO UPDATE SET key = ?3, acc = ?4, err = ?5, combo = ?6, ts = ?7, log = ?9, pf = ?10, sus = ?11, score = ?12, ft = ?13, n = n + ?14, lh = ?15`)
+      .bind(b, pl.id, r.key, r.acc, r.err, r.maxCombo, now, pl.hidden, JSON.stringify(log), pf, r.sus, r.score, ftOf(F, r.acc), bump, lh).run();
     else if (bump) await db.prepare('UPDATE scores SET n = n + 1 WHERE board = ?1 AND pid = ?2').bind(b, pl.id).run();
     if (improved) await dropCache(b);
     const me = await myRank(db, b, pl.id);
     // achievements (src/ach.js): the try counts, running totals, then whatever this run and the player's records earn; a failure here never costs the player their score
     let ach = [];
-    if (!tk.legacy) try {
+    if (!tk.legacy && !sup) try {
       const pt = await db.prepare('SELECT fails FROM tries WHERE pid = ?1 AND song = ?2 AND d = ?3').bind(pl.id, song, d).first();   // fails before this run (屢敗屢戰)
       await bumpTries(db, pl.id, song, d, 0).run();
       await statsStmt(db, pl.id, F).run();
@@ -343,8 +380,9 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
       return json({ ok: true, ach: [], lv: await lvRun(db, ph, 0, now, tk, part) });
     }
     if (!(tk.pid === pl.id ? await useRun(db, tk.nonce) : tk.pid === 0 && await useRunPh(db, tk.nonce, ph))) return json({ error: 'ticket' }, 400);
-    await bumpTries(db, pl.id, tk.song, tk.d, kind === 'fail' ? 1 : 0).run();
-    let ach = []; try { ach = (await achRecalc(db, pl.id, now, null, false)).fresh; } catch (e) {}
+    let sup = false; try { const rr = await db.prepare('SELECT xp FROM runs WHERE nonce = ?1').bind(tk.nonce).first(); sup = !!rr && rr.xp === 0; } catch (e) {}   // replaced by a newer ticket: no counts (S-10)
+    let ach = [];
+    if (!sup) { await bumpTries(db, pl.id, tk.song, tk.d, kind === 'fail' ? 1 : 0).run(); try { ach = (await achRecalc(db, pl.id, now, null, false)).fresh; } catch (e) {} }
     return json({ ok: true, ach, lv: await lvRun(db, ph, pl.id, now, tk, part) });
   }
 
@@ -371,7 +409,9 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
     await db.batch([db.prepare(`DELETE FROM reports WHERE ${done}`).bind(id, by, rp.id),
       db.prepare('INSERT OR IGNORE INTO reports (pid, by, ts, rp) VALUES (?1, ?2, ?3, ?4)').bind(id, by, now - (now % 2) + (prev ? 1 : 0), rp.id)]);
     const n = await db.prepare('SELECT COUNT(*) AS n FROM reports WHERE pid = ?1 AND done = 0').bind(id).first();
-    if (n && n.n >= HIDE_AT) await setHidden(db, id, 1, HIDE_AT);   // (hidden only if the open reports are still enough at that moment: a rename in between marks them done)
+    if (n && n.n >= HIDE_AT) {   // tell the developer only when this very call hid the nickname (setHidden says whether it changed a row); the message never holds the answer back
+      if (await setHidden(db, id, 1, HIDE_AT)) { const p = notifyDev(env, `PingPongLight：玩家 #${id} 的暱稱被 ${n.n} 人檢舉，已自動隱藏，請於 24 小時內處理（/lb/admin 的 reports 項目；確認不當請執行 delete，確認誤報請執行 unhide）。`); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
+    }   // (hidden only if the open reports are still enough at that moment: a rename in between marks them done)
     return json({ ok: true });
   }
 
@@ -385,11 +425,32 @@ export async function handleLb(req, env, path, who, origin, H, limited) {
   if (path === '/lb/admin') {                         // moderation, with the LB_ADMIN secret (curl, no page)
     if (!env.LB_ADMIN || !same(body.token, env.LB_ADMIN)) return json({ error: 'forbidden' }, 403);
     const id = body.id;
+    if (ADMIN_LOG.includes(body.op)) { try { await db.prepare('INSERT INTO adminlog (ts, op, target, note) VALUES (?1, ?2, ?3, ?4)').bind(now, body.op, Number.isInteger(id) ? id : null, String(body.status || body.days || body.board || '').slice(0, 40)).run(); } catch (e) {} }   // who did what to whom (S-13)
+    if (body.op === 'adminlog') return json({ rows: (await db.prepare('SELECT id, ts, op, target, note FROM adminlog ORDER BY id DESC LIMIT 200').all()).results });
+    if (body.op === 'delete' && body.confirm !== id) return json({ error: 'confirm', need: 'send confirm equal to id: delete cannot be undone' }, 400);   // a second, deliberate step (S-13)
     const bug = await bugAdmin(db, body, json); if (bug) return bug;   // bug reports: 'bugs', 'bugimg', 'bugdone'
     const dl = await duelAdmin(db, body, json, now); if (dl) return dl;   // duel results: 'duels', 'duel', 'duelvoid'
     const sa = await srcAdmin(db, body, json, twDay(now)); if (sa) return sa;   // where new web players come from: 'src' { days }
-    if (body.op === 'flagged') return json({ rows: (await db.prepare(`SELECT s.board, s.pid AS id, p.name, s.acc, s.err, s.pf, s.ts
-      FROM scores s JOIN players p ON p.id = s.pid WHERE s.sus = 1 ORDER BY s.ts DESC LIMIT 200`).all()).results });
+    if (body.op === 'flagged') { let held = []; try { held = (await db.prepare('SELECT u.id AS run, u.board, u.pid AS id, p.name, u.why, u.acc, u.err, u.score, u.pf, u.ts FROM susruns u LEFT JOIN players p ON p.id = u.pid ORDER BY u.ts DESC LIMIT 200').all()).results; } catch (e) {}
+      return json({ rows: (await db.prepare(`SELECT s.board, s.pid AS id, p.name, s.acc, s.err, s.pf, s.ts
+        FROM scores s JOIN players p ON p.id = s.pid WHERE s.sus = 1 ORDER BY s.ts DESC LIMIT 200`).all()).results, held }); }   // rows: older runs flagged before 1.1 (still on their boards); held: runs kept out (susruns)
+    if (body.op === 'susrun') { if (!Number.isInteger(id)) return json({ error: 'bad' }, 400); return json({ run: await db.prepare('SELECT * FROM susruns WHERE id = ?1').bind(id).first() }); }
+    if (body.op === 'susok') {   // id = susruns id: a person looked at it and it is genuine: it becomes the player's board result (when it beats the one there)
+      if (!Number.isInteger(id)) return json({ error: 'bad' }, 400);
+      const u = await db.prepare('SELECT * FROM susruns WHERE id = ?1').bind(id).first(); if (!u) return json({ error: 'none' }, 404);
+      const [song, ds] = u.board.split('-'), d = +ds, lg = JSON.parse(u.log || 'null'), pl = await db.prepare('SELECT hidden FROM players WHERE id = ?1').bind(u.pid).first();
+      if (!pl || !songOk(song, d) || !Array.isArray(lg)) return json({ error: 'gone' }, 409);
+      const r = judge(song, d, lg, undefined, true, undefined); if (!r) return json({ error: 'log' }, 409);
+      const prev = await db.prepare('SELECT key FROM scores WHERE board = ?1 AND pid = ?2').bind(u.board, u.pid).first();
+      if (!prev || r.key > prev.key) { await db.prepare('INSERT OR REPLACE INTO scores (board, pid, key, acc, err, combo, ts, hid, log, pf, sus, score, ft, n, lh) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 0, ?11, ?12, ?13, ?14)')
+        .bind(u.board, u.pid, r.key, r.acc, r.err, r.maxCombo, u.ts, pl.hidden, u.log, u.pf, r.score, ftOf(logFeats(lg, CHARTS[song].n[d], d), r.acc), 0, await logHash(lg)).run(); await dropCache(u.board); }
+      await db.prepare('DELETE FROM susruns WHERE id = ?1').bind(id).run(); return json({ ok: true });
+    }
+    if (body.op === 'lhfill') {   // fills scores.lh for rows written before migration 0017 (run it until left = 0)
+      const rows = (await db.prepare('SELECT board, pid, log FROM scores WHERE lh IS NULL AND log IS NOT NULL LIMIT 200').all()).results; let k = 0;
+      for (const x of rows) { let lg = null; try { lg = JSON.parse(x.log); } catch (e) {} await db.prepare('UPDATE scores SET lh = ?3 WHERE board = ?1 AND pid = ?2').bind(x.board, x.pid, Array.isArray(lg) ? await logHash(lg) : 'none').run(); k++; }
+      return json({ done: k, left: ((await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE lh IS NULL AND log IS NOT NULL').first()) || { n: 0 }).n });
+    }
     if (body.op === 'run') { if (!Number.isInteger(id)) return json({ error: 'bad' }, 400); const x = await db.prepare('SELECT acc, err, combo, score, pf, ts, log FROM scores WHERE board = ?1 AND pid = ?2').bind(String(body.board), id).first(); return json({ run: x }); }
     if (body.op === 'reports') return json({ rows: (await db.prepare(`SELECT p.id, p.name, p.hidden, COUNT(r.by) AS n, MAX(r.ts) AS last
       FROM reports r JOIN players p ON p.id = r.pid WHERE r.done = 0 GROUP BY p.id ORDER BY n DESC LIMIT 200`).all()).results });
@@ -437,26 +498,30 @@ async function wipe(db, id) {                         // a player and everything
   const me = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(id).first(); if (me) await levelWipe(db, me.ph, Date.now());   // level, light and their log (src/level.js)
   const bs = (await db.prepare('SELECT board FROM scores WHERE pid = ?1').bind(id).all()).results;
   await db.batch([db.prepare('DELETE FROM scores WHERE pid = ?1').bind(id), db.prepare('DELETE FROM reports WHERE pid = ?1').bind(id),
-    db.prepare('UPDATE reports SET rp = NULL WHERE rp = ?1').bind(id),   // reports this player made about other nicknames stay (they count towards hiding that nickname), without the reporter
+    db.prepare("UPDATE reports SET rp = NULL, by = 'x' || hex(randomblob(16)) WHERE rp = ?1").bind(id),   // reports this player made about other nicknames stay (they count towards hiding that nickname), without the reporter and without the hashed network (S-08)
     ...friendWipe(db, id), ...bugWipe(db, id), ...shopWipe(db, id), db.prepare('DELETE FROM players WHERE id = ?1').bind(id)]);
   try { await db.prepare('UPDATE duels SET log1 = NULL WHERE id IN (SELECT did FROM duelp WHERE pid = ?1 AND place = 1)').bind(id).run(); } catch (e) {}   // the beat log kept of a round this player won goes with the account
   try { await db.prepare('UPDATE duels SET host = NULL WHERE host = ?1').bind(id).run(); } catch (e) {}   // rounds this player hosted keep no trace of the account
   try { await db.batch(pushWipe(db, id)); } catch (e) {}   // device tokens and the notification log, both directions (a database without migration 0016 must still delete the account)
   try { await db.batch(inviteWipe(db, id)); } catch (e) {}   // invitation code and invitations (a database without migration 0013 must still delete the account)
-  for (const t of ['runs', 'tries', 'duelp', 'aivs']) { try { await db.prepare('DELETE FROM ' + t + ' WHERE pid = ?1').bind(id).run(); } catch (e) {} }   // (each on its own: a database without migrations 0010 / 0011 must still delete the account)
+  for (const t of ['runs', 'tries', 'duelp', 'aivs', 'duelxp', 'susruns']) { try { await db.prepare('DELETE FROM ' + t + ' WHERE pid = ?1').bind(id).run(); } catch (e) {} }   // (each on its own: a database without migrations 0010 / 0011 must still delete the account)
   for (const r of bs) await dropCache(r.board);
 }
 export async function reportSweep(env) {              // hourly (cron): nickname reports older than a year, except those of a hidden nickname (a moderator settles those: op 'unhide')
   if (!env.LB) return;
   try { await env.LB.prepare('DELETE FROM reports WHERE ts < ?1 AND pid NOT IN (SELECT id FROM players WHERE hidden = 1)').bind(Date.now() - 365 * 86400e3).run(); } catch (e) {}   // the next hour tries again; the other hourly jobs go on
+  try { await env.LB.prepare('DELETE FROM susruns WHERE ts < ?1').bind(Date.now() - 90 * 86400e3).run(); } catch (e) {}
+  try { await env.LB.prepare('DELETE FROM adminlog WHERE ts < ?1').bind(Date.now() - 2 * 365 * 86400e3).run(); } catch (e) {}
 }
-async function setHidden(db, id, v, need) {   // need: hide only while at least that many open reports exist (decided in SQL)
-  await db.batch(need ? [db.prepare('UPDATE players SET hidden = 1 WHERE id = ?1 AND (SELECT COUNT(*) FROM reports WHERE pid = ?1 AND done = 0) >= ?2').bind(id, need),
+async function setHidden(db, id, v, need) {   // need: hide only while at least that many open reports exist (decided in SQL). -> true when this call changed the player from shown to hidden
+  const br = await db.batch(need ? [db.prepare('UPDATE players SET hidden = 1 WHERE id = ?1 AND hidden = 0 AND (SELECT COUNT(*) FROM reports WHERE pid = ?1 AND done = 0) >= ?2').bind(id, need),
       db.prepare('UPDATE scores SET hid = 1 WHERE pid = ?1 AND EXISTS (SELECT 1 FROM players WHERE id = ?1 AND hidden = 1)').bind(id)]
     : [db.prepare('UPDATE players SET hidden = ?2 WHERE id = ?1').bind(id, v), db.prepare('UPDATE scores SET hid = ?2 WHERE pid = ?1').bind(id, v)]);
   const bs = (await db.prepare('SELECT board FROM scores WHERE pid = ?1').bind(id).all()).results;
   for (const r of bs) await dropCache(r.board);
+  return !!need && !!(br[0] && br[0].meta && br[0].meta.changes === 1);
 }
+const logHash = log => sha('lh:' + log.map(x => Array.isArray(x) ? x[0] : x === 0 ? 0 : 'm').join(','));   // only the timing errors: the same hits with other base points are the same performance (S-03)
 const total = async (db, b) => ((await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?1 AND hid = 0').bind(b).first()) || { n: 0 }).n;
 async function myRank(db, b, pid) {
   const s = await db.prepare('SELECT key, acc, err, combo, score, ts, hid FROM scores WHERE board = ?1 AND pid = ?2').bind(b, pid).first();

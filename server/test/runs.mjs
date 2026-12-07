@@ -29,6 +29,7 @@ const DB = { prepare: q => new Stmt(q), async batch(list) { const out = []; sql.
 const seen = [];
 const env = { LB: DB, LB_SECRET: SECRET };
 async function post(path, body) {
+  if (path === '/lb/submit' && body && Array.isArray(body.log)) body = { ...body, log: fresh(body.log) };   // (tests reuse one log for several players: see human.mjs)
   const r = await handleLb(new Request('http://t' + path, { method: 'POST', body: JSON.stringify(body) }), env, path, '203.0.113.7', null, {}, async (e, k) => { seen.push(k); return false; });
   return { s: r.status, j: await r.json() };
 }
@@ -47,7 +48,8 @@ let pn = 0;
 async function player() { const pk = crypto.randomBytes(16).toString('hex'), r = await post('/lb/name', { pk, name: 'R' + (++pn) + crypto.randomBytes(3).toString('hex') }); return { pk, id: r.j.id }; }
 const songs = Object.keys(CHARTS), N = (s, d) => CHARTS[s].n[d];
 const big = songs.slice().sort((a, b) => N(b, 0) - N(a, 0))[0];
-const perfect = (s, d) => Array.from({ length: N(s, d) }, () => [0, 300]);
+import { human, fresh } from './human.mjs';
+const perfect = (s, d) => human(N(s, d), d);
 const withAt = (log, i, x) => { const l = log.slice(); l[i] = x; return l; };
 const sub = (P, s, d, log, star, age) => post('/lb/submit', { run: ticket(P.id, s, d, age), pk: P.pk, log, ...(star ? { star } : {}) });
 const end = (P, s, d, kind, log, star, age = kind === 'quit' ? 900e3 : 70e3, seq) => post('/lb/end', { run: ticket(P.id, s, d, age), pk: P.pk, kind, ...(log ? { log } : {}), ...(star ? { star } : {}), ...(seq ? { seq } : {}) });
@@ -87,20 +89,14 @@ const S = songs[0], D2 = 2;   // difficulty 2 costs 5 life per miss, 3 costs 1, 
   const sig5 = ticket(A.id, S, 1).split('.'); sig5.splice(4, 1);
   r = await post('/lb/submit', { run: sig5.join('.'), pk: A.pk, log }); ok(r.s === 400 && r.j.error === 'ticket', 'dropping the pid from a new ticket: refused');
   r = await post('/lb/submit', { run: ticket(A.id, S, 1, 1e3), pk: A.pk, log }); ok(r.s === 400 && r.j.error === 'ticket', 'submit: too early for the song length');
-  const n0 = q1('SELECT n FROM scores WHERE pid = ?', A.id).n, h0 = q1('SELECT hits FROM pstats WHERE pid = ?', A.id).hits;
-  // legacy: only the best score
+    // legacy tickets (no player in them) are refused since 1.1 (LEGACY_TICKETS = false): nothing is written, counted or earned
   const C = await player();
-  await post('/lb/submit', { run: ticket(C.id, S, 1), pk: C.pk, log: Array.from({ length: N(S, 1) }, () => [60, 200]) });
-  const c0 = q1('SELECT n, acc FROM scores WHERE pid = ?', C.id), ch0 = q1('SELECT hits FROM pstats WHERE pid = ?', C.id).hits;
-  r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: C.pk, log });
-  const c1 = q1('SELECT n, acc FROM scores WHERE pid = ?', C.id);
-  ok(r.j.ok && r.j.improved && c1.acc > c0.acc, 'legacy ticket: the best score is updated');
-  ok(c1.n === c0.n && q1('SELECT hits FROM pstats WHERE pid = ?', C.id).hits === ch0, 'legacy ticket: no run count, no totals');
-  ok(Array.isArray(r.j.ach) && r.j.ach.length === 0, 'legacy ticket: no achievements');
-  const E = await player(); r = await post('/lb/submit', { run: legacy(S, 2, 600e3), pk: E.pk, log: perfect(S, 2) });
-  ok(r.j.ok && r.j.ach.length === 0 && q1('SELECT n FROM scores WHERE pid = ?', E.id).n === 0 && !q1('SELECT 1 FROM pstats WHERE pid = ?', E.id), 'legacy ticket on a new board: row with n = 0, nothing else');
-  ok(!q1('SELECT 1 FROM tries WHERE pid = ?', C.id) || q1('SELECT ends FROM tries WHERE pid = ? AND d = 1', C.id).ends === 1, 'legacy ticket does not touch tries');
+  r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: C.pk, log: perfect(S, 1) });
+  ok(r.s === 400 && r.j.error === 'ticket', 'legacy ticket: refused');
+  ok(!q1('SELECT 1 FROM scores WHERE pid = ?', C.id) && !q1('SELECT 1 FROM pstats WHERE pid = ?', C.id) && !q1('SELECT 1 FROM tries WHERE pid = ?', C.id), 'legacy ticket: no score, no totals, no tries');
+  r = await post('/lb/submit', { run: legacy(S, 2, 600e3), pk: (await player()).pk, log: perfect(S, 2) }); ok(r.s === 400 && r.j.error === 'ticket', 'legacy ticket on a new board: refused too');
   // a new-ticket run counts n and tries
+  const n0 = q1('SELECT n FROM scores WHERE pid = ?', A.id).n, h0 = q1('SELECT hits FROM pstats WHERE pid = ?', A.id).hits;
   ok(n0 === 2 && h0 === 2 * N(S, 1) && q1('SELECT ends FROM tries WHERE pid = ?', A.id).ends === 2, 'new tickets: n, totals and tries.ends count every accepted run');
 }
 
@@ -194,8 +190,8 @@ const S = songs[0], D2 = 2;   // difficulty 2 costs 5 life per miss, 3 costs 1, 
 
 // ---- achievements ----
 {
-  ok(NA.length === 0, 'NA is empty');
-  for (const id of ['拾級而上', '試聽', '遍聽', '百折不撓', '屢敗屢戰', '一線生機', '不滅', '星光初拾', '星光全收', '金色時刻', '新曲嘗鮮']) ok(SERVER_IDS.includes(id), 'server decides ' + id);
+  ok(NA.length === 1 && NA[0] === '新曲嘗鮮', 'NA holds only 新曲嘗鮮 (no new songs yet)');
+  for (const id of ['拾級而上', '試聽', '遍聽', '百折不撓', '屢敗屢戰', '一線生機', '不滅', '星光初拾', '星光全收', '金色時刻']) ok(SERVER_IDS.includes(id), 'server decides ' + id);
   const M = null;
   // 拾級而上: 3 difficulties of one song at A or better
   { const P = await player(); let r = await sub(P, S, 0, perfect(S, 0)); r = await sub(P, S, 1, perfect(S, 1)); ok(!got(r, '拾級而上'), '拾級而上 not with 2 difficulties');
@@ -254,24 +250,24 @@ const S = songs[0], D2 = 2;   // difficulty 2 costs 5 life per miss, 3 costs 1, 
     const Y = await player(); r = await sub(Y, S1, 4, withAt(pr, 60, M), [[70, 140]]); ok(n > 140 && !got(r, '金色時刻'), '金色時刻 not when the combo was broken and only reached 80 inside the range');
     const Z = await player(); r = await sub(Z, S1, 4, withAt(pr, 5, M), [[110, 130]]); ok(got(r, '金色時刻'), '金色時刻: the combo restarts after a miss and still reaches 100 later');
     // the old kind of ticket can earn none of them
-    const L = await player(); r = await post('/lb/submit', { run: legacy(S1, 4, 600e3), pk: L.pk, log: pr, star: [[90, 120]] }); ok(r.j.ok && !got(r, '金色時刻') && !got(r, '星光初拾'), 'a legacy ticket earns nothing'); }
+    const L = await player(); r = await post('/lb/submit', { run: legacy(S1, 4, 600e3), pk: L.pk, log: pr, star: [[90, 120]] }); ok(r.s === 400 && r.j.error === 'ticket', 'a legacy ticket is refused: it earns nothing'); }
   // 新曲嘗鮮
   { const P = await player(), five = songs.slice(30, 35);
-    let r = await sub(P, five[0], 0, perfect(five[0], 0)); ok(!got(r, '新曲嘗鮮'), '新曲嘗鮮: the list is empty, nobody earns it');
-    NEW_SONGS.push(...five);
+    let r = await sub(P, five[0], 0, perfect(five[0], 0)); ok(!got(r, '新曲嘗鮮') && NA.includes('新曲嘗鮮'), '新曲嘗鮮: the list is empty, it is listed as coming soon and nobody earns it');
+    NEW_SONGS.push(...five); const naKeep = NA.splice(0);   // pretend new songs shipped (NA is computed at load)
     try {
       const Q = await player(); for (let i = 0; i < 4; i++) r = await sub(Q, five[i], i % 5, perfect(five[i], i % 5)); ok(!got(r, '新曲嘗鮮'), '新曲嘗鮮 not with 4 new songs');
       r = await sub(Q, five[0], 3, perfect(five[0], 3)); ok(!got(r, '新曲嘗鮮'), '新曲嘗鮮: another difficulty of the same song is not a new song');
       r = await sub(Q, five[4], 4, perfect(five[4], 4)); ok(got(r, '新曲嘗鮮'), '新曲嘗鮮 with 5 new songs (any difficulty)');
       const R = await player(); for (let i = 0; i < 4; i++) await end(R, five[i], 0, 'quit'); r = await end(R, five[4], 0, 'quit'); ok(!got(r, '新曲嘗鮮'), '新曲嘗鮮 needs clears, not tries');
-    } finally { NEW_SONGS.length = 0; }
+    } finally { NEW_SONGS.length = 0; NA.push(...naKeep); }
   }
 }
 
 // ---- strict (new ticket) versus legacy base limit ----
 {
   const n = N(S, 1), hi = withAt(perfect(S, 1), 2, [0, 4200]), A = await player();
-  let r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: A.pk, log: hi }); ok(r.j.ok && r.j.improved, 'legacy ticket + a doubled base (4200) and no star ranges: accepted (a phone that does not report star time)');
+  let r = await post('/lb/submit', { run: legacy(S, 1, 600e3), pk: A.pk, log: hi }); ok(r.s === 400 && r.j.error === 'ticket', 'legacy ticket + a doubled base: refused (the loose limit is only reachable through judge() now)'); ok(judge(S, 1, hi, undefined, false) !== null, 'judge with the loose limit still takes a doubled base outside star time');
   r = await sub(A, S, 1, hi); ok(r.s === 400 && r.j.error === 'log', 'new ticket + the same base outside star time: refused');
   r = await sub(A, S, 1, hi, [[1, 4]]); ok(r.j.ok, 'new ticket + the same base inside a star range: accepted');
   ok(judge(S, 1, withAt(perfect(S, 1), 2, [0, 300 * 30])) === null, 'legacy: even the loose limit holds');

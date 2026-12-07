@@ -1,6 +1,10 @@
 # Cloud macOS build for the iOS app (this project is developed on Windows).
 # No triggering block: builds start only by hand, so an ordinary push never uploads anything.
 # Needs, in the Codemagic dashboard: an App Store Connect API key integration named "PingPongLight ASC".
+# Signing: nothing here names a profile. ios_signing (bundle id + app_store) lets Codemagic pick the App Store distribution certificate and provisioning profile from the dashboard.
+# Since 1.1 (offline friend-invite notifications) the app has the Push Notifications capability (App.entitlements: aps-environment = production), so the profile in the dashboard
+# must be one generated WITH Push (in the dashboard: Code signing identities, keep only the new profile, e.g. "ppl-appstore-push"). An old profile without Push makes
+# "Signing profiles" / "Build ipa" fail with an entitlement mismatch (it never builds an app that silently has no push).
 workflows:
   ios-testflight:
     name: iOS → TestFlight
@@ -18,6 +22,14 @@ workflows:
       xcode: 26.6
       node: 22
     scripts:
+      # The app's files cannot be hot-fixed after release: a chart, catalog or translation that disagrees with the server must stop the build (set -e: the first failing check fails the workflow)
+      - name: Pre-flight checks (i18n, charts, catalog, stars)
+        script: |
+          set -e
+          node tools/i18n.mjs check
+          node server/scripts/charts.mjs --check
+          node server/scripts/catalog.mjs --check
+          node tools/stars.mjs --check
       - name: Bundle the game files into the app
         script: cd app && npm ci && npm run sync
       - name: Signing profiles
