@@ -1,0 +1,23 @@
+{
+  "key": "annielaurie",
+  "name": "安妮．蘿麗",
+  "composer": "史考特夫人（Lady John Scott）",
+  "year": "1838",
+  "inst": { "lead": "violin", "bk": "piano" },
+  "credit": {
+    "source": "主依據：Annie Laurie [piano], arr. A. H. Rosewig (T. A. Bacher, 1883, Library of Congress American Sheet Music)，第 2 頁 Andante 歌段；對照：Moffat, The Minstrelsy of Scotland: 200 Scottish songs (Augener, London, 1898) 第 109 頁（註明此曲為 Lady John Scott 作曲，原譜較多裝飾音）",
+    "url": "https://archive.org/details/loc-american-sheet-mus-2023850744-annie-laurie-piano",
+    "licence": "Public Domain",
+    "by": "手寫旋律",
+    "note": "約 1835 年作曲，1838 年首次出版；手寫依 Rosewig 1883 簡化本（4/4 歌段，C 大調；華爾滋段不採用）。"
+  },
+  "tune": {
+    "bpm": 84, "meter": 4, "style": "arp",
+    "parts": {
+      "A": { "free": true,
+        "mel": "E4:.5 D4:.5 | C4:1.5 C4:.5 C5:1.5 B4:.5 | B4:1 A4:2 A4:1 | G4:1.5 E4:.5 E4:1 C4:1 | D4:3 E4:.5 D4:.5 | C4:1.5 C4:.5 C5:1.5 B4:.5 | B4:1 A4:2 A4:1 | G4:1 E4:1 E4:.5 D4:1.5 | C4:3 G4:1 | C5:1.5 C5:.5 D5:1 D5:1 | E5:3 G4:1 | C5:1.5 C5:.5 D5:1.5 D5:.5 | E5:3 E5:.5 D5:.5 | C5:1.5 B4:.5 A4:1 C5:1 | G4:1 E4:2 E4:.5 D4:.5 | C4:1 C5:1 E4:1.5 D4:.5 | C4:3",
+        "chords": "G7:1 C:4 G7:1 F:3 C:4 G7:4 C:4 G7:1 F:3 C:2 G7:2 C:4 C:2 G7:2 C:4 C:2 G7:2 C:4 F:4 C:3 G7:1 C:2 G7:2 C:3" }
+    },
+    "form": ["A", "A"]
+  }
+}

@@ -11,7 +11,7 @@
 6. 點通知：開 App；若 10 分鐘內且房間還在就加入，否則顯示「邀請已結束」＋「回邀」。冷啟動、背景、前景都要正確；正在遊玩時不打斷，等結束再顯示。前景收到不跳系統橫幅（前景本來就有 WebSocket 邀請）。未完成教學或暱稱的人也不可當掉。
 
 ## 伺服器
-- migrations/0015_push.sql（只新增）：push_tokens(token PK, pid, lang, env, ts) 索引 pid；push_log(frm, "to", ts) 索引。每人最多 5 個 token，同一 token 換人登記就改屬新的人。
+- migrations/0016_push.sql（只新增）：push_tokens(token PK, pid, lang, env, ts) 索引 pid；push_log(frm, "to", ts) 索引。每人最多 5 個 token，同一 token 換人登記就改屬新的人。
 - POST /fr/push/reg {pk, token, lang, env}、/fr/push/unreg {pk, token}（只能刪自己的）。token 限 hex 64～200 字；env 限 prod|dev。
 - /fr/list 的 friends 加 push:1|0（沒有資料表時為 0，不可讓清單壞掉）。
 - /fr/invite 加選填 push:true。沒有 delivered 且是好友、未封鎖、對方有 token 時送 APNs；回應加 push:'sent'|'limited'|'none'|'fail'。沒帶 push 的舊版行為完全不變。
@@ -28,7 +28,7 @@
 
 ## 文件
 - privacy.html、terms.html（需要時）補：裝置推播代碼、用途、保存、關閉方式、經由 Apple 傳送。三語 i18n 齊全。PrivacyInfo 加 Device ID（連結身分、非追蹤、App 功能）。
-- docs/design/push-invite-setup.md：使用者要做的設定（Apple 後台建 APNs 金鑰、App ID 開 Push、Codemagic 重新抓描述檔、三個 secret、App Store 隱私標籤），以及部署順序：備份 → 0015 → Worker → 網頁 → App。
+- docs/design/push-invite-setup.md：使用者要做的設定（Apple 後台建 APNs 金鑰、App ID 開 Push、Codemagic 重新抓描述檔、三個 secret、App Store 隱私標籤），以及部署順序：備份 → 0016 → Worker → 網頁 → App。
 
 ## 驗收
 server/test/push.mjs 覆蓋上列每條規則（含並發、缺 secret、缺資料表、刪帳號、封鎖、token 搶占）；既有 test/friends.js、iap.mjs 等不退步；node tools/i18n.mjs check 0 missing；node --check 全過；網頁版（非 App）畫面無變化，除了可對 push=1 的離線好友按通知邀請。無法驗證的（真 APNs、實機、編譯）要列出。

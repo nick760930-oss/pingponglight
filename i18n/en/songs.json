@@ -534,5 +534,60 @@
   "name": "Caprice No. 24",
   "composer": "Paganini",
   "tip": "A pinnacle of solo violin writing, in which a short theme gives rise to 11 variations. Liszt, Brahms and Rachmaninoff have all written works based on it."
+ },
+ "drunken": {
+  "name": "Drunken Sailor",
+  "composer": "British sea shanty",
+  "tip": "A shanty sailors sang while hauling ropes and raising the anchor, pulling together on the beat. The words keep asking, “What shall we do with a drunken sailor?”"
+ },
+ "volga": {
+  "name": "Song of the Volga Boatmen",
+  "composer": "Russian folk song (collected by Balakirev)",
+  "tip": "A song of the barge haulers trudging along the Volga. The opening “Ey, ukhnem” is the shout they gave as they pulled together."
+ },
+ "skyeboat": {
+  "name": "Skye Boat Song",
+  "composer": "Scottish folk song (collected by MacLeod, arr. Lawson)",
+  "tip": "The words tell how Bonnie Prince Charlie, defeated in 1746, escaped by small boat across the sea to the Isle of Skye."
+ },
+ "lomond": {
+  "name": "Loch Lomond",
+  "composer": "Scottish folk song (arr. Lawson)",
+  "tip": "Loch Lomond is the largest lake in Great Britain by area. “You’ll take the high road and I’ll take the low road” is the song’s best-known line."
+ },
+ "annielaurie": {
+  "name": "Annie Laurie",
+  "composer": "Lady John Scott",
+  "tip": "The words are reworked from a 17th-century love poem by the Scot William Douglas to Annie Laurie; Lady John Scott set them to music."
+ },
+ "farewell": {
+  "name": "Farewell (Songbie)",
+  "composer": "Ordway",
+  "tip": "Li Shutong wrote Chinese words to the tune of the American song “Dreaming of Home and Mother”, and it became the best-known farewell song in the Chinese-speaking world."
+ },
+ "ohsusanna": {
+  "name": "Oh! Susanna",
+  "composer": "Foster",
+  "tip": "Published in 1848, it spread across America with the California Gold Rush, and gold seekers often sang it with their own words."
+ },
+ "camptown": {
+  "name": "Camptown Races",
+  "composer": "Foster",
+  "tip": "The “Doo-dah! Doo-dah!” of the chorus makes it one of the catchiest American songs, and it is often heard in cartoons."
+ },
+ "kyhome": {
+  "name": "My Old Kentucky Home",
+  "composer": "Foster",
+  "tip": "It became Kentucky’s state song in 1928, and the crowd sings it together before the Kentucky Derby every year."
+ },
+ "dreamer": {
+  "name": "Beautiful Dreamer",
+  "composer": "Foster",
+  "tip": "Foster died early in 1864, and this song was published after his death; it is often called one of his last works."
+ },
+ "swinglow": {
+  "name": "Swing Low, Sweet Chariot",
+  "composer": "African American spiritual",
+  "tip": "It became famous in the 1870s through the tours of the Fisk Jubilee Singers, and today it is sung by fans of England’s rugby team."
  }
 }

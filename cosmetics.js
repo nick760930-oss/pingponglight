@@ -911,7 +911,7 @@ CONS.forEach(([n,c],i)=>I('avatar.cons'+i,'avatar',n.replace('座','')+'座徽�
  ['gold','金色','ach:摘星者','background:linear-gradient(160deg,#1a1306,#0a0710);border:3px solid #ffd36b;color:#ffe8a8;box-shadow:inset 0 0 20px rgba(255,211,107,.3)','#ffd36b']]
  .forEach(([k,n,h,css,c,x])=>I('share.'+k,'share',n,k==='basic'?'預設成績分享圖外框。':'成績分享圖外框。',h,h==='buy'?P30:0,Object.assign({css,sc:c},x||{})));
 // ---- titles: cannot be bought ----
-const TITLES=[["newstar","新星",1,"通關任 1 首（任何難度）"],["half","半程",2,"71 首中通關 36 首"],["chaser","追光人",2,"累計通關 50 首","追光人（已停發）"],["n71","七十一夜",3,"71 首全部通關"],["hundred","百回",2,"累計通關 100 次（同一首重複也算）"],["thousand","千回百轉",3,"累計通關 1,000 次"],["echo","迴聲",2,"同一首歌通關 20 次"],["steady","穩拍",2,"普通難度通關 20 首","穩拍（已停發）"],["headwind","逆風",2,"困難難度通關 10 首"],["gale","勁草",3,"困難難度通關 40 首","疾風勁草"],["tri1","三光初現",2,"專家難度（三顆球）通關第 1 首"],["tri10","三光並行",3,"專家難度通關 10 首"],["allstaff","五線全能",3,"5 個難度各通關 20 首"],["leapfrog","越級者",2,"一首從沒通關過的歌，第一次通關就用困難以上","越級者（已停發）"],["traveler","星座旅人",2,"5 個星座全通關"],["inkwave","墨上聽潮",3,"浪漫座全部曲目在困難以上通關"],["stargazer","摘星者",3,"10 個星座的全部曲目都在普通以上難度通關"],["firstvoice","初聲",2,"入門難度 71 首全通關 → 獎勵星座「初聲・天鷹座」浮現，解鎖 5 首獎勵曲"],["folk","鄉謠",2,"簡單難度 71 首全通關 → 獎勵星座「鄉謠・雙子座」浮現，解鎖 5 首獎勵曲"],["classic","名曲",3,"普通難度 71 首全通關 → 獎勵星座「名曲・飛馬座」浮現，解鎖 5 首獎勵曲"],["swift","疾風",3,"困難難度 71 首全通關 → 獎勵星座「疾風・人馬座」浮現，解鎖 5 首獎勵曲"],["virtuoso","炫技",4,"專家難度 71 首全通關 → 獎勵星座「炫技・大犬座」浮現，解鎖 3 首獎勵曲"],["zenith","至高",4,"專家難度 71 首全部拿到 S → 獎勵星座「至高・南十字座」浮現，解鎖 2 首獎勵曲"],["gleaner","拾遺",4,"通關全部 25 首獎勵曲（用各自的難度）"],["heaven","天籟",4,"10 個正式星座全部完成，且 6 個獎勵星座全部浮現，金色「音符座」浮現"],["pick","拾星",2,"累計 10 個 S（各難度分開算）"],["starsleeve","繁星滿袖",2,"累計 30 個 S"],["starry","滿天星斗",3,"累計 100 個 S"],["zeroerr","一曲無瑕",2,"任何難度任 1 首準確率 100%","零誤差"],["sharpshooter","百發百中",3,"一首歌裡連續 100 個「完美」"],["exact","分毫不差",3,"困難以上任 1 首準確率 100%"],["perfectpitch","絕對音準",4,"困難以上 10 首準確率 100%"],["immortal","不朽樂章",4,"71 首全部在困難以上拿到 S"],["rainbow","彩虹橋",2,"一首歌裡連擊達到 100（光球變成彩虹）"],["longbow","長虹",3,"一首歌裡連擊達到 200"],["hair","御虹者",4,"一首歌裡連擊達到 400","千鈞一線"],["fcmaster","全連擊大師",3,"困難以上全連擊 10 首"],["tripure","三光無缺",4,"專家難度全連擊 10 首"],["goldmoment","金色時刻",3,"星星時間內連擊突破 100"],["tenk","萬擊",2,"累計擊中 10,000 次"],["lightyear","十萬光年",3,"累計擊中 100,000 次"],["debut","初露鋒芒",2,"對戰獲勝 10 場"],["regular","擂台常駐",2,"完成 50 場對戰（不論勝負）"],["triumph","凱旋曲",3,"對戰獲勝 50 場"],["veteran","身經百戰",3,"完成 200 場對戰（不論勝負）","百戰"],["champion","常勝樂章",4,"對戰獲勝 200 場"],["octacrown","八方之冠",3,"在 8 人房拿到第 1 名"],["bestfield","全場最佳",3,"在 8 人房以全連擊拿到第 1 名"],["finale","終章逆轉",2,"對戰最後 10% 從最後一名逆轉成第一名","最終樂章（已停發）"],["kindred","知音",2,"對戰結束時和對手的準確率完全相同","知音（已停發）"],["buddy","好夥伴",2,"和好友對戰 20 場"],["conductor","指揮家",2,"當房主開局 30 場"],["guide","引路人",2,"你邀請的好友通關他的第 1 首歌","引路人（已停發）"],["ensemble","合奏團",3,"和好友組 4 人以上的房間完成 10 場"],["octet","八音和鳴",3,"和 7 位好友坐滿 8 人房完成 1 場"],["collector","珍藏家",3,"用成就拿到 25 件外觀"],["hoard","秘藏",3,"擁有 5 件標「限定」的成就獎勵外觀（星座徽章頭像不算）"],["myriad","萬象",4,"擁有全部成就限定外觀"],["lifeline","一線生機",2,"提示：「差一點就倒下了」→ 生命值剩不到 10% 時通關","一線生機（已停發）"],["persist","屢敗屢戰",2,"提示：「失敗是成功的…」→ 同一首失敗 5 次後通關","屢敗屢戰（已停發）"],["undying","絕處逢生",3,"提示：「還沒結束」→ 生命值曾經只剩 1 點，最後還是拿到 A 以上","不滅"],["disciple","入室弟子",2,"普通難度通關 20 首","穩拍"],["fivestrings","五弦俱全",2,"同一首歌 5 個難度全部通關"],["supernova","超新星",4,"任 1 個正式星座的全部曲目都在專家難度通關"],["tenfull","十全",2,"全連擊累計 10 首"],["meteorshower","流星雨",3,"全連擊累計 30 首"],["bond","結緣人",2,"好友達到 10 位","朋友圈"],["threader","穿星者",3,"累計星弧成功 100 次","穿星者 III"]];
+const TITLES=[["newstar","新星",1,"通關任 1 首（任何難度）"],["half","半程",2,"71 首中通關 36 首"],["chaser","追光人",2,"累計通關 50 首","追光人（已停發）"],["n71","七十一夜",3,"71 首全部通關"],["hundred","百回",2,"累計通關 100 次（同一首重複也算）"],["thousand","千回百轉",3,"累計通關 1,000 次"],["echo","迴聲",2,"同一首歌通關 20 次"],["steady","穩拍",2,"普通難度通關 20 首","穩拍（已停發）"],["headwind","逆風",2,"困難難度通關 10 首"],["gale","勁草",3,"困難難度通關 40 首","疾風勁草"],["tri1","三光初現",2,"專家難度（三顆球）通關第 1 首"],["tri10","三光並行",3,"專家難度通關 10 首"],["allstaff","五線全能",3,"5 個難度各通關 20 首"],["leapfrog","越級者",2,"一首從沒通關過的歌，第一次通關就用困難以上","越級者（已停發）"],["traveler","星座旅人",2,"5 個星座全通關"],["inkwave","墨上聽潮",3,"浪漫座全部曲目在困難以上通關"],["stargazer","摘星者",3,"10 個星座的全部曲目都在普通以上難度通關"],["firstvoice","初聲",2,"入門難度 71 首全通關 → 獎勵星座「初聲・盾牌座」浮現，解鎖 5 首獎勵曲"],["folk","鄉謠",2,"簡單難度 71 首全通關 → 獎勵星座「鄉謠・天秤座」浮現，解鎖 5 首獎勵曲"],["classic","名曲",3,"普通難度 71 首全通關 → 獎勵星座「名曲・仙王座」浮現，解鎖 5 首獎勵曲"],["swift","疾風",3,"困難難度 71 首全通關 → 獎勵星座「疾風・天箭座」浮現，解鎖 5 首獎勵曲"],["virtuoso","炫技",4,"專家難度 71 首全通關 → 獎勵星座「炫技・后髮座」浮現，解鎖 3 首獎勵曲"],["zenith","至高",4,"專家難度 71 首全部拿到 S → 獎勵星座「至高・小犬座」浮現，解鎖 2 首獎勵曲"],["gleaner","拾遺",4,"通關全部 25 首獎勵曲（用各自的難度）"],["heaven","天籟",4,"10 個正式星座全部完成，且 6 個獎勵星座全部浮現，金色「音符座」浮現"],["pick","拾星",2,"累計 10 個 S（各難度分開算）"],["starsleeve","繁星滿袖",2,"累計 30 個 S"],["starry","滿天星斗",3,"累計 100 個 S"],["zeroerr","一曲無瑕",2,"任何難度任 1 首準確率 100%","零誤差"],["sharpshooter","百發百中",3,"一首歌裡連續 100 個「完美」"],["exact","分毫不差",3,"困難以上任 1 首準確率 100%"],["perfectpitch","絕對音準",4,"困難以上 10 首準確率 100%"],["immortal","不朽樂章",4,"71 首全部在困難以上拿到 S"],["rainbow","彩虹橋",2,"一首歌裡連擊達到 100（光球變成彩虹）"],["longbow","長虹",3,"一首歌裡連擊達到 200"],["hair","御虹者",4,"一首歌裡連擊達到 400","千鈞一線"],["fcmaster","全連擊大師",3,"困難以上全連擊 10 首"],["tripure","三光無缺",4,"專家難度全連擊 10 首"],["goldmoment","金色時刻",3,"星星時間內連擊突破 100"],["tenk","萬擊",2,"累計擊中 10,000 次"],["lightyear","十萬光年",3,"累計擊中 100,000 次"],["debut","初露鋒芒",2,"對戰獲勝 10 場（至少勝過 3 位不同對手）"],["regular","擂台常駐",2,"完成 50 場對戰（不論勝負）"],["triumph","凱旋曲",3,"對戰獲勝 50 場（至少勝過 10 位不同對手）"],["veteran","身經百戰",3,"完成 200 場對戰（不論勝負）","百戰"],["champion","常勝樂章",4,"對戰獲勝 200 場（至少勝過 20 位不同對手）"],["octacrown","八方之冠",3,"開局 8 人的房間拿到第 1 名（至少 6 位有效對手）"],["bestfield","全場最佳",3,"開局 8 人的房間以全連擊拿到第 1 名（至少 6 位有效對手）"],["finale","終章逆轉",2,"對戰最後 10% 從最後一名逆轉成第一名","最終樂章（已停發）"],["kindred","知音",2,"對戰結束時和對手的準確率完全相同","知音（已停發）"],["buddy","好夥伴",2,"和好友對戰 20 場"],["conductor","指揮家",2,"在私人房當房主開局 30 場"],["guide","引路人",2,"你邀請的好友通關他的第 1 首歌","引路人（已停發）"],["ensemble","合奏團",3,"和好友組 4 人以上的房間完成 10 場（房內至少 2 位好友）"],["octet","八音和鳴",3,"和 7 位好友坐滿 8 人房完成 1 場"],["collector","珍藏家",3,"用成就拿到 25 件外觀"],["hoard","秘藏",3,"擁有 5 件標「限定」的成就獎勵外觀（星座徽章頭像不算）"],["myriad","萬象",4,"擁有全部成就限定外觀"],["lifeline","一線生機",2,"提示：「差一點就倒下了」→ 生命值剩不到 10% 時通關","一線生機（已停發）"],["persist","屢敗屢戰",2,"提示：「失敗是成功的…」→ 同一首失敗 5 次後通關","屢敗屢戰（已停發）"],["undying","絕處逢生",3,"提示：「還沒結束」→ 生命值曾經只剩 1 點，最後還是拿到 A 以上","不滅"],["disciple","入室弟子",2,"普通難度通關 20 首","穩拍"],["fivestrings","五弦俱全",2,"同一首歌 5 個難度全部通關"],["supernova","超新星",4,"任 1 個正式星座的全部曲目都在專家難度通關"],["tenfull","十全",2,"全連擊累計 10 首"],["meteorshower","流星雨",3,"全連擊累計 30 首"],["bond","結緣人",2,"好友達到 10 位","朋友圈"],["threader","穿星者",3,"累計星弧成功 100 次","穿星者 III"]];
 // title text = n; the achievement it belongs to is `a` (its id, which never changes) when the text was renamed
 // a title whose achievement no longer gives it (a = '<id>（已停發）') stays in the catalogue: players who already own it keep it (it can be worn and is shown), nobody can earn it any more
 TITLES.forEach(([k,n,tier,cond,a])=>I('title.'+k,'title',n,cond,'ach:'+(a||n),0,/（已停發）$/.test(a||'')?{tier,retired:true}:{tier}));
@@ -1004,9 +1004,9 @@ function step(s,dt){const{cv,T}=s,x=cv.getContext('2d'),dpr=cv._dpr||Math.min(3,
  if(TI>=4){x.strokeStyle=hexA(K.c1,.38+.14*Math.sin(t*6));x.lineWidth=1.6;x.beginPath();x.arc(px,py,r*(2.3+.12*Math.sin(t*5)),0,TAU);x.stroke()}
  x.globalCompositeOperation='source-over';
  ORB[T.orb](x,{x:px,y:py,ang:s.ang,sp:s.sp,ti:TI},r,K,t);
- // tier badge (top-right)
- x.font='800 10px '+FF;const lab=Ti.gold?TX('★ 星星時間'):TX('連擊 {n}',{n:Ti.n}),tw=x.measureText(lab).width+14,bx=w-m-6-tw,by=m+6;
- x.fillStyle='rgba(4,6,15,.75)';x.beginPath();x.roundRect(bx,by,tw,16,8);x.fill();x.strokeStyle=tc;x.lineWidth=1;x.stroke();x.fillStyle=tc;x.textAlign='center';x.fillText(lab,bx+tw/2,by+11.5);
+ // tier badge (top-right); nb = without it (the star card's theme cell)
+ if(!T.nb){x.font='800 10px '+FF;const lab=Ti.gold?TX('★ 星星時間'):TX('連擊 {n}',{n:Ti.n}),tw=x.measureText(lab).width+14,bx=w-m-6-tw,by=m+6;
+ x.fillStyle='rgba(4,6,15,.75)';x.beginPath();x.roundRect(bx,by,tw,16,8);x.fill();x.strokeStyle=tc;x.lineWidth=1;x.stroke();x.fillStyle=tc;x.textAlign='center';x.fillText(lab,bx+tw/2,by+11.5);}
 }
 
 // =====================================================================================================================
@@ -1164,6 +1164,34 @@ function thumb(T,w,h,dpr,zoom){
   if(!ph){ph={id:'t'+(++thumbSeq),url:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"/>')};thumbWait.set(key,ph);thumbQ.push({key,T,w,h,dpr,zoom});if(!thumbT)thumbT=setTimeout(thumbRun,0)}
   return ph.url+'" data-th="'+ph.id;   // goes into  src="…": the extra attribute marks the picture to replace
 }
+// v69: the star card's equipment cells: one part alone, live, on a clear background (no field, no frame, no combo badge, no dark box)
+// kind 'orb': the orb by itself, spinning; every 2.4 s it gets the kick a hit gives, then eases back (the spin-up loops)
+// kind 'trail': the equipped orb crossing the cell, with the equipped trail behind it
+// kind 'hit': the hit effect by itself, again every 1.1 s
+// drawn in the same 180-unit space as the preview scene, then enlarged (Z), so line widths and particle sizes keep their look
+function mini(cv,T,kind){T=Object.assign({},DEF,T);return{cv,T,kind,t:0,H:[],P:[],sp:2,ang:0,cd:.4}}
+function miniStep(s,dt){const{cv,T,kind}=s,x=cv.getContext('2d'),dpr=Math.min(3,devicePixelRatio||1),W=cv.clientWidth,Hh=cv.clientHeight;if(!W||!Hh)return;
+ const pw=Math.round(W*dpr),ph=Math.round(Hh*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+ const Z=kind==='orb'?3:kind==='trail'?2.4:2.2,k=ph/180*Z,h=180/Z,w=h*W/Hh;
+ x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,pw,ph);x.setTransform(k,0,0,k,0,0);
+ s.t+=dt;const t=s.t,r=180*.08;
+ const TI=T.tier!=null?T.tier:2,Ti=TIERS[TI]||TIERS[2],hh=Ti.rb?(t*90)%360:Ti.h,tc=Ti.gold?'#ffd36b':hsl2hex(hh,Ti.s,Ti.s?62:88);
+ const K=T.keep?T:Object.assign({},T,{c1:tc,c2:Ti.gold?'#fff1c2':hsl2hex(hh+20,Ti.s,Ti.s?72:96)});
+ s.cd-=dt;
+ if(kind==='hit'){
+  if(s.cd<=0){s.cd=1.1;hit(T.hit,s.P,w*.5,h*.5,K,1)}
+  x.globalCompositeOperation='lighter';for(let i=s.P.length-1;i>=0;i--){drawP(x,s.P[i],dt);if(s.P[i].l<=0)s.P.splice(i,1)}
+  x.globalCompositeOperation='source-over';return}
+ if(kind==='orb'){if(s.cd<=0){s.cd=2.4;s.sp=Math.min(30,s.sp+16)}}
+ s.sp+=(2-s.sp)*Math.min(1,dt*1.4);s.ang+=s.sp*dt;
+ let px=w/2,py=h/2;
+ if(kind==='trail'){const L=r*1.9,R=w-r*1.9,per=1.1;let u=(t/per)%2;u=u<1?u:2-u;px=L+(R-L)*u;py=h*.5+Math.sin(t*2.1)*h*.16;
+  s.H.push({x:px,y:py});if(s.H.length>22)s.H.shift();
+  x.globalCompositeOperation=T.trail!=='ink'?'lighter':'source-over';TRAIL[T.trail](x,s.H,r,K,t,s,{x:px,y:py});
+  x.globalCompositeOperation='lighter';for(let i=s.P.length-1;i>=0;i--){drawP(x,s.P[i],dt);if(s.P[i].l<=0)s.P.splice(i,1)}}   // the particles a trail gives off (sparks, flames, bubbles) are drawn and expire, as in the preview scene
+ x.globalCompositeOperation='source-over';
+ ORB[T.orb](x,{x:px,y:py,ang:s.ang,sp:s.sp,ti:TI},r,K,t);
+}
 // ---- room seats: only a border colour and a soft background (the full plate look stays in lists and the shop) ----
 const SEATS={'plate.glow':['#3fd8ff','rgba(124,240,255,.14)'],'plate.neonflow':['#ff6f95','linear-gradient(90deg,rgba(255,111,149,.3),rgba(143,107,255,.3))'],'plate.sakura':['#ff9fd0','rgba(255,159,208,.2)'],
  'plate.ice':['#bfefff','rgba(63,140,190,.32)'],'plate.pixel':['#8fe388','rgba(12,24,12,.75)','4px'],'plate.beacon':['#ffd36b','linear-gradient(90deg,rgba(255,211,107,.26),rgba(255,143,209,.18))'],
@@ -1172,7 +1200,7 @@ const SEATS={'plate.glow':['#3fd8ff','rgba(124,240,255,.14)'],'plate.neonflow':[
 function seatStyle(plateId){const s=SEATS[plateId];return s?'border-color:'+s[0]+';background:'+s[1]+(s[2]?';border-radius:'+s[2]:''):''}
 const tierOfCombo=c=>c>=100?6:c>=75?5:c>=50?4:c>=35?3:c>=20?2:c>=10?1:0;
 return{seatStyle,tierOfCombo,items,byId,cats:CATS,slots:SLOTS,defaults:DEFAULTS,state,pfx:PFX,look,resolve,bump,ownedItem,equipOne,equipTheme,themeSlots,keepOf,setKeep,comboCols,howText,achName,grants,previewT,
-  scene,step,thumb,avDraw,avURL,avSpec,avHTML,plateHTML,nameHTML,titleHTML,esc,emo,hsl2hex,hexA,TIERS,
+  scene,step,mini,miniStep,thumb,avDraw,avURL,avSpec,avHTML,plateHTML,nameHTML,titleHTML,esc,emo,hsl2hex,hexA,TIERS,
   draw:{BG,ORB,TRAIL,hit,drawP,frame,frameC,TAU,glow,rnd},cons:CONS,
   summary(){const c={};for(const it of items)c[it.cat]=(c[it.cat]||0)+1;return{total:items.length,byCat:c}}};
 })();

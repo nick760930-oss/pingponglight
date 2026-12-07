@@ -1,8 +1,8 @@
 // Offline friend-invite notifications for the iOS app (spec: docs/design/push-invite-spec.md).
 //
 // A player's phones register an APNs device token (/fr/push/reg); when a friend invites them while they are offline (/fr/invite with push:true)
-// the Worker sends one alert through APNs. All limits are counted in D1 (push_log, migrations/0015_push.sql) so several requests at once cannot get
-// past them. Everything here is optional: without the three secrets APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID, or without migration 0015, push is simply
+// the Worker sends one alert through APNs. All limits are counted in D1 (push_log, migrations/0016_push.sql) so several requests at once cannot get
+// past them. Everything here is optional: without the three secrets APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID, or without migration 0016, push is simply
 // "off" (nothing is sent, /fr/list says push:0) and every other friends feature works as before.
 // A token, the key and the JWT are never written to a log or a response.
 import { SNAMES } from './charts.js';
@@ -68,7 +68,7 @@ export async function pushReg(db, env, me, body, now) {
       // at most MAX_TOKENS per player: the newest stay (the one just written is always the newest)
       db.prepare(`DELETE FROM push_tokens WHERE pid = ?1 AND token NOT IN (SELECT token FROM push_tokens WHERE pid = ?1 ORDER BY ts DESC, rowid DESC LIMIT ${MAX_TOKENS})`).bind(me.id),
     ]);
-  } catch (err) { return { s: 503, j: { error: 'off' } }; }   // no table yet (migration 0015 not applied)
+  } catch (err) { return { s: 503, j: { error: 'off' } }; }   // no table yet (migration 0016 not applied)
   return { s: 200, j: { ok: true } };
 }
 export async function pushUnreg(db, me, body) {          // only the caller's own token can be removed

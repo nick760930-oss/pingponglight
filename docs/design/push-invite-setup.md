@@ -31,7 +31,7 @@ TestFlight 與 App Store 都走 Production，所以夠用；Xcode Debug 版的 s
 ## 4. 上線順序
 
 1. 備份（D1 匯出）
-2. 套用 migration 0015_push.sql
+2. 套用 migration 0016_push.sql
 3. 部署 Worker（含 APNS_* 密鑰後推播才會啟用）
 4. 部署網頁
 5. **必做：改三語隱私權政策的生效日**（privacy.html、privacy.en.html、privacy.ja.html）為上線當天，並重新執行 `node tools/i18n.mjs build`。推播代碼與 APNs 的條目已寫入，但生效日要等上線當天才改，現在刻意沒動；漏掉的話，政策內容與生效日不一致。

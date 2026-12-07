@@ -1,0 +1,28 @@
+{
+  "key": "farewell",
+  "name": "送別",
+  "composer": "奧德威（Ordway）",
+  "year": "1868",
+  "inst": { "lead": "flute", "bk": "piano" },
+  "credit": {
+    "source": "J. P. Ordway〈Dreaming of Home and Mother〉(1868)；依 Oliver Ditson 1883 年 Social Pastime No.48 改編本（Sep. Winner 編，小提琴與鋼琴）第 2 頁主題手寫",
+    "url": "https://archive.org/details/loc-american-sheet-mus-2023846937-dreaming-of-home-and-mother",
+    "licence": "Public Domain",
+    "by": "手寫旋律",
+    "note": "旋律取自奧德威 1868 年原曲（依 1883 年 Ditson 版第 2 頁主題）。中文歌詞「長亭外，古道邊」為李叔同所填，遊戲只用旋律、不用歌詞。"
+  },
+  "tune": {
+    "bpm": 92, "meter": 4, "style": "block",
+    "parts": {
+      "A": {
+        "mel": "D5:1 B4:.5 D5:.5 G5:2 | E5:1 G5:1 D5:2 | D5:1 G4:.5 A4:.5 B4:1 A4:.5 G4:.5 | B4:.5 A4:1.5 r:2 | D5:1 B4:.5 D5:.5 G5:1.5 F#5:.5 | E5:1 G5:1 D5:1 D5:.5 D5:.5 | D5:1 A4:.5 B4:.5 C5:1.5 F#4:.5 | A4:.5 G4:2.5 r:1",
+        "chords": "G:4 C:2 G:2 G:4 D:4 G:4 C:2 G:2 D7:4 G:4"
+      },
+      "B": {
+        "mel": "E5:1 G5:1 G5:2 | F#5:.5 F#5:.5 E5:.5 F#5:.5 G5:2 | E5:.5 F#5:.5 G5:.5 E5:.5 E5:.5 D5:.5 B4:.5 G4:.5 | B4:.5 A4:1.5 r:2 | D5:.5 D5:.5 B4:.5 G4:.5 G5:1.5 F#5:.5 | E5:1 G5:1 D5:1 D5:.5 D5:.5 | D5:1 A4:.5 B4:.5 C5:1.5 F#4:.5 | A4:.5 G4:1.5 r:2",
+        "chords": "C:2 G:2 D:2 G:2 C:2 G:2 D:4 G:4 C:2 G:2 D7:4 G:4"
+      }
+    },
+    "form": ["A", "A", "B", "A"]
+  }
+}

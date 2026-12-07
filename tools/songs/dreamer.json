@@ -1,0 +1,32 @@
+{
+  "key": "dreamer",
+  "name": "美麗的夢仙",
+  "composer": "福斯特",
+  "year": "1864",
+  "inst": { "lead": "violin", "bk": "piano" },
+  "credit": {
+    "source": "Beautiful Dreamer: one of the latest songs of Stephen C. Foster（Wm. A. Pond & Co., New York, c1864 原版樂譜；Internet Archive gml-foster-early-01-foste-beaut）",
+    "url": "https://archive.org/details/gml-foster-early-01-foste-beaut",
+    "licence": "Public Domain",
+    "by": "Stephen C. Foster（1826–1864，原作）",
+    "note": "依 Pond 1864 原版（PDF 第 2～3 頁，原版頁碼 2～3）的獨唱聲部手寫：第 1 段歌詞（Beautiful dreamer, wake unto me…）8 小節，加第 2 段歌詞（queen of my song…）10 小節，共 18 小節。降 E 大調、9/8，以八分音符為一拍（bpm 為八分音符速度，約附點四分音符 56）。末兩小節的 Bb4 倚音略過；原版末尾歌詞 awake unto me 第二次反覆（含 me 拉長為降 E4）照譜收尾。和弦為依旋律自配。"
+  },
+  "tune": {
+    "bpm": 168,
+    "meter": 9,
+    "style": "arp",
+    "transpose": 0,
+    "swing": 0,
+    "parts": {
+      "A": {
+        "mel": "Eb5:1 D5:1 Eb5:1 Bb4:3 G4:3 | F4:1 E4:1 F4:1 C5:6 | Bb4:1 D5:1 C5:1 C5:1 Bb4:1 Ab4:1 Ab4:1 G4:1 F4:1 | G4:9 | Eb5:1 D5:1 Eb5:1 Bb4:3 G4:3 | F4:1 E4:1 F4:1 C5:6 | Bb4:1 D5:1 C5:1 C5:1 Bb4:1 Ab4:1 Ab4:1 G4:1 F4:1 | Eb4:9",
+        "chords": "Eb:9 F7:9 Bb7:9 Eb:9 Eb:9 F7:9 Bb7:9 Eb:9"
+      },
+      "B": {
+        "mel": "Bb4:1 Ab4:1 F4:1 D4:3 C5:3 | C5:1 Bb4:1 G4:1 Eb4:6 | Eb5:1 D5:1 Eb5:1 C5:3 F5:2 Eb5:1 | D5:1 Eb5:1 C5:1 Bb4:6 | Eb5:1 D5:1 Eb5:1 Bb4:3 G4:3 | F4:1 E4:1 F4:1 C5:6 | Bb4:1 D5:1 C5:1 C5:1 Bb4:1 Ab4:1 Ab4:1 G4:1 F4:1 | G4:9 | C5:1 D5:1 Eb5:1 Eb5:1 Bb4:1 G4:1 Ab4:1 G4:1 F4:1 | Eb4:9",
+        "chords": "Bb7:9 Eb:9 F7:9 Bb7:9 Eb:9 F7:9 Bb7:9 Eb:9 Ab:3 Eb:3 Bb7:3 Eb:9"
+      }
+    },
+    "form": ["A", "B"]
+  }
+}

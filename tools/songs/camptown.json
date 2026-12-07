@@ -1,0 +1,37 @@
+{
+  "key": "camptown",
+  "name": "康城賽馬",
+  "composer": "福斯特",
+  "year": "1850",
+  "inst": { "lead": "clarinet", "bk": "piano" },
+  "credit": {
+    "source": "Gwine to Run All Night, or De Camptown Races（F. D. Benteen, Baltimore, 1850 原版鋼琴聲樂譜；Lester S. Levy Sheet Music Collection 掃描，經 Wikimedia Commons 提供）",
+    "url": "https://commons.wikimedia.org/wiki/File:Camptown_Races_(1850).pdf",
+    "licence": "Public Domain",
+    "by": "Stephen C. Foster（1826–1864，原作）",
+    "note": "依 Benteen 1850 原版樂譜掃描（PDF 第 2～3 頁，原版頁碼 3～4）的人聲旋律手寫：獨唱（Solo）16 小節＋合唱（Chorus，Air 聲部，Gwine to run all night）8 小節，各唱兩輪。D 大調、2/4，不移調；原譜 Moderato。Chorus 第 1 小節第 4 音（all）A4 與小節末 16 分音符 F#4–G4（I'll）為人工讀圖判斷。和弦為依旋律自配的 D／G／A7。"
+  },
+  "tune": {
+    "bpm": 104,
+    "meter": 2,
+    "style": "march",
+    "transpose": 0,
+    "swing": 0,
+    "parts": {
+      "P": { "mel": "A4:.5", "chords": "A7:.5", "free": true },
+      "V": {
+        "mel": "A4:.5 A4:.5 F#4:.5 A4:.5 | B4:.5 A4:.5 F#4:.5 r:.5 | F#4:.5 E4:1.5 | F#4:.5 E4:1 A4:.5 | A4:.5 A4:.5 F#4:.5 A4:.5 | B4:.5 A4:.5 F#4:.5 r:.5 | E4:1 F#4:.5 E4:.5 | D4:1 r:.5 A4:.5 | A4:.5 A4:.5 F#4:.5 A4:.25 A4:.25 | B4:.5 A4:.5 F#4:.5 r:.5 | F#4:.5 E4:1.5 | F#4:.5 E4:1 A4:.5 | A4:.5 A4:.5 F#4:.5 A4:.25 A4:.25 | B4:.25 B4:.25 A4:.25 A4:.25 F#4:.5 r:.5 | E4:1 F#4:.5 E4:.5 | D4:1.5 r:.5",
+        "chords": "D:2 D:2 A7:2 A7:2 D:2 D:2 A7:2 D:2 D:2 D:2 A7:2 A7:2 D:2 D:2 A7:2 D:2"
+      },
+      "C": {
+        "mel": "D4:.75 D4:.25 F#4:.5 A4:.5 | D5:1.5 r:.5 | B4:.75 B4:.25 D5:.5 B4:.5 | A4:1.5 F#4:.25 G4:.25 | A4:.5 A4:.5 F#4:.25 F#4:.25 A4:.25 A4:.25 | B4:.5 A4:.5 F#4:1 | E4:.5 F#4:.25 G4:.25 F#4:.25 E4:.5 E4:.25 | D4:1.5 A4:.5",
+        "chords": "D:2 D:2 G:2 D:2 D:2 D:2 A7:2 D:2"
+      },
+      "Ce": {
+        "mel": "D4:.75 D4:.25 F#4:.5 A4:.5 | D5:1.5 r:.5 | B4:.75 B4:.25 D5:.5 B4:.5 | A4:1.5 F#4:.25 G4:.25 | A4:.5 A4:.5 F#4:.25 F#4:.25 A4:.25 A4:.25 | B4:.5 A4:.5 F#4:1 | E4:.5 F#4:.25 G4:.25 F#4:.25 E4:.5 E4:.25 | D4:2",
+        "chords": "D:2 D:2 G:2 D:2 D:2 D:2 A7:2 D:2"
+      }
+    },
+    "form": ["P", "V", "C", "V", "Ce"]
+  }
+}

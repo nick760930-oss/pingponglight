@@ -1,0 +1,29 @@
+{
+  "key": "kyhome",
+  "name": "我的老肯塔基家鄉",
+  "composer": "福斯特",
+  "year": "1853",
+  "inst": { "lead": "flute", "bk": "guitar" },
+  "credit": {
+    "source": "My Old Kentucky Home, Good-Night!（Firth, Pond & Co., New York, 1853 原版樂譜；Foster 早期版本掃描，Internet Archive gml-foster-early-06-foste-myold）",
+    "url": "https://archive.org/details/gml-foster-early-06-foste-myold",
+    "licence": "Public Domain",
+    "by": "Stephen C. Foster（1826–1864，原作）",
+    "note": "依 1853 年 Firth, Pond & Co. 原版（PDF 第 2～3 頁）的獨唱聲部手寫：第 1 段歌詞（4 句，16 小節）加一拍弱起。G 大調、4/4，不移調；原譜 Poco adagio。原譜末小節為 G4 四分音符加休止，這裡改成延長 G4 全音符收尾，原譜第 14 小節 D5 的延長記號不處理。和弦為依旋律自配的 G／C／D7。"
+  },
+  "tune": {
+    "bpm": 76,
+    "meter": 4,
+    "style": "arp",
+    "transpose": 0,
+    "swing": 0,
+    "parts": {
+      "P": { "mel": "B4:.5", "chords": "D7:.5", "free": true },
+      "V": {
+        "mel": "B4:1 B4:1 G4:1 A4:.75 B4:.25 | C5:.75 B4:.25 C5:.5 E5:.5 D5:1 r:.5 C5:.5 | B4:.5 A4:.5 r:.5 G4:.5 G4:.5 F#4:.5 r:.5 G4:.5 | A4:3 r:.5 A4:.5 | B4:1 B4:1 G4:1 A4:.75 B4:.25 | C5:.5 B4:.5 C5:.75 E5:.25 D5:1 G4:.75 A4:.25 | B4:1 B4:1 A4:.5 G4:.5 B4:.75 A4:.25 | G4:3 r:.5 B4:.5 | B4:1 B4:1 G4:1 A4:.5 B4:.5 | C5:.5 B4:.5 C5:.5 E5:.5 D5:1 r:.5 C5:.5 | B4:.5 A4:.5 r:.5 G4:.5 G4:.5 F#4:.5 r:.5 G4:.5 | A4:1 r:2 D4:1 | B4:1 B4:1 G4:1 A4:.75 B4:.25 | C5:.5 B4:.5 C5:.75 E5:.25 D5:1 G4:.75 A4:.25 | B4:.5 G4:.5 C5:.5 B4:.5 A4:1.5 F#4:.5 | G4:4",
+        "chords": "G:3 D7:1 C:2 G:2 G:2 D7:2 D7:4 G:3 D7:1 C:2 G:2 G:2 D7:2 G:4 G:4 C:2 G:2 G:2 D7:2 D7:4 G:4 C:2 G:2 G:1 C:1 D7:2 G:4"
+      }
+    },
+    "form": ["P", "V"]
+  }
+}

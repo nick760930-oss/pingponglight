@@ -169,7 +169,11 @@ function collect() {
 
 // ---------------------------------------------------------------- commands
 const readJson = p => existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {};
-const pack = lang => { const d = join(ROOT, 'i18n', lang); return { ui: readJson(join(d, 'ui.json')), song: readJson(join(d, 'songs.json')), ach: readJson(join(d, 'ach.json')), cos: readJson(join(d, 'cos.json')) }; };
+// songs of a locked constellation (tools/constellations.json "lock") are not in songs.js, so their translations stay in songs.json but are not
+// packed into lang-*.js (nor checked): the page must not carry a name or a trivia of a song that is not open yet
+const lockedSongs = () => new Set(readJson(join(ROOT, 'tools', 'constellations.json')).flatMap(([, keys, opt]) => opt && opt.lock != null ? keys : []));
+const openSongs = all => { const L = lockedSongs(), o = {}; for (const k in all) if (!L.has(k)) o[k] = all[k]; return o; };
+const pack = lang => { const d = join(ROOT, 'i18n', lang); return { ui: readJson(join(d, 'ui.json')), song: openSongs(readJson(join(d, 'songs.json'))), ach: readJson(join(d, 'ach.json')), cos: readJson(join(d, 'cos.json')) }; };
 // what a language still lacks. A pack with nothing missing is marked ok: i18n.js offers only those to players
 // (an unfinished one can still be opened with ?lang=xx for testing).
 const missingOf = (c, p) => {

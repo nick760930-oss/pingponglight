@@ -1,0 +1,42 @@
+{
+ "key": "drunken",
+ "name": "醉水手",
+ "composer": "英國水手號子",
+ "year": "1921",
+ "inst": {
+  "lead": "recorder",
+  "bk": "guitar"
+ },
+ "credit": {
+  "source": "R. R. Terry, The Shanty Book: sailor shanties (J. Curwen, London, 1921), No.14 What shall we do with the drunken sailor?，第 30–31 頁",
+  "url": "https://archive.org/details/shantybooksailor00terr",
+  "licence": "Public Domain",
+  "by": "手寫旋律",
+  "note": "2/4、無調號（D 多利安），原速四分音符約 108。依原譜排成歌段加副歌，重複四輪。"
+ },
+ "tune": {
+  "bpm": 108,
+  "meter": 2,
+  "style": "march",
+  "parts": {
+   "V": {
+    "mel": "A4:.5 A4:.25 A4:.25 A4:.5 A4:.25 A4:.25 | A4:.5 D4:.5 F4:.5 A4:.5 | G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 | G4:.5 C4:.5 E4:.5 G4:.5 | A4:.5 A4:.25 A4:.25 A4:.5 A4:.25 A4:.25 | A4:.5 B4:.5 C5:.5 D5:.5 | C5:.5 A4:.5 G4:.5 E4:.5 | D4:1 D4:1",
+    "chords": "Dm:4 C:4 Dm:4 C:2 Dm:2"
+   },
+   "C": {
+    "mel": "A4:1 A4:.75 A4:.25 | A4:.5 D4:.5 F4:.5 A4:.5 | G4:1 G4:.75 G4:.25 | G4:.5 C4:.5 E4:.5 G4:.5 | A4:1 A4:.75 A4:.25 | A4:.5 B4:.5 C5:.5 D5:.5 | C5:.5 A4:.5 G4:.5 E4:.5 | D4:1 D4:1",
+    "chords": "Dm:4 C:4 Dm:4 C:2 Dm:2"
+   }
+  },
+  "form": [
+   "V",
+   "C",
+   "V",
+   "C",
+   "V",
+   "C",
+   "V",
+   "C"
+  ]
+ }
+}

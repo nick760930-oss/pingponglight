@@ -20,6 +20,7 @@ import { handleShop, handleIapNotify } from './shop.js';
 import { handleLv, levelSweep, misconfigured } from './level.js';
 import { handleAi, aiSweep } from './aiapi.js';
 import * as AI from './ai.js';
+import { srcSweep } from './visits.js';
 export { Hub } from './friends.js';   // presence Durable Object (friends)
 export { Arena, Lobby } from './arena.js';   // v2 multiplayer rooms (2..8) and lobby
 const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';          // no 0/O/1/I/L
@@ -55,7 +56,7 @@ async function limited(env, key) {    // true when this key is over its limit
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([friendSweep(env), moderate(env, 20), bugSweep(env), reportSweep(env), levelSweep(env), aiSweep(env)])); },   // hourly (wrangler.toml [triggers])
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([friendSweep(env), moderate(env, 20), bugSweep(env), reportSweep(env), levelSweep(env), aiSweep(env), srcSweep(env, AI.dayOf(Date.now()))])); },   // hourly (wrangler.toml [triggers])
   async fetch(req, env, ctx) {
     const url = new URL(req.url), origin = req.headers.get('Origin');
     if (misconfigured(env)) { console.error('IAP_ON=1 and SHOP_TEST=1 at the same time: purchases would be live while every item is free. Refusing all requests (set SHOP_TEST to 0).'); return new Response('misconfigured', { status: 503, headers: BASE_H }); }

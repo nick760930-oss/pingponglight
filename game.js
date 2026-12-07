@@ -395,6 +395,9 @@ const pitchTxt=c=>Math.abs(c)<6?TX('音準正確'):(c<0?'♭ ':'♯ ')+Math.abs(
 
 /* ================= songs ================= */
 const SD=window.SONGDATA||{};
+// songs not open yet (tools/constellations.json "lock", whole constellations only) are not in songs.js at all: no key, name or note data reaches the page.
+// songs.js only says how many songs each locked constellation has (window.SONGLOCKCONS=[[name, songs]]): the sky draws it as one dark '？？？'
+// (LK_CONS, 尚未開放) with as many stars as songs. Take the lock off in constellations.json and rebuild: they become ordinary songs.
 const ORDER=window.SONGORDER||Object.keys(SD);
 const SONGS=ORDER.filter(k=>SD[k]).map(k=>Object.assign({key:k},SD[k],PPLI18N.song(k)||{}));
 // constellations: groups of songs in play order. They shape the star map and the song list, and songs unlock
@@ -416,6 +419,7 @@ const CONS=(()=>{
   if(rest.length){if(reg.length)reg[reg.length-1].ii.push(...rest);else out.push({name:'星空',id:'星空',ii:rest})}
   return out;
 })();
+const LK_CONS=(window.SONGLOCKCONS||[]).filter(([,n])=>n>0).map(([name,n])=>({name,id:name,ii:Array(n).fill(-1)}));   // constellations locked as a whole (songs not in songs.js)
 const CON_OF=[];CONS.forEach((c,k)=>c.ii.forEach((i,j)=>{CON_OF[i]=[k,j]}));
 if(!SONGS.length)setTimeout(()=>showErr(TX('曲目資料載入失敗，請確認網路後重新載入。')),0);
 const songHue=i=>(i*53+200)%360;
@@ -920,6 +924,18 @@ function bumpH(o){
 //   at least MIR_T s before the beat · speed after at most 1.4x before and 3x V0 (speed still comes from ballWant, so it stays on time)
 const MIR_T=.6,S45=Math.SQRT1_2;
 const angDiff=(a,b)=>{let d=(a-b)%6.2832;if(d>3.1416)d-=6.2832;else if(d<-3.1416)d+=6.2832;return d};
+// a bounce looks like a gulp (the player's choice, 2026-12-05, reworked 2026-12-07): on the touch the rock shrinks while the ball is drawn
+// into its centre and shrinks away, both on one curve, for SUCK_T s (the ball stands still meanwhile; ballWant then makes up the held time,
+// so it is still on time); then the rock springs back a little bigger and the ball is spat out along the mirrored way POP_S times its size,
+// shrinking back over POP_T s, and a spinning orb look spins up as on a perfect hit. A few grains of dust fly where it struck.
+const SUCK_T=.12,POP_T=.12,POP_S=.4,ROCK_IN=.18,ROCK_BACK=.18;
+const easeOut=p=>1-(1-p)*(1-p);
+// how big the struck rock is drawn e s after the blow: it shrinks as it swallows, then springs back a little past its size as it spits
+function rockKick(o){
+  const e=o.st!=null?time-o.st:9;if(o.kex==null||e>=SUCK_T+ROCK_BACK)return null;
+  if(e<SUCK_T)return{s:1-ROCK_IN*easeOut(e/SUCK_T)};
+  const u=(e-SUCK_T)/ROCK_BACK;return{s:1+.08*Math.sin(u*Math.PI)*(1-u)};   // snaps back at the spit, a small swell (about +5%) as in the approved draft
+}
 // the way out of a real bounce off a round face with normal (nx,ny), mirrored forward and kept within 45° of level
 function rockOut(dx,dy,nx,ny,fw){
   const dn=dx*nx+dy*ny;let ox=dx-2*dn*nx,oy=dy-2*dn*ny;const back=ox*fw<0;
@@ -933,11 +949,11 @@ function rockHit(b,o,h,nx,ny){
   const sx=b.x,sy=b.y,sdx=b.dx,sdy=b.dy,v0=b.v;
   let px=o.x+nx*(h+BR+.5),py=o.y+ny*(h+BR+.5);
   if(r.back)px=2*o.x-px;                                         // out of the far side, at the mirrored point
-  if(ok){b.x=px;b.y=clamp(py,FR.y+BR,FR.y+FR.h-BR);b.dx=r.ox;b.dy=r.oy;const v=ballWant(b);
+  if(ok){b.x=px;b.y=clamp(py,FR.y+BR,FR.y+FR.h-BR);b.dx=r.ox;b.dy=r.oy;const v=ballWant(b);   // same limits as before (a bounce stays as common as it was); after the gulp updateBall makes up the held time
     if(v>1.4*v0+1||v>3*V0){b.x=sx;b.y=sy;b.dx=sdx;b.dy=sdy;ok=false}else b.v=v}
   if(!ok){o.dim=time;return false}                               // passes straight through
-  b.win=null;
-  o.st=time;o.hx=o.x+nx*h;o.hy=o.y+ny*h;o.ex=r.back?2*o.x-o.hx:o.hx;o.ey=o.hy;o.odx=b.dx;o.ody=b.dy;
+  b.win=null;b.hold=SUCK_T;b.em=0;b.suck={hx:sx,hy:sy,cx:o.x,cy:o.y,nx,ny,o};b.trail.length=0;if(b.ct)b.ct.length=0;if(b.fx)b.fx.sp.length=0;   // the trail goes at once: a bright ribbon left behind hid the shrinking ball (2026-12-06)   // swallowed: drawn into the centre as the rock shrinks, then spat out (see updateBall / drawBalls)
+  o.st=time;o.kex=r.ox;o.key=r.oy;o.ktw=(sdx*ny-sdy*nx)<0?-1:1;burst(o.x+nx*h,o.y+ny*h,35,8,BR*7,.45);o.hx=o.x+nx*h;o.hy=o.y+ny*h;o.ex=r.back?2*o.x-o.hx:o.hx;o.ey=o.hy;o.odx=b.dx;o.ody=b.dy;
   shake=Math.max(shake,3);
   return true;
 }
@@ -1051,6 +1067,7 @@ function showResult(ok,msg){
   const failAt=!ok&&mode==='normal'&&!CHT?Math.min((failTi>=0?Math.max(failTi,resolved):resolved)+1,tg.length):null,ff=failAt!=null&&!lsGet('ppl-first-fail'),fcP=ok&&mode==='normal'&&!CHT&&!lsGet('ppl-first-clear');   // CHT writes and shows nothing of the first-fail / first-clear / practice kind. failAt: the beat (counted from 1) the run failed on, null when it did not fail - the same number is stored, shown on the card and used for the practice start (the practice mode can start near it); ff: the first failure ever gets an encouraging card; fcP: the first clear ever
   if(failAt!=null)lsSet(failKey(si,di),String(failAt));
   const skyB=ok&&mode==='normal'&&!CHT?starOf(si):null,skyC=CON_OF[si]?CONS[CON_OF[si][0]]:null,skyCB=!!skyC&&skyDone(skyC),noteB=!!skyB&&regDone();
+  srcPlay();   // v70: the first song of a browser that came from a tagged link (once)
   if(mode==='tut'){lsSet('ppl-tut','1');evA('tut')}
   else if(ok&&mode==='normal'&&!CHT){
     lsSet(KEY_CL(si),'1');
@@ -1191,6 +1208,8 @@ cv.addEventListener('pointermove',e=>{const c=arcC;if(!c||e.pointerId!==c.pid)re
 function updateBall(b,dt){
   if(b.pop<1)b.pop=Math.min(1,b.pop+dt*3);
   if(b.sq>0)b.sq=Math.max(0,b.sq-dt*6);
+  if(b.em<1)b.em=Math.min(1,b.em+(b.hold>0?0:dt/POP_T));
+  if(b.hold>0){b.hold-=dt;if(b.hold<=0){b.hold=0;burst(b.x,b.y,45,6,BR*6,.35);b.suck=null;if(b.cs)b.cs.sp=Math.min(30,b.cs.sp+16);b.trail.length=0;if(b.ct)b.ct.length=0}else return}   // inside the meteor: no move; it comes out with a fresh trail
   if(b.ti<0){                                     // no more targets: drift and fade
     b.v=Math.max(b.v,V0*.5);stepFree(b,dt);trailStep(b);
     if(b.y<FR.y+BR){b.y=FR.y+BR;b.dy=Math.abs(b.dy)}else if(b.y>FR.y+FR.h-BR){b.y=FR.y+FR.h-BR;b.dy=-Math.abs(b.dy)}
@@ -1375,12 +1394,13 @@ function drawBumps(x){
     }
     const h=bumpH(o);if(h<1)continue;
     // meteor: a cold rock picture (or, until it loads, a drawn lumpy grey rock with a few craters); its look comes from its place. The ball
-    // bounces off the round face (the lumps are only looks). On a bounce: a flash where it touched, a light streak through the rock
-    // when it is mirrored out of the far side, and a short ray along the new way; when one passes through, it dims for a moment
+    // bounces off the round face (the lumps are only looks). On a bounce: the rock shrinks as it swallows the ball, a soft glow where it
+    // touched, then (after the gulp) a flash where it comes out and a short ray along the new way; when one passes through, it dims for a moment
     if(!o.rk){let s=Math.abs(Math.sin(o.x*12.9898+o.y*78.233)*43758.5453);const r=()=>(s=(s*9301+49297)%233280)/233280;
       o.rk={v:Array.from({length:11},()=>.88+r()*.16),c:Array.from({length:3},()=>[r()*6.283,r()*.55,.16+r()*.14]),sp:(r()-.5)*.8,i:Math.floor(r()*METEOR.length)}}
     const dm=o.dim!=null?time-o.dim:9,a=(o.age>o.life?.6:1)*(dm<.45?.35+.65*dm/.45:1),e=o.st!=null?time-o.st:9,rot=time*o.rk.sp,V=o.rk.v;
     x.save();
+    const kk=rockKick(o);if(kk){x.translate(o.x,o.y);x.scale(kk.s,kk.s);x.translate(-o.x,-o.y)}   // shrinks as it swallows the ball (drawn only)
     const aur=x.createRadialGradient(o.x,o.y,h*.9,o.x,o.y,h*1.35);   // faint cool halo so the dark rock reads on the dark field (no heat)
     aur.addColorStop(0,`hsla(210,70%,75%,${(.16+(e<.3?.3*(1-e/.3):0))*a})`);aur.addColorStop(1,'transparent');
     x.fillStyle=aur;x.beginPath();x.arc(o.x,o.y,h*1.35,0,6.283);x.fill();
@@ -1400,13 +1420,16 @@ function drawBumps(x){
       x.strokeStyle=`hsla(30,10%,75%,${.35*a})`;x.lineWidth=1;x.beginPath();x.arc(cx,cy,cr,3.6,5.6);x.stroke()}
     }
     if(dm<.45){x.setLineDash([4,4]);x.strokeStyle=`hsla(205,50%,85%,${.6*(1-dm/.45)})`;x.lineWidth=1.5;x.beginPath();x.arc(o.x,o.y,h+3,0,6.283);x.stroke();x.setLineDash([])}
-    if(e<.35){
-      const t=e/.35,dl=Math.hypot(o.odx,o.ody)||1,ux=o.odx/dl,uy=o.ody/dl;
-      const fg=x.createRadialGradient(o.hx,o.hy,0,o.hx,o.hy,BR*3);fg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);fg.addColorStop(1,'transparent');
-      x.fillStyle=fg;x.beginPath();x.arc(o.hx,o.hy,BR*3,0,6.283);x.fill();                       // flash where it touched
+    if(e<.35){   // a soft glow where it was swallowed
+      const t=e/.35;
+      const fg=x.createRadialGradient(o.hx,o.hy,0,o.hx,o.hy,BR*3);fg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*.7*a})`);fg.addColorStop(1,'transparent');
+      x.fillStyle=fg;x.beginPath();x.arc(o.hx,o.hy,BR*3,0,6.283);x.fill();
+    }
+    const e2=e-SUCK_T;   // the way out: after the gulp, where it comes out
+    if(e2>=0&&e2<.35){
+      const t=e2/.35,dl=Math.hypot(o.odx,o.ody)||1,ux=o.odx/dl,uy=o.ody/dl;
       x.lineCap='round';
-      if(o.ex!==o.hx){x.strokeStyle=`hsla(45,100%,88%,${(1-t)*.8*a})`;x.lineWidth=3*(1-t)+1;seg(x,o.hx,o.hy,o.ex,o.ey);   // streak through the rock
-        const eg=x.createRadialGradient(o.ex,o.ey,0,o.ex,o.ey,BR*3);eg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);eg.addColorStop(1,'transparent');
+      if(o.ex!==o.hx){const eg=x.createRadialGradient(o.ex,o.ey,0,o.ex,o.ey,BR*3);eg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);eg.addColorStop(1,'transparent');
         x.fillStyle=eg;x.beginPath();x.arc(o.ex,o.ey,BR*3,0,6.283);x.fill()}
       x.strokeStyle=`hsla(45,100%,82%,${(1-t)*a})`;x.lineWidth=2.5;                             // the ray along the new way
       const r0=BR*.5+h*2.4*t,r1=BR*.5+h*2.4*Math.min(1,t+.35);
@@ -1519,7 +1542,13 @@ function drawHfx(x){
 }
 function drawBalls(x){
   for(const b of balls){
-    const sc=b.pop<1?(1-Math.pow(1-b.pop,3)):1,r=BR*sc;
+    // meteor gulp: drawn into the rock's centre, shrinking away; then out of the rock 1.4x big, popping back to size
+    let gs=1,dA=0,dX=1,dY=1;const rx0=b.x,ry0=b.y;
+    try{
+    if(b.hold>0&&b.suck&&st==='play'){const s=b.suck,k=easeOut(1-b.hold/SUCK_T);   // drawn into the centre and shrinking away, on the rock's curve
+      b.x=s.hx+(s.cx-s.hx)*k;b.y=s.hy+(s.cy-s.hy)*k;gs=1-.95*k}
+    else if(b.em<1&&st==='play'){const w=1-b.em;gs=1+POP_S*w*w}   // spat out bigger (1.4x) at once, shrinking back to its size
+    const sc=(b.pop<1?(1-Math.pow(1-b.pop,3)):1)*gs,r=BR*sc;
     if(!b.fx){b.fx=BFX.state();const q=BFX.target(combo,starT,time,SET.lowFx);b.fx.h=q.h;b.fx.sat=q.sat;b.fx.g=q.g;b.fx.t=time}
     const dt=paused?0:clamp(time-b.fx.t,0,.1);b.fx.t=time;
     if(b.arcTr)drawArcTrail(x,b);
@@ -1530,6 +1559,7 @@ function drawBalls(x){
     BFX.draw(x,b.fx,b,r,{combo,starT},dt,time,SET.lowFx,!mlFull()&&mlv>=3,cO||cT?{noTrail:cT,noGlow:cO,fix:cO&&CL.orb.keep?cosFix(CL.orb):null}:null);
     if(cO)cosOrb(x,b,r,CL.orb,dt);
     else{x.save();x.translate(b.x,b.y);
+    if(dX!==1){x.rotate(dA);x.scale(dX,dY);x.rotate(-dA)}
     if(b.sq>0){const horiz=b.sqn===1||b.sqn===3,s=b.sq*.35;x.scale(horiz?1-s:1+s*.6,horiz?1+s*.6:1-s)}
     x.fillStyle=b.fx.g>.5?'#fff8e0':'#fff';x.beginPath();x.arc(0,0,r*.7,0,6.283);x.fill();x.restore()}
     if(shield>0){x.strokeStyle=`hsla(165,100%,70%,${.5+.3*Math.sin(time*8)})`;x.lineWidth=2;x.beginPath();x.arc(b.x,b.y,BR*1.9,0,6.283);x.stroke()}
@@ -1546,6 +1576,7 @@ function drawBalls(x){
         x.beginPath();x.arc(b.x,b.y,BR*2.2+BR*8*k,0,6.283);x.stroke();
       }
     }
+    }finally{b.x=rx0;b.y=ry0}
   }
 }
 function drawFx(x){
@@ -2713,6 +2744,14 @@ navTap('#bWatch',()=>{const a=specAlive();if(a.length)specGo(a[0].i)});navTap('#
 $('#mpLad').addEventListener('click',e=>{const r=SP.on&&e.target.closest&&e.target.closest('.lrw');if(!r)return;const i=+r.dataset.i;if(i!==SP.i&&specAlive().some(x=>x.i===i))specGo(i)});
 addEventListener('keydown',e=>{if(!SP.on||(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;if(e.key==='ArrowLeft'){e.preventDefault();specNext(-1)}else if(e.key==='ArrowRight'){e.preventDefault();specNext(1)}});
 navTap('#bAgain',()=>duelAgain(true));navTap('#bRoom',()=>duelAgain(false));navTap('#bLeave',duelLeave);
+// v70: where new web players come from. A shared link with ?src=tiktok (or ?utm_source=) is sent once per browser: 'new' when this browser had never played,
+// 'back' when it had; then 'play' once a new browser finishes or fails its first song (srcPlay). Only the source name travels: no key, no id (server/src/visits.js). Never in the App.
+(function(){try{if(APP)return;const u=new URL(location.href),raw=u.searchParams.get('src')||u.searchParams.get('utm_source');if(raw==null)return;
+  u.searchParams.delete('src');u.searchParams.delete('utm_source');history.replaceState(null,'',u.pathname+u.search+u.hash);   // the address bar loses the tag, so a link copied from it does not count that source again
+  const s=String(raw).toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20);if(!s||lsGet('ppl-src'))return;
+  let old=false;try{for(let i=0;i<localStorage.length;i++){if(/^ppl-(tut$|sc-|cl-|lp-|first-)/.test(localStorage.key(i)||'')){old=true;break}}}catch(e){}   // (checked before the room link below marks the tutorial done)
+  lsSet('ppl-src',s);if(old)lsSet('ppl-src-p','1');setTimeout(()=>api('/lb/src',{src:s,ev:old?'back':'new'}),1500)}catch(e){}})();
+function srcPlay(){if(APP||lsGet('ppl-src-p'))return;const s=lsGet('ppl-src');if(!s)return;lsSet('ppl-src-p','1');api('/lb/src',{src:s,ev:'play'})}
 (function(){try{const r=new URLSearchParams(location.search).get('room');if(r){lsSet('ppl-tut','1');DU.pend=r.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);setTimeout(()=>{duelOpen();if(ME){$('#dCode').value=DU.pend;DU.pend=''}},50)}}catch(e){}})();
 
 /* ================= menu ================= */
@@ -3241,7 +3280,7 @@ function lvMulRender(){
   else{
     const lenF=Math.max(.6,Math.min(1.5,(s.dur||0)/(DIFFS[di].spd||1)/120)),half=lvHalf()?.5:1,base=Math.round(LV_XP[di]*lenF*half),n=Math.round(LV_XP[di]*lenF*eff*half);
     h=(eff>1?TX('精準度 100% 時約 <b>+{n} 經驗</b>（基本 {b} ×{m}）',{n,b:base,m:eff}):TX('精準度 100% 時約 <b>+{n} 經驗</b>',{n}))+'<br>'+TX('僅於通關時消耗光能。');
-    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日已使用 {x} / {y}，超出每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足的倍率無法選擇（每 6 分鐘回復 1 點）。'):'');
+    const why=LV.msg||([2,3,4].some(m=>L.spent+LV_COST[m]>L.dayCap)?TX('今日光能用量 {x} / {y}，超過每日上限的倍率無法選擇。',{x:L.spent,y:L.dayCap}):[2,3,4].some(m=>LV_COST[m]>L.total)?TX('光能不足時無法選擇該倍率（光能每 6 分鐘回復 1 點）。'):'');
     if(why)h+='<br><span class="w">'+esc(why)+'</span>';
   }
   $('#mulX').innerHTML=h;
@@ -3257,9 +3296,9 @@ $('#mulS').addEventListener('click',e=>{
 
 /* ---- result: experience row, then the level-up card ---- */
 function lvRowOff(){const r=$('#xpr');r.hidden=true;r.innerHTML='';LV.row=null;clearTimeout(LV.upT)}
-function lvPending(){const r=$('#xpr');r.hidden=false;r.innerHTML='<div class="h"><span class="s">'+TX('經驗計算中⋯')+'</span></div>'}
+function lvPending(fail){const r=$('#xpr');r.hidden=false;r.innerHTML='<div class="h"><span class="g">&nbsp;</span><span class="s">'+TX('經驗計算中⋯')+'</span></div><div class="xbar"></div><div class="f"><span>&nbsp;</span></div>'+(fail?'<div class="n" style="visibility:hidden">'+TX('未通關：經驗依完成度計算，不套用倍率，不消耗光能。')+'</div>':'')}   // the same rows as the result (heading, bar, numbers), so the box does not grow when the numbers arrive (2026-12-06)
 function lvFail(R){   // a run that ended in failure: what /lb/end answered
-  const tok=lastRes;lvPending();
+  const tok=lastRes;lvPending(true);
   R.endP.then(j=>{if(lastRes!==tok)return;lvResult(j||{error:'net'},{ok:false,R})});
 }
 function lvResult(j,o){
@@ -3309,6 +3348,7 @@ const lvCatTxt=(it)=>{const n=it.name;switch(it.cat){
   case'title':return TX('稱號「{n}」',{n});case'orb':return TX('光球「{n}」',{n});case'trail':return TX('尾跡「{n}」',{n});case'hit':return TX('打擊特效「{n}」',{n});
   case'frame':return TX('框線「{n}」',{n});case'bg':return TX('背景「{n}」',{n});case'plate':return TX('名牌框「{n}」',{n});case'emote':return TX('表情「{n}」',{n});case'theme':return TX('限定主題「{n}」',{n});
   default:return n}};
+const lvShortTxt=it=>({'avatar.lv10':TX('銅框'),'avatar.lv30':TX('銀框'),'avatar.lv50':TX('金框'),'avatar.lv70':TX('白金框'),'avatar.lv90':TX('星輝框')})[it.id]||lvCatLbl(it.cat)||it.name;   // v70: a node with several rewards names each briefly (稱號＋銅框); the pictures show which, the collection has the full names
 const lvCatLbl=cat=>({title:TX('稱號'),orb:TX('光球'),trail:TX('尾跡'),hit:TX('打擊特效'),frame:TX('框線'),bg:TX('背景'),plate:TX('名牌框'),avatar:TX('頭像'),emote:TX('表情'),theme:TX('限定主題')}[cat]||'');
 // the items a card can equip: not emote packs, and not the parts of a theme that is in the same list (the theme sets them)
 function lvEquipable(ids){
@@ -3396,34 +3436,58 @@ function lvLightHTML(s,L){
   if(!s||!L)return '<span class="off">'+TX('離線中，暫時無法顯示等級')+'</span>';
   const pct=Math.min(100,L.nat/L.cap*100);
   return '<button class="vial'+(L.full?' full':'')+'" data-x="1" aria-label="'+TX('光能')+'"><i class="vf" style="height:'+pct.toFixed(0)+'%"></i></button>'
-    +'<span class="tx"><b class="lgt">'+LI+L.nat+' / '+L.cap+(L.extra>0?' <small>+'+L.extra+'</small>':'')+'</b><span>'+(L.full?TX('已滿'):TX('{t} 後回復 1 點',{t:mmss(L.next/1000)}))+'</span><span>'+TX('今日已使用 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span>'
+    +'<span class="tx"><b class="lgt">'+LI+L.total+' <em>'+TX('可用光能')+'</em></b>'   // v69: the big number is all the light that can be spent; where it comes from is the line below (no "+90" beside it)
+    +'<span class="lsub"><i>'+(L.paid+L.sub>0?TX('{a} / {b}（{c}）',{a:L.nat,b:L.cap,c:L.paid+L.sub}):L.nat+' / '+L.cap)+'</i>'+(L.full?'':'<i>'+TX('{t} 後回復 1 點',{t:mmss(L.next/1000)})+'</i>')   // natural / cap, then (bought + pass) only when there is any; natural light is spent first
+    +'<span>'+TX('今日光能用量 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span></span>'
     +'<button class="sm hp" data-x="1">'+TX('說明')+' ›</button>';
 }
 function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so a scroll inside it is not lost to the clock
   const e=$('#lvExp');if(!e)return;e.hidden=!LV.exp||!s||!L;if(e.hidden)return;
   const pass=lvPassTxt(s);
   const h='<div class="eh"><b>'+LI+TX('光能')+'</b><button class="sm" data-xc="1">'+TX('關閉')+'</button></div>'
-    +'<p>'+TX('每 6 分鐘自然回復 1 點，上限 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日已使用 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
-    +(L.extra>0?'<p>'+TX('另持有朔望之光 {a} 點、購買 {b} 點，均無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
-    +(pass?'<p>'+TX('朔望之光剩 {n} 天，期間自然回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
+    +'<p>'+TX('光能每 6 分鐘回復 1 點，回復上限為 {cap} 點。',{cap:L.cap})+'</p><p>'+TX('今日光能用量 {x} 點，每日上限 {y} 點。',{x:L.spent,y:L.dayCap})+'</p><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p>'
+    +(L.extra>0?'<p>'+TX('另持有朔望之光贈送 {a} 點、購買光能 {b} 點，皆無使用期限。',{a:L.sub,b:L.paid})+'</p>':'')
+    +(pass?'<p>'+TX('朔望之光效期剩餘 {n} 天，效期內回復上限提高為 {cap} 點。',{n:pass,cap:L.cap})+'</p>':'')
     +(lvHalf()?'<p class="w">'+TX('今日遊玩時間已超過 1 小時，獲得的經驗值減半。')+'</p>':'')
     +(buy?'':'<p>'+TX('光能可於 App 版補充。')+'</p>')+(LV.off?'<p class="w">'+TX('目前離線，顯示最後更新的數值。')+'</p>':'');
   if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}
 }
 // what the player wears now, eight cells in two rows: theme (the background), orb, trail, hit effect / name plate (two cells wide: the whole frame and the nickname), avatar, title;
-// a cell with nothing in it says 未裝備; a tap opens the collection
+// a tap on a cell opens the collection
 const lvLbl=s=>esc(s).replace(/(ヒット)(エフェクト)|(テーマ)(セット)/g,(m,a,b,c,d)=>(a||c)+'<wbr>'+(b||d));   // v65 fix3: ja labels break only at the word boundary (ヒット/エフェクト, テーマ/セット)
 function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what that AI wears; cells are then read-only
-  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未裝備')+'</span>',ro=!!o;
-  const t=(cls,key,lbl,id,vis)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+'</small></button>';
+  const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未設定')+'</span>',ro=!!o,D=COS.defaults||{};
+  // v69: no cell says 未裝備 any more: a slot that was never changed shows the default look with a small 預設 tag (the same in all eight cells)
+  const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?'<i class="dft">'+TX('預設')+'</i>':'')+'</small></button>';   // v70: the 預設 tag always sits on its own line under the slot name
+  const isD=k=>!E[k]||E[k]===D[k];
   // v65: each cell is a close-up of just that part (orb enlarged, a trail stretch, the hit burst); the theme cell is the whole scene
-  const th=(id,z)=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(COS.previewT(it),128,80,2,z)+'">':''};
+  const th=id=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(Object.assign(COS.previewT(it),{nb:1}),128,80,2)+'">':''};   // the theme: the whole scene, without the combo badge
+  // v69: orb, trail and hit are live (lvMini): the orb alone and spinning, the worn orb carrying the trail, the hit effect on its own; no dark box behind them
+  const mv=(id,kind)=>B(id)?'<canvas class="mv" data-mv="'+kind+'" data-id="'+esc(id)+'"'+(kind==='trail'?' data-orb="'+esc(E.orb||D.orb)+'"':'')+'></canvas>':'';
   const tc=o?o.tc:COS.state.themeCol,tcI=tc?B(tc):null;
-  const tid=o?o.tid:lvTitleId(),plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,o?o.name:ME?ME.name:'Aa'):'';
-  return '<small class="eh">'+TX('正在裝備')+'</small><div class="eq8">'+t('','theme',TX('主題套組'),tc,th(tc)||'<span class="no">'+TX('未裝備')+'</span>')+t('','orb',TX('光球'),E.orb,th(E.orb,'orb'))+t('','trail',TX('尾跡'),E.trail,th(E.trail,'trail'))+t('','hit',TX('打擊特效'),E.hit,th(E.hit,'hit'))
-    +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26))
-    +t('w13','plate',TX('名牌框'),E.plate,plate?'<span class="fit">'+plate+'</span>':'')+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
+  const tid=o?o.tid:lvTitleId(),nm=o?o.name:ME?ME.name:'Aa',pb=B('plate.basic');
+  const plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,nm):'<span class="cx-plate np" style="'+((pb&&pb.css)||'')+'"><span class="wn">'+esc(nm)+'</span></span>';   // the default plate is drawn too (it used to say 未裝備)
+  const bgId=E.bg||D.bg;   // no theme: the background in use stands for it
+  return '<small class="eh">'+TX('目前裝備')+'</small><div class="eq8">'+t('thm','theme',TX('主題套組'),tc||bgId,th(tc)||th(bgId),!tc&&bgId===D.bg)+t('','orb',TX('光球'),E.orb,mv(E.orb||D.orb,'orb'),isD('orb'))+t('','trail',TX('尾跡'),E.trail,mv(E.trail||D.trail,'trail'),isD('trail'))+t('','hit',TX('打擊特效'),E.hit,mv(E.hit||D.hit,'hit'),isD('hit'))
+    +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26),isD('avatar'))
+    +t('w13','plate',TX('名牌框'),E.plate,'<span class="fit">'+plate+'</span>',isD('plate'))+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
 }
+// v69: one animation loop for the live cells on screen; it stops by itself when none is shown (a closed page is .ov.hidden, which keeps its layout box, so that is checked too: it never runs during play), and a new render starts it again
+var LVMV={raf:0,list:[],last:0};
+function lvMini(root){
+  if(!COS||!COS.mini||!root)return;
+  LVMV.list=LVMV.list.filter(m=>m.cv.isConnected);
+  root.querySelectorAll('canvas[data-mv]').forEach(cv=>{const it=COS.byId[cv.dataset.id];if(!it)return;const T=COS.previewT(it);
+    if(cv.dataset.orb){const o=COS.byId[cv.dataset.orb];if(o&&o.k&&o.cat==='orb')T.orb=o.k}
+    const m=COS.mini(cv,T,cv.dataset.mv);
+    if(SET.lowFx){try{if(m.kind==='hit'){m.cd=0;for(let i=0;i<5;i++)COS.miniStep(m,1/30)}else for(let i=0;i<36;i++)COS.miniStep(m,1/30)}catch(e){}return}   // reduced effects: one still frame (a hit effect is caught just after it starts, while it is biggest)
+    LVMV.list.push(m)});
+  if(LVMV.list.length&&!LVMV.raf){LVMV.last=performance.now();LVMV.raf=requestAnimationFrame(lvMvLoop)}}
+function lvMvLoop(ts){
+  const dt=Math.max(0,Math.min(.05,(ts-LVMV.last)/1000||.016));LVMV.last=ts;
+  LVMV.list=LVMV.list.filter(m=>m.cv.isConnected);
+  let on=0;for(const m of LVMV.list)if(m.cv.offsetParent&&!m.cv.closest('.ov.hidden')){on++;try{COS.miniStep(m,dt)}catch(e){m.cv.removeAttribute('data-mv');m.cv=document.createElement('canvas')}}   // a cell that fails is dropped, the others go on
+  LVMV.raf=on?requestAnimationFrame(lvMvLoop):0}
 // fit: shrink the font until the text fits on one line (nickname, plate, title); never cut with an ellipsis
 function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop .fit, #lvTop .eq8 small, #aiSide .nn, #aiSide .cx-tt, #aiTop .fit, #aiTop .eq8 small').forEach(el=>{
   const box=el.parentNode,sm=el.tagName==='SMALL';el.style.fontSize='';const wn=el.querySelector('.wn'),tt=el.querySelector('.cx-tt')||(el.classList.contains('cx-tt')?el:null);
@@ -3432,7 +3496,7 @@ function lvFit(){document.querySelectorAll('#lvSide .nn, #lvSide .cx-tt, #lvTop 
   for(let n=0;n<40&&f>lim&&over();n++){f-=.5;el.style.fontSize=f+'px'}
   const cut=t=>{if(!t)return false;const extra=el.scrollWidth-t.scrollWidth;t.style.display='inline-block';t.style.overflow='hidden';t.style.textOverflow='ellipsis';t.style.verticalAlign='bottom';t.style.whiteSpace='nowrap';t.style.maxWidth=Math.max(20,bw()-extra-4)+'px';return true};
   if(over()&&!sm){if(!cut(wn))cut(tt)}})}   // shrink first (never under 10px), then end with … (never a hard cut)
-window.addEventListener('resize',()=>{try{lvFit()}catch(e){}});try{document.fonts&&document.fonts.ready.then(()=>{try{lvFit()}catch(e){}})}catch(e){}
+window.addEventListener('resize',()=>{try{lvFit();const p=$('#lvList .lvPath');if(p)lvPathEnds(p)}catch(e){}});try{document.fonts&&document.fonts.ready.then(()=>{try{lvFit()}catch(e){}})}catch(e){}
 var LVRET=false,LVWHO='',LVFOC='';   // v66: collection or achievements opened from the star card: closing them comes back here
 function lvBack(){if(LVRET){LVRET=false;if(LVWHO)lvSeen(LVWHO);$('#lvp').classList.remove('hidden');LV.pk=true;lvpRender();lvLoad();if(LVFOC){const f=$('#lvp').querySelector(LVFOC);if(f)try{f.focus({preventScroll:true})}catch(e){}}}else showHome()}
 function lvOpenAch(){const A=window.PPLA;if(!A||!A.open)return;LVRET=true;LVWHO='ach';LVFOC='[data-go="ach"]';lvSeen('ach');$('#lvp').classList.add('hidden');A.open()}
@@ -3447,9 +3511,9 @@ function lvpRender(tick){
   const lt=$('#lvLight');
   if(tick&&lt){lvLightTick(lt,lvLightHTML(s,L));lvExpSet(s,L,buy);return}   // the countdown only touches the light numbers: the road keeps its scroll position and focus
   $('#lvSide').innerHTML=lvCardHTML(s);$('#lvp').style.setProperty('--pg2',lvHexA(lvpColor(),.16));
-  $('#lvTop').innerHTML='<div class="lvLt" id="lvLight">'+lvLightHTML(s,L)+'</div>'+(COS?'<div class="lvEq">'+lvEqHTML()+'</div>':'');lvFit();
+  $('#lvTop').innerHTML='<div class="lvLt" id="lvLight">'+lvLightHTML(s,L)+'</div>'+(COS?'<div class="lvEq">'+lvEqHTML()+'</div>':'');lvFit();lvMini($('#lvTop'));
   lvExpSet(s,L,buy);
-  const tabs='<button data-t="rw" class="'+(LV.tab==='rw'?'on':'')+'">'+TX('等級之路')+'</button><button data-t="inv" class="'+(LV.tab==='inv'?'on':'')+'">'+TX('邀請好友')+'</button>'+(buy?'<button data-t="buy" class="'+(LV.tab==='buy'?'on':'')+'">'+TX('補充光能')+'</button>':'');
+  const tabs='<button data-t="rw" class="'+(LV.tab==='rw'?'on':'')+'">'+TX('星途')+'</button><button data-t="inv" class="'+(LV.tab==='inv'?'on':'')+'">'+TX('邀請好友')+'</button>'+(buy?'<button data-t="buy" class="'+(LV.tab==='buy'?'on':'')+'">'+TX('補充光能')+'</button>':'');
   $('#lvTabs').innerHTML=tabs+(LV.tab==='rw'?'<span class="lvHn">'+TX('達到該等級後自動獲得')+'</span>':LV.tab==='inv'&&ME?'<span class="lvHn">'+lvInvCount()+'</span>':'');$('#lvTabs').hidden=false;
   const list=$('#lvList'),old=list.querySelector('.lvPath'),keepX=old?old.scrollLeft:0,keep=list.scrollTop,isBuy=LV.tab==='buy',isInv=LV.tab==='inv';
   const ivi=$('#ivIn');if(ivi)INV.draft=ivi.value;   // what was typed in the code box survives a redraw
@@ -3463,6 +3527,11 @@ function lvpRender(tick){
     if(n)p.scrollLeft=Math.max(0,n.offsetLeft-(p.clientWidth-n.offsetWidth)/2);else if(!p.querySelector('.lvN.lock'))p.scrollLeft=p.scrollWidth;
     LV.pk=false;
   }else p.scrollLeft=keepX;
+  p.onscroll=()=>lvPathEnds(p);lvPathEnds(p);
+}
+function lvPathEnds(p){   // v70: which sides of the road have more nodes (fade and arrow on that side only)
+  const m=p.scrollWidth-p.clientWidth,l=m>2&&p.scrollLeft>4,r=m>2&&p.scrollLeft<m-4,box=p.parentNode;
+  p.classList.toggle('mL',l);p.classList.toggle('mR',r);if(box){box.classList.toggle('mL',l);box.classList.toggle('mR',r);box.classList.toggle('still',!!SET.lowFx);const v=p.querySelector('.lvN .pv');if(v)box.style.setProperty('--arY',Math.round(v.getBoundingClientRect().top-box.getBoundingClientRect().top+v.offsetHeight/2)+'px')}   // the arrows sit at the height of the node pictures
 }
 function lvPvHTML(it){   // one small picture of a reward: the real thumbnail, avatar, title or plate
   const E=COS.state.eq;let v='';
@@ -3479,7 +3548,7 @@ function lvRewardsHTML(s){
   const lv=s?s.lv:0;let nextDone=false;
   const nodes=lvRewardRows().map(([n,its])=>{
     const got=lv>=n,nx=!got&&!nextDone;if(nx)nextDone=true;
-    return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+its.map(i=>esc(i.cat==='avatar'?i.name:lvCatTxt(i))).join('＋')+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('尚差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
+    return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+(its.length>1?its.map(i=>esc(lvShortTxt(i))).join(PPLI18N.lang==='en'?' + ':'＋'):esc(its[0].cat==='avatar'?its[0].name:lvCatTxt(its[0])))+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('尚差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
   return'<div class="lvPath">'+nodes+'</div>';
 }
 function lvBuyHTML(){
@@ -3488,8 +3557,8 @@ function lvBuyHTML(){
   let h='<label class="ag"><input type="checkbox" id="lvAg"'+(LV.agree?' checked':'')+'><span>'+consentTxt()+'</span></label>';
   h+=LV_PIDS.map(([pid,pts],i)=>{
     const has=P.has?P.has(pid):null,price=P.price?P.price(pid):'',ok=has!==false&&!!price;
-    const sub=i===3?TX('30 天內每日自動發放 {d} 點（共 {n} 點，免登入），期間自然回復上限為 120 點。非自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
-    return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small>'+(i===3&&pdays?'<small>'+TX('朔望之光剩 {n} 天',{n:pdays})+'</small>':'')+'</span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
+    const sub=i===3?TX('30 天內每日自動發放 {d} 點（共 {n} 點，免登入），效期內光能回復上限提高為 120 點。非自動續訂，再次購買可延長天數。',{d:Math.round(pts/30),n:pts}):TX('+{n} 點，無使用期限',{n:pts});
+    return'<div class="it"><span class="tx"><b>'+LI+' '+esc(nm[i])+'</b><small>'+esc(sub)+'</small>'+(i===3&&pdays?'<small>'+TX('朔望之光效期剩餘 {n} 天',{n:pdays})+'</small>':'')+'</span><button class="gold" data-pid="'+pid+'"'+(ok?dis:' disabled')+'>'+(ok?esc(price):'—')+'</button></div>'}).join('');
   h+='<div class="fn"><p>'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</p><p>'+TX('購買的光能立即發放，無使用期限。朔望之光為單次購買，到期不會自動扣款。')+'</p>'
     +(ME?'':'<p style="color:#ffb86b">'+TX('請先設定暱稱再購買')+'</p>')
     +'<p><a href="terms.html">'+TX('服務條款')+'</a> · <a href="privacy.html">'+TX('隱私權政策')+'</a></p></div>';
@@ -3614,7 +3683,7 @@ function aiRender(){
     +'<div class="lvInfo"><span class="nn">'+esc(v.name)+AIT+'</span>'+(E.title&&COS?COS.titleHTML(E.title):'')+'<span class="xp">'+esc(rg)+'</span>'+(jd?'<span class="up">'+TX('加入於 {date}',{date:esc(jd)})+'</span>':'')+'</div>'
     +'<div class="lvRec">'+cell(v.own,TX('已解鎖外觀'))+cell(best?best.toLocaleString():'–',TX('歷來最佳名次'))+cell(v.vs?v.vs.w+'-'+v.vs.l:'–',TX('與我的勝敗'))+'</div></div>';
   $('#aip').style.setProperty('--pg2',lvHexA(c,.16));
-  top.innerHTML=COS?'<div class="lvEq">'+lvEqHTML({E,tc:E.theme,tid:E.title,name:v.name})+'</div>':'';
+  top.innerHTML=COS?'<div class="lvEq">'+lvEqHTML({E,tc:E.theme,tid:E.title,name:v.name})+'</div>':'';lvMini(top);
   tabs.hidden=false;tabs.innerHTML=[['rk',TX('名次與準度')],['fav',TX('擅長曲目')],['rec',TX('最近 10 場')]].map(([k,t])=>'<button data-t="'+k+'" class="'+(AIV.tab===k?'on':'')+'">'+t+'</button>').join('');
   let h='';
   if(AIV.tab==='rk'){
@@ -4201,32 +4270,40 @@ function skyRay(g,x,y,r,n,l1,l2,c,lw){g.strokeStyle=c;g.lineWidth=lw;g.beginPath
 const skyHsl=(h,a)=>'hsla('+(((h%360)+360)%360)+',100%,72%,'+(a==null?1:a)+')';
 function skyRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 const SKY_BADGE=['','S','SS','SSS',TX('專家 SSS')];
+// real constellations: the stars of their usual stick figure (Stellarium "modern" sky culture; positions and magnitudes from the HIP stars
+// in d3-celestial stars.6.json), [right ascension h, declination °, magnitude], brightest first. A theme has as many songs as its pattern has stars.
 const SKY_SHAPE={
-  lyra:[[18.62,38.78,0],[18.98,32.69,3.2],[18.83,33.36,3.5],[18.91,36.9,4.3],[18.75,37.6,4.4],[18.74,39.67,4.7]],
-  orion:[[5.24,-8.2,.1],[5.92,7.4,.5],[5.42,6.35,1.6],[5.6,-1.2,1.7],[5.68,-1.94,1.8],[5.8,-9.67,2.1],[5.53,-.3,2.2],[5.59,-5.9,2.8],[4.83,6.96,3.2],[5.59,9.93,3.4],[4.85,5.6,3.7],[6.04,9.65,4.1]],
-  uma:[[11.06,61.75,1.8],[12.9,55.96,1.8],[13.79,49.31,1.9],[13.4,54.93,2.2],[11.03,56.38,2.4],[11.9,53.69,2.4],[11.16,44.5,3],[10.37,41.5,3.1],[8.99,48.04,3.1],[9.55,51.68,3.2],[12.26,57.03,3.3],[8.5,60.72,3.4],[10.28,42.91,3.4],[11.77,47.78,3.7]],
-  sco:[[16.49,-26.43,1],[17.56,-37.1,1.6],[17.62,-43,1.9],[16,-22.62,2.3],[16.84,-34.29,2.3],[17.71,-39.03,2.4],[16.09,-19.8,2.6],[17.51,-37.3,2.7],[16.6,-28.22,2.8],[15.98,-26.11,2.9],[16.35,-25.59,2.9],[16.86,-38.05,3],[17.2,-43.24,3.3],[16.9,-42.36,3.6]],
-  leo:[[10.14,11.97,1.4],[10.33,19.84,2],[11.82,14.57,2.1],[11.24,20.52,2.6],[9.76,23.77,3],[11.24,15.43,3.3],[10.28,23.42,3.4],[10.12,16.76,3.5],[10.55,9.3,3.9],[9.88,26,3.9],[11.4,10.53,4],[11.35,6.03,4]],
-  gem:[[7.76,28.03,1.1],[7.58,31.89,1.6],[6.63,16.4,1.9],[6.38,22.51,2.9],[6.73,25.13,3],[6.25,22.5,3.3],[6.75,12.9,3.4],[7.34,21.98,3.5],[7.74,24.4,3.6],[7.3,16.54,3.6],[6.88,33.96,3.6],[7.07,20.57,3.8],[7.43,27.8,3.8],[7.6,26.9,4.1],[6.48,20.2,4.1],[7.19,30.25,4.4]],
-  cyg:[[20.69,45.28,1.3],[20.37,40.26,2.2],[20.77,33.97,2.5],[19.75,45.13,2.9],[19.51,27.96,3.1],[21.22,30.23,3.2],[19.5,51.73,3.8],[19.94,35.08,3.9]],
-  sgr:[[18.4,-34.38,1.8],[18.92,-26.3,2],[19.04,-29.88,2.6],[18.35,-29.83,2.7],[18.47,-25.42,2.8],[19.16,-21.02,2.9],[18.1,-30.42,3],[18.29,-36.76,3.1],[18.76,-26.99,3.2],[19.12,-27.67,3.3],[18.96,-21.1,3.5],[18.23,-21.06,3.9]],
-  cma:[[6.75,-16.72,-1.5],[6.98,-28.97,1.5],[7.14,-26.39,1.8],[6.38,-17.96,2],[7.4,-29.3,2.4],[6.34,-30.06,3],[7.05,-23.83,3],[7.06,-15.63,4.1]],
-  cas:[[.68,56.54,2.2],[.15,59.15,2.3],[.95,60.72,2.5],[1.43,60.24,2.7],[1.91,63.67,3.4],[.82,57.8,3.4],[.62,53.9,3.7],[.55,62.9,4.2]],
-  tau:[[4.6,16.51,.9],[5.44,28.6,1.7],[3.79,24.1,2.9],[5.63,21.14,3],[4.48,15.87,3.4],[4.01,12.49,3.4],[4.48,19.18,3.5],[4.33,15.63,3.6],[3.41,9.03,3.6],[4.38,17.54,3.8]],
-  cru:[[12.44,-63.1,.8],[12.8,-59.69,1.3],[12.52,-57.11,1.6],[12.25,-58.75,2.8],[12.36,-60.4,3.6],[12.9,-57.2,4]],
-  boo:[[14.26,19.18,0],[14.75,27.07,2.4],[13.91,18.4,2.7],[14.53,38.3,3],[15.26,33.3,3.5],[15.03,40.39,3.5],[14.53,30.37,3.6],[14.69,13.73,3.8],[13.82,15.8,4.1],[14.68,16.42,4.5]],
-  peg:[[.14,29.09,2.1],[23.06,28.08,2.4],[21.74,9.88,2.4],[23.08,15.2,2.5],[.22,15.18,2.8],[22.72,30.22,2.9],[22.69,10.83,3.4],[22.17,6.2,3.5],[22.83,24.6,3.5],[22.12,25.35,3.8],[22.78,23.57,3.9],[21.74,25.65,4.1],[22.78,12.17,4.2],[22.17,33.18,4.3]],
-  aql:[[19.85,8.87,.8],[19.77,10.61,2.7],[19.09,13.86,3],[20.19,-.82,3.2],[19.43,3.11,3.4],[19.1,-4.88,3.4],[19.92,6.41,3.7],[19.87,1,3.9],[18.99,15.07,4],[19.6,-1.29,4.4]],
-  del:[[20.63,14.6,3.6],[20.66,15.91,3.8],[20.78,16.12,3.9],[20.55,11.3,4],[20.73,15.07,4.4]]};
-// which real pattern each constellation borrows; a name not listed takes the smallest free pattern that fits its songs
-const SKY_PICK={'古老旋律座':'lyra','巴洛克座':'orion','古典座':'uma','浪漫座':'sco','晚浪漫與印象座':'leo','鋼琴詩人座':'leo','歌劇座':'gem','芭蕾座':'cyg','管弦樂座':'sgr','進行曲座':'cma','圓舞曲座':'cas','初聲座':'aql','鄉謠座':'gem','名曲座':'peg','疾風座':'sgr','炫技座':'cma','至高座':'cru','聖誕座':'tau','聖詩座':'cyg','歌劇與名歌座':'cas','童謠座':'boo','童謠民謠座':'boo','世界民謠座':'peg','亞洲座':'aql','霓虹座':'del'};
+  lyra:[[18.616,38.78,.03],[18.982,32.69,3.25],[18.835,33.36,3.52],[18.908,36.9,4.22],[18.746,37.61,4.34]],
+  cas:[[.945,60.72,2.15],[.675,56.54,2.24],[.153,59.15,2.28],[1.43,60.24,2.66],[1.907,63.67,3.35]],
+  boo:[[14.261,19.18,-.05],[14.75,27.07,2.35],[13.911,18.4,2.68],[14.535,38.31,3.04],[15.258,33.31,3.46],[15.032,40.39,3.49],[14.53,30.37,3.57],[14.686,13.73,3.78],[13.825,15.8,4.05]],
+  crb:[[15.578,26.71,2.22],[15.464,29.11,3.66],[15.712,26.3,3.81],[15.549,31.36,4.14],[15.96,26.88,4.14],[15.827,26.07,4.59],[16.024,29.85,4.98]],
+  per:[[3.405,49.86,1.79],[3.136,40.96,2.09],[3.902,31.88,2.84],[3.964,40.01,2.9],[3.08,53.51,2.91],[3.715,47.79,3.01],[3.086,38.84,3.32],[2.845,55.9,3.77],[3.739,32.29,3.84],[3.983,35.79,3.98],[2.843,38.32,4.22]],
+  col:[[5.661,-34.07,2.65],[5.849,-35.77,3.12],[6.369,-33.44,3.85],[5.52,-35.47,3.86],[5.986,-42.82,3.96],[5.959,-35.28,4.36],[6.276,-35.14,4.37]],
+  phe:[[.438,-42.31,2.4],[1.101,-46.72,3.32],[1.473,-43.32,3.41],[.157,-45.75,3.88],[.437,-43.68,3.93],[1.521,-49.07,3.93],[1.14,-55.25,3.94],[1.894,-46.3,4.39]],
+  tri:[[2.159,34.99,3],[1.885,29.58,3.42],[2.289,33.85,4.03]],
+  del:[[20.626,14.6,3.64],[20.661,15.91,3.77],[20.554,11.3,4.03],[20.778,16.12,4.27],[20.724,15.07,4.43]],
+  aur:[[5.278,46,.08],[5.438,28.61,1.65],[5.992,44.95,1.9],[5.995,37.21,2.65],[4.95,33.17,2.69],[5.041,41.08,3.69]],
+  sge:[[19.979,19.49,3.51],[19.79,18.53,3.68],[19.684,17.48,4.39],[19.668,18.01,4.39],[20.086,19.99,5.09]],
+  cep:[[21.31,62.59,2.45],[23.656,77.63,3.21],[21.478,70.56,3.23],[22.181,58.2,3.39],[22.828,66.2,3.5]],
+  lib:[[15.283,-9.38,2.61],[14.848,-16.04,2.75],[15.068,-25.28,3.25],[15.592,-14.79,3.91],[15.897,-16.73,4.13]],
+  sct:[[18.587,-8.24,3.85],[18.786,-4.75,4.22],[18.487,-14.57,4.67],[18.912,-15.6,5.08],[18.791,-5.71,5.38]],
+  com:[[13.198,27.88,4.23],[13.166,17.53,4.32],[12.449,28.27,4.35]],
+  cmi:[[7.655,5.22,.4],[7.453,8.29,2.89]],
+  leo:[[10.14,11.97,1.36],[10.333,19.84,2.01],[11.818,14.57,2.14],[11.235,20.52,2.56],[9.764,23.77,2.97],[11.237,15.43,3.33],[10.278,23.42,3.43],[10.122,16.76,3.48],[9.879,26.01,3.88]],
+  psa:[[22.961,-29.62,1.17],[22.678,-27.04,4.18],[22.932,-32.54,4.2],[22.525,-32.35,4.29],[22.169,-32.55,4.94],[21.796,-30.9,5.02],[22.014,-28.45,5.43]]};
+// the figure lines of each pattern, as pairs of indexes into SKY_SHAPE[key]
+const SKY_LINE={lyra:[[0,4],[2,4],[1,2],[1,3],[3,4]],cas:[[3,4],[0,3],[0,1],[1,2]],boo:[[0,7],[0,1],[1,4],[4,5],[3,5],[3,6],[0,6],[0,2],[2,8]],crb:[[1,3],[0,1],[0,2],[2,5],[4,5],[4,6]],per:[[2,8],[2,9],[3,9],[3,5],[0,5],[0,4],[4,7],[0,1],[1,6],[6,10]],col:[[2,6],[5,6],[1,5],[1,4],[0,1],[0,3]],phe:[[1,6],[1,4],[4,6],[1,5],[5,7],[1,7],[1,2],[2,4],[0,4],[0,3],[3,4]],tri:[[0,2],[0,1],[1,2]],del:[[0,2],[0,1],[1,3],[3,4],[0,4]],aur:[[2,3],[0,2],[0,5],[4,5],[1,4],[1,3]],sge:[[1,2],[1,3],[0,1],[0,4]],cep:[[3,4],[2,4],[0,2],[0,3],[1,4],[1,2]],lib:[[3,4],[0,3],[0,1],[1,2],[2,3]],sct:[[1,4],[3,4],[2,3],[0,2],[0,1]],com:[[0,1],[0,2]],cmi:[[0,1]],leo:[[2,5],[0,5],[0,7],[1,7],[1,3],[2,3],[1,6],[6,8],[4,8],[3,5]],psa:[[0,1],[1,6],[5,6],[4,5],[3,4],[2,3]]};
+// which real pattern each constellation takes (songs = stars: every constellation has as many songs as its pattern has stars, no two share a pattern,
+// and node tools/build-songs.mjs refuses a constellation that is not listed here or does not fit)
+const SKY_PICK={'古老旋律座':'lyra','歌劇與名歌座':'cas','童謠民謠座':'boo','巴洛克座':'crb','古典座':'leo','浪漫座':'per','聖詩座':'col','晚浪漫與印象座':'psa','聖誕座':'phe','霓虹座':'tri','海風座':'del','故鄉座':'aur','初聲座':'sct','鄉謠座':'lib','名曲座':'cep','疾風座':'sge','炫技座':'com','至高座':'cmi'};
 // the real constellation each theme borrows, and its name: '古老旋律座' becomes '古老旋律 天琴座' wherever it is shown
-const SKY_REAL=TXO({lyra:'天琴座',orion:'獵戶座',uma:'大熊座',sco:'天蠍座',leo:'獅子座',gem:'雙子座',cyg:'天鵝座',sgr:'人馬座',cma:'大犬座',cas:'仙后座',tau:'金牛座',cru:'南十字座',boo:'牧夫座',peg:'飛馬座',aql:'天鷹座',del:'海豚座'});
-(()=>{const used=new Set();for(const c of CONS){
-  let s=SKY_PICK[c.name];
-  if(!s||used.has(s)){const free=Object.keys(SKY_SHAPE).filter(k=>!used.has(k)),L=k=>SKY_SHAPE[k].length;
-    s=free.filter(k=>L(k)>=c.ii.length).sort((a,b)=>L(a)-L(b))[0]||free.sort((a,b)=>L(b)-L(a))[0]||'uma'}
-  used.add(s);c.sky=s;c.theme=c.name;c.name=PPLI18N.lang==='zh'?c.name.replace(/座$/,'')+' '+SKY_REAL[s]:TX('{theme} {sky}@@constellation',{theme:TX(c.theme),sky:SKY_REAL[s]})}})();
+const SKY_REAL=TXO({lyra:'天琴座',cas:'仙后座',boo:'牧夫座',crb:'北冕座',per:'英仙座',col:'天鴿座',phe:'鳳凰座',tri:'三角座',del:'海豚座',aur:'御夫座',sge:'天箭座',cep:'仙王座',lib:'天秤座',sct:'盾牌座',com:'后髮座',cmi:'小犬座',leo:'獅子座',psa:'南魚座'});
+(()=>{   // every constellation (also a locked one) takes the real pattern SKY_PICK names for it
+  const used=new Set([...LK_CONS,...CONS].map(c=>SKY_PICK[c.name]).filter(Boolean));
+  const pat=c=>SKY_PICK[c.name]||Object.keys(SKY_SHAPE).filter(k=>!used.has(k)).sort((x,y)=>SKY_SHAPE[y].length-SKY_SHAPE[x].length)[0];   // only a name build-songs would have refused
+  for(const c of LK_CONS)c.sky=pat(c);
+  for(const c of CONS){const s=pat(c);used.add(s);
+    c.sky=s;c.theme=c.name;c.name=PPLI18N.lang==='zh'?c.name.replace(/座$/,'')+' '+SKY_REAL[s]:TX('{theme} {sky}@@constellation',{theme:TX(c.theme),sky:SKY_REAL[s]})}})();
 const SKY_OUT=3;   // how many times farther than the overview the player may pull back
 let SKY=null,skyBack='home';
 function skyBuild(){
@@ -4245,11 +4322,13 @@ function skyBuild(){
   // a reward constellation not found yet is drawn like any unknown one (its size still counts its songs, so the layout never moves)
   const D=CONS.map(c=>mkD(rwOpen(c)?c:Object.assign({},c,{unk:true,hint:rwNeed(c)}),c.sky));
   // the real patterns no theme uses yet are already in the sky, dim and named '？？？': constellations still to be found
-  const usedK=new Set(CONS.map(c=>c.sky));
+  // a constellation locked as a whole: the same dark '？？？', told apart by its hint (尚未開放)
+  for(const c of LK_CONS)D.push(mkD({name:'？？？',ii:c.ii,unk:true,lock:true,hint:TX('尚未開放'),sky:c.sky},c.sky));
+  const usedK=new Set([...CONS,...LK_CONS].map(c=>c.sky));
   for(const key of Object.keys(SKY_SHAPE))if(!usedK.has(key))D.push(mkD({name:'？？？',ii:[],unk:true,sky:key},key));
   // the map is cut open at one right ascension (the seam), where no pattern lies, so no constellation is cut in two
-  // fixed at 8h45m, between Gemini / Canis Major and Leo, the widest gap between the patterns' centres in SKY_SHAPE
-  const seam=8.75;
+  // fixed at 17h15m, between Corona Borealis and Scutum, the widest gap between the patterns in SKY_SHAPE (16.02h … 18.49h)
+  const seam=17.25;
   const unw=r=>((r-seam)%24+24)%24;   // hours east of the seam
   const dx=(p,q)=>(unw(p.ra)-unw(q.ra))*15,dy=(p,q)=>p.de-q.de;
   // map units per degree: enough that no two constellations overlap (and never tighter than 11)
@@ -4265,9 +4344,9 @@ function skyBuild(){
     [...P].sort((a,b)=>a.m-b.m).slice(0,c.unk?0:c.ii.length).forEach((p,j)=>{p.i=c.ii[j]});   // songs in play order, brightest star first
     const SP=P.filter(p=>p.i>=0);SP.forEach(p=>{p.nn=Math.min(...SP.filter(o=>o!==p).map(o=>Math.hypot(o.x-p.x,o.y-p.y)),999)});   // room for a name, among song stars
     // the lines of a finished constellation: the minimum spanning tree of its song stars
-    const E=[];if(SP.length>1){const used=new Set([SP[0]]);while(used.size<SP.length){let bst=null;for(const a of used)for(const b of SP)if(!used.has(b)){const dd=Math.hypot(a.x-b.x,a.y-b.y);if(!bst||dd<bst[2])bst=[a,b,dd]}E.push(bst);used.add(bst[1])}}
+    const E=[];if(SP.length===P.length&&SKY_LINE[c.sky])for(const [a,b] of SKY_LINE[c.sky])E.push([P[a],P[b],0]);else if(SP.length>1){const used=new Set([SP[0]]);while(used.size<SP.length){let bst=null;for(const a of used)for(const b of SP)if(!used.has(b)){const dd=Math.hypot(a.x-b.x,a.y-b.y);if(!bst||dd<bst[2])bst=[a,b,dd]}E.push(bst);used.add(bst[1])}}
     const px=P.map(p=>p.x),py=P.map(p=>p.y),b0=Math.min(...px),b1=Math.max(...px),t0=Math.min(...py),t1=Math.max(...py);
-    return{k:c.unk?-1:k,unk:!!c.unk,E,st:0,hint:c.hint||'',name:c.unk?'？？？':c.name,th:c.unk?'？？？':PPLI18N.lang==='zh'?c.theme.replace(/座$/,''):TX(c.theme),rl:c.unk?'':SKY_REAL[c.sky],P,x:(b0+b1)/2,y:(t0+t1)/2,top:t0,bw:b1-b0,bh:t1-t0,R};
+    return{k:c.unk?-1:k,sky:c.sky,unk:!!c.unk,lock:!!c.lock,E,st:0,hint:c.hint||'',name:c.unk?'？？？':c.name,th:c.unk?'？？？':PPLI18N.lang==='zh'?c.theme.replace(/座$/,''):TX(c.theme),rl:c.unk?'':SKY_REAL[c.sky],P,x:(b0+b1)/2,y:(t0+t1)/2,top:t0,bw:b1-b0,bh:t1-t0,R};
   });
   const W=Math.max(...C.map(c=>c.x+c.bw/2))+PAD,H=Math.max(...C.map(c=>c.y+c.bh/2))+PAD;
   // the 音符座 (shown once every regular constellation is complete) takes the emptiest spot among them
@@ -4331,9 +4410,9 @@ function skyCount(){
 // top bar: the whole sky, or the constellation the view is zoomed into
 function skyHead(){
   const S=SKY,zl=S.s/S.fitS;let f=-1;
-  if(zl>=2){const wx=(S.vw/2-S.ox)/S.s,wy=(S.vh/2-S.oy)/S.s;let bd=1e9;for(const C of S.C){const d=Math.hypot(C.x-wx,C.y-wy);if(d<C.R*1.4&&d<bd){bd=d;f=C.unk?'u':C.k}}}
+  if(zl>=2){const wx=(S.vw/2-S.ox)/S.s,wy=(S.vh/2-S.oy)/S.s;let bd=1e9;for(const C of S.C){const d=Math.hypot(C.x-wx,C.y-wy);if(d<C.R*1.4&&d<bd){bd=d;f=C.unk?(C.lock?'l':'u'):C.k}}}
   if(f===S.focus)return;S.focus=f;
-  if(f==='u'){$('#skyT').textContent='？？？';$('#skyStat').textContent=TX('尚未發現的星座');return}
+  if(f==='u'||f==='l'){$('#skyT').textContent='？？？';$('#skyStat').textContent=f==='l'?TX('尚未開放'):TX('尚未發現的星座');return}
   if(f<0){const n=skyCount();$('#skyT').textContent=TX('星空');$('#skyStat').innerHTML=TX('點亮 <em>{lit}</em> / {n}',{lit:n.lit,n:n.n})+' · '+TX('完整星座 <em>{full}</em> / {n}',{full:n.full,n:n.cn})+' · <em>S</em> '+n.s+' · <em style="color:#e8f8ff">SS</em> '+n.ss+' · <em class="rsss">SSS</em> '+n.sss}
   else{const c=CONS[f],lit=c.ii.filter(i=>starOf(i).lit).length;$('#skyT').textContent=c.name;$('#skyStat').innerHTML=TX('點亮 <em>{lit}</em> / {n}',{lit:lit,n:c.ii.length})+(lit===c.ii.length?' · '+TX('<em>星座完成</em>'):'')}
 }
@@ -4448,7 +4527,7 @@ function skyLoop(t){
 function skyA11y(){
   const box=$('#skyList');box.textContent='';
   for(const C of SKY.C)for(const p of C.P){if(p.i<0)continue;const b=document.createElement('button');b.textContent=TX('{con}：{song}',{con:C.name,song:SONGS[p.i].name});
-    b.addEventListener('focus',()=>{const ns=Math.max(skyZoomFor(C),SKY.fitS*3);skyFly(p.x,p.y,ns)});b.onclick=e=>{e.stopPropagation();skyCardShow(p.i,C.name);const f=$('#skyCard button');if(f){f.focus();$('#skyCard').dataset.back=String(p.i)}};box.appendChild(b)}
+    b.addEventListener('focus',()=>{const ns=Math.max(skyZoomFor(C),SKY.fitS*3);skyFly(p.x,p.y,ns)});b.onclick=e=>{e.stopPropagation();evA('skyq',{id:C.sky});skyCardShow(p.i,C.name);const f=$('#skyCard button');if(f){f.focus();$('#skyCard').dataset.back=String(p.i)}};box.appendChild(b)}
 }
 (()=>{   // gestures: one finger pans, two fingers pinch around their midpoint, wheel zooms, a tap picks a star or a constellation
   const cv=$('#skyCv'),pts=new Map();let last=null,moved=0;
@@ -4465,11 +4544,12 @@ function skyA11y(){
     let best=null,bd=26;for(const C of S.C)for(const p of C.P){if(p.i<0)continue;const d=Math.hypot(p.x*S.s+S.ox-sx,p.y*S.s+S.oy-sy);if(d<bd){bd=d;best=[p,C]}}   // finger-sized reach in screen pixels
     let C=S.C.find(c=>skyNameHit(c,wx,wy))||null,cd=1e9;   // a tapped name wins; otherwise the nearest shape
     if(!C)for(const c of S.C){const d=Math.hypot(c.x-wx,c.y-wy);if(d<Math.max(c.R*1.15,30/S.s)&&d<cd){cd=d;C=c}}
-    if(best&&S.s>=skyZoomFor(best[1])*.7){e.stopPropagation();skyCardShow(best[0].i,best[1].name)}
-    else if(C&&S.s<skyZoomFor(C)*.7){e.stopPropagation();$('#skyCard').hidden=true;skyFlyTo(C)}
-    else if(best){e.stopPropagation();skyCardShow(best[0].i,best[1].name)}
+    // 觀星: every constellation the player taps counts once, by its pattern key (c.sky: stable when songs are added; an index would not be)
+    if(best&&S.s>=skyZoomFor(best[1])*.7){e.stopPropagation();evA('skyq',{id:best[1].sky});skyCardShow(best[0].i,best[1].name)}
+    else if(C&&S.s<skyZoomFor(C)*.7){e.stopPropagation();evA('skyq',{id:C.sky});$('#skyCard').hidden=true;skyFlyTo(C)}
+    else if(best){e.stopPropagation();evA('skyq',{id:best[1].sky});skyCardShow(best[0].i,best[1].name)}
     else if(S.noteOn&&Math.hypot(wx-S.NT.x,wy-S.NT.y)<S.NT.r*1.2){e.stopPropagation();toast(TX('音符座：所有星座都點亮了，謝謝你一路彈到這裡'))}
-    else if(C&&C.unk){e.stopPropagation();evA('skyq',{id:S.C.indexOf(C)});toast(C.hint?TX('這裡還有一個尚未發現的星座。{hint}後現身',{hint:C.hint}):TX('這裡還有一個尚未發現的星座'))}});
+    else if(C&&C.unk){e.stopPropagation();evA('skyq',{id:C.sky});toast(C.lock?TX('尚未開放'):C.hint?TX('這裡還有一個尚未發現的星座。{hint}後現身',{hint:C.hint}):TX('這裡還有一個尚未發現的星座'))}});
   cv.addEventListener('wheel',e=>{if(!SKY)return;e.preventDefault();const r=cv.getBoundingClientRect();skyZoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
   addEventListener('resize',()=>{if(SKY&&skyOn())skyFit()});
 })();

@@ -45,12 +45,12 @@ button{touch-action:manipulation}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top,0) var(--sr) env(safe-area-inset-bottom,0) var(--sl)}
 .hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0);padding:6px max(16px,var(--sr)) 0 max(16px,var(--sl));pointer-events:none;display:flex;align-items:center;gap:14px}
-.hl{flex:0 0 auto}
+.hl{flex:0 0 clamp(170px,33vw,300px);min-width:0}.hl .sub{overflow:hidden;text-overflow:ellipsis}   /* fixed side columns: the progress bar between them keeps one length for every song and score (2026-12-06) */
 h1{margin:0;font-size:17px;letter-spacing:.08em;font-weight:800;background:linear-gradient(90deg,#7cf0ff,#b794ff,#ff8fd1);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{font-size:var(--f-xs);color:var(--dim);letter-spacing:.05em;white-space:nowrap}
 #prog{flex:1 1 auto;height:8px;border-radius:4px;background:#1b2148;overflow:hidden;align-self:center}
 #pf{height:100%;width:0;background:linear-gradient(90deg,#7cf0ff,#b794ff,#ff8fd1);box-shadow:0 0 10px #b794ff;transition:width .25s}
-.hr{flex:0 0 auto;text-align:right}
+.hr{flex:0 0 222px;min-width:0;text-align:right}.hr #combo{margin-left:-320px}#score{font-variant-numeric:tabular-nums}
 .hud button{pointer-events:auto}
 
 #score{font-size:18px;font-weight:800;letter-spacing:.04em}
@@ -928,6 +928,14 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 @media (prefers-reduced-motion:reduce){.vial.full{animation:none}.vial .vf{transition:none}}
 .lvLt .tx{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:0;font-size:var(--f-xs);line-height:1.4;color:var(--dim)}
 .lvLt .tx b{font-size:var(--f-lg);line-height:1.2}.lvLt .tx b small{font-size:var(--f-xs);font-weight:700}
+.lvLt .tx b.lgt em{font-size:var(--f-xs);font-weight:400;color:var(--dim);font-style:normal}   /* v69: 「150 可用光能」 */
+.lvLt .lsub{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center}.lvLt .lsub i{font-style:normal;white-space:nowrap;padding:0 6px;border:1px solid var(--ln);border-radius:9px;line-height:1.35}.lvLt .lsub span{white-space:nowrap}
+.lvEq .dft{display:table;margin:1px auto 0;font-style:normal;font-size:.85em;line-height:1.15;padding:0 3px;border-radius:5px;color:#aab3e0;border:1px solid rgba(160,170,230,.4);white-space:nowrap}   /* v70: the 預設 tag, on its own line under the slot name in every cell (it used to follow the name and wrapped in some cells only) */
+.lvEq .pv img.sw{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);border-radius:0}   /* v69: the close-up fades out at its edges instead of ending in a hard cut */
+.lvEq .pv canvas.mv{display:block;width:100%;height:100%}   /* v69: live orb / trail / hit, clear background */
+.lvEq .eq8 button{gap:3px;padding-top:3px}
+.lvEq .eq8 .thm{position:relative}.lvEq .eq8 .thm .pv{position:absolute;inset:0;height:auto;min-height:0}.lvEq .eq8 .thm .pv img.sw{object-fit:cover;-webkit-mask-image:none;mask-image:none;border-radius:0;opacity:.9}.lvEq .eq8 .thm .pv::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,10,24,0) 30%,rgba(8,10,24,.88) 78%)}.lvEq .eq8 .thm small{position:relative;margin-top:auto;text-shadow:0 0 4px #000,0 0 2px #000}   /* v69: the theme is the cell's own backdrop (not a dark box inside it); its name sits at the bottom */
+.lvEq .pv .cx-avw,.lvEq .pv .cx-avw img{height:100%;width:auto;max-height:100%}   /* v69: the avatar fits the cell (it was cut at the top) */
 .lvLt .hp{flex:0 0 auto;min-height:var(--bh-s);padding:0 10px;white-space:nowrap}
 .lvEq{flex:1.3 1 210px;min-width:0;display:flex;flex-direction:column;gap:3px;padding:5px 8px 6px;border:1px solid var(--ln-weak);border-radius:var(--r-l);background:rgba(255,255,255,.03)}
 .lvEq .eh{font-size:var(--f-xs);color:var(--dim);line-height:1.2}
@@ -939,7 +947,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .lvEq .pv img.sw{width:100%;height:100%;object-fit:contain;border-radius:6px}
 .lvEq .pv .fit{display:inline-flex;align-items:center;max-width:none;font-size:var(--f-xs);white-space:nowrap}.lvEq .pv .fit .cx-plate,.lvEq .pv .fit .cx-tt,.lvEq .pv .fit .wn{font-size:inherit}.lvEq .pv .cx-plate{min-width:0;font-size:var(--f-xs)}.lvEq .pv .cx-plate .wn{white-space:nowrap}   /* the whole frame, the nickname ends in … only when it is longer than 16 wide characters */
 .lvEq .w7 .pv .fit{white-space:normal;max-width:100%}.lvEq .w7 .pv .cx-tt{white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.2;max-width:100%}   /* the title wraps to two lines instead of shrinking */
-.lvEq .pv .cx-tt{white-space:nowrap}.lvEq .pv .no{max-width:100%;font-size:10px;line-height:1;letter-spacing:-.04em;color:var(--dim);text-align:center;overflow-wrap:anywhere}   /* "Not equipped" wraps to two lines in a one-cell box */
+.lvEq .pv .cx-tt{white-space:nowrap}.lvEq .pv .no{max-width:100%;font-size:10px;line-height:1;letter-spacing:-.04em;color:var(--dim);text-align:center;overflow-wrap:anywhere}   /* "None" / a long default name wraps to two lines in a one-cell box */
 .lvExp{position:absolute;z-index:3;left:0;right:0;top:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border:1px solid var(--ln-acc);border-radius:var(--r-l);background:linear-gradient(160deg,#22285a,#0e1028);box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:var(--f-xs);line-height:1.65;color:#cfd5f5}
 .lvExp[hidden]{display:none}
 .lvExp .eh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:var(--f-md)}.lvExp .eh b{color:var(--light)}
@@ -948,7 +956,9 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 @media (max-height:480px){.lvExp{padding:4px 10px;line-height:1.35}.lvExp p{margin:0 0 1px}.lvExp .eh{margin-bottom:1px}}   /* v66: the longest explanation (pass + halved + offline) fits a phone on its side without scrolling */.lvExp p.w{color:#ffb86b}
 /* the level road: one node per reward level, scrolls sideways */
 .lvList.lvPW{overflow:hidden;display:flex;flex-direction:column}
-.lvPath{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;padding:2px 32px 6px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}   /* both ends feather out over 32px; the padding keeps the first and the last node clear of it */
+.lvPath{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;padding:2px 32px 6px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}   /* the padding keeps the first and the last node clear of the fade (v70: only the side with more nodes fades, next rule) */
+.lvPath{-webkit-mask-image:none;mask-image:none}.lvPath.mL{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}.lvPath.mR{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent)}.lvPath.mL.mR{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 72px),transparent)}
+.lvList.lvPW{position:relative}.lvList.lvPW::before,.lvList.lvPW::after{position:absolute;top:var(--arY,34%);margin-top:-13px;font-size:26px;line-height:1;font-weight:700;color:rgba(190,215,255,.8);text-shadow:0 0 8px rgba(124,240,255,.6);pointer-events:none;opacity:0;transition:opacity .2s}.lvList.lvPW::before{content:"‹";left:2px}.lvList.lvPW::after{content:"›";right:2px}.lvList.lvPW.mR::after{animation:lvNudge 1.6s ease-in-out infinite}.lvList.lvPW.still.mR::after{animation:none}.lvList.lvPW.mL::before,.lvList.lvPW.mR::after{opacity:1}@keyframes lvNudge{50%{transform:translateX(3px)}}@media (prefers-reduced-motion:reduce){.lvList.lvPW::after{animation:none}}   /* v70: the road shows which way more nodes are: that side fades out and carries an arrow (the last node no longer looks cut off) */
 .lvN{flex:0 0 auto;min-width:128px;max-width:190px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
 .lvDot{position:relative;align-self:stretch;height:22px;display:flex;align-items:center;justify-content:center;gap:8px}   /* line - label - line: the line is only ever between two nodes, 8px short of each label */
 .lvDot::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(255,255,255,.14)}.lvN:first-child .lvDot::before{left:50%}.lvN:last-child .lvDot::before{right:50%}   /* v65: one continuous track through every node, the label pill sits on top of it */
@@ -976,7 +986,7 @@ svg.li{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;color:var(--l
 .lvRec>button.lk small{color:#cfeff7}
 .lvRec>button.lk .ndot{top:3px;right:3px;width:8px;height:8px}
 /* star card, tall version: fills the left column, centred; the records sit inside it; the colour of what the player wears tints card and page */
-#lvp{background:radial-gradient(70% 85% at 20% 40%,var(--pg2,rgba(124,240,255,.14)),transparent 72%),rgba(3,4,12,.88)}
+#lvp{background:radial-gradient(70% 85% at 20% 40%,var(--pg2,rgba(124,240,255,.14)),transparent 72%),#03040c}   /* v70: opaque (as #aip): the home scene drawn behind (the play field frame) no longer shows through as thin vertical lines */
 .lvCard{flex:1 1 auto;min-height:0;flex-direction:column;justify-content:center;align-items:center;gap:6px;text-align:center;padding:10px 10px 12px;background:radial-gradient(120% 75% at 50% 0%,var(--pa,rgba(124,240,255,.3)),transparent 68%),linear-gradient(170deg,var(--pg,rgba(124,240,255,.22)),rgba(14,16,40,.97) 72%);box-shadow:0 0 34px var(--pg,rgba(124,240,255,.2)),inset 0 0 40px var(--pg,rgba(124,240,255,.2))}
 .lvAv{width:108px;height:108px;margin-bottom:6px}
 .lvAv .bd{left:auto;right:-8px;bottom:-2px;transform:none}

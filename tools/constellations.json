@@ -9,6 +9,8 @@
   ["聖詩座", ["nearermygod", "abidewithme", "adeste", "littletown", "awayinmanger", "friendjesus", "angelshigh"]],
   ["童謠民謠座", ["mollymalone", "london", "rowboat", "happybday", "jacques", "alohaoe", "yankee", "korobeiniki", "jollygood"]],
   ["霓虹座", ["pixel", "velvet", "neon"]],
+  ["海風座", ["drunken", "volga", "skyeboat", "lomond", "annielaurie"], {"lock":1}],
+  ["故鄉座", ["ohsusanna", "camptown", "kyhome", "dreamer", "swinglow", "farewell"], {"lock":1}],
   ["初聲座", ["scarborough", "auralee", "londonderry", "shenandoah", "molihua"], {"rw":0,"di":3}],
   ["鄉謠座", ["arirang", "santalucia", "funicula", "sakura", "kalinka2"], {"rw":1,"di":0}],
   ["名曲座", ["largo", "salut", "flowerwaltz", "morning", "barcarolle"], {"rw":2,"di":1}],

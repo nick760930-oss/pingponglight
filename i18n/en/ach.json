@@ -142,7 +142,7 @@
  },
  "觀星": {
   "name": "Stargazer",
-  "desc": "Open 5 unknown constellations that still show “???” on the Night Sky map."
+  "desc": "Tap any 10 different constellations on the Night Sky map."
  },
  "古老旋律座完成": {
   "name": "Old Melodies Complete",
@@ -201,12 +201,12 @@
  },
  "初聲": {
   "name": "First Voice",
-  "desc": "Clear all 71 songs on Beginner → the bonus constellation “First Voice · Aquila” emerges, unlocking 5 bonus songs.",
+  "desc": "Clear all 71 songs on Beginner → the bonus constellation “First Voice · Scutum” emerges, unlocking 5 bonus songs.",
   "reward": "Title “First Voice”"
  },
  "鄉謠": {
   "name": "Folk Roads",
-  "desc": "Clear all 71 songs on Easy → the bonus constellation “Folk Roads · Gemini” emerges, unlocking 5 bonus songs.",
+  "desc": "Clear all 71 songs on Easy → the bonus constellation “Folk Roads · Libra” emerges, unlocking 5 bonus songs.",
   "reward": "Title “Folk Roads”"
  },
  "墨上聽潮": {
@@ -221,12 +221,12 @@
  },
  "名曲": {
   "name": "Masterpieces",
-  "desc": "Clear all 71 songs on Normal → the bonus constellation “Masterpieces · Pegasus” emerges, unlocking 5 bonus songs.",
+  "desc": "Clear all 71 songs on Normal → the bonus constellation “Masterpieces · Cepheus” emerges, unlocking 5 bonus songs.",
   "reward": "Title “Masterpieces”"
  },
  "疾風": {
   "name": "Gale",
-  "desc": "Clear all 71 songs on Hard → the bonus constellation “Gale · Sagittarius” emerges, unlocking 5 bonus songs.",
+  "desc": "Clear all 71 songs on Hard → the bonus constellation “Gale · Sagitta” emerges, unlocking 5 bonus songs.",
   "reward": "Title “Gale”"
  },
  "超新星": {
@@ -236,12 +236,12 @@
  },
  "炫技": {
   "name": "Virtuoso",
-  "desc": "Clear all 71 songs on Expert → the bonus constellation “Virtuoso · Canis Major” emerges, unlocking 3 bonus songs.",
+  "desc": "Clear all 71 songs on Expert → the bonus constellation “Virtuoso · Coma Berenices” emerges, unlocking 3 bonus songs.",
   "reward": "Title “Virtuoso”"
  },
  "至高": {
   "name": "Summit",
-  "desc": "Get rank S on all 71 songs on Expert → the bonus constellation “Summit · Southern Cross” emerges, unlocking 2 bonus songs.",
+  "desc": "Get rank S on all 71 songs on Expert → the bonus constellation “Summit · Canis Minor” emerges, unlocking 2 bonus songs.",
   "reward": "Title “Summit”"
  },
  "拾遺": {
