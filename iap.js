@@ -8,6 +8,7 @@ const G=window.PPLG,C=window.PPLC;if(!G||!C||!G.APP)return;
 const cap=window.Capacitor;
 const call=(m,o)=>cap&&cap.nativePromise?cap.nativePromise('PPLIAP',m,o||{}):Promise.reject(new Error('no bridge'));
 const DONE=new Set(['granted','dup','moved','taken','revoked','sbxcap']);   // the server has dealt with it: safe to finish. 'sbxcap' (a Sandbox account over its test cap) gives nothing and never will: finish it, with its own message in buy()
+const PERM=new Set(['bundle','product','tx','env','type','format','payload']);   // refusal reasons that can never get better by sending again: only these count towards MAX_BAD (certificate-chain / input / unknown reasons may be a temporary server-side problem and never end a paid transaction)
 const MAX_BAD=5;                                                  // a transaction the server answers 'bad' (a permanent refusal) is sent at most this many times in all, then finished so it stops coming back
 const BATCH=16,LIMIT=80000;                                                   // the server takes at most 16 transactions per call
 let prod=null;                                                     // Map pid -> displayPrice once the store answered; null = not known
@@ -36,7 +37,7 @@ function chunks(list){
 async function verify(jws){
   const results=[];let state=null;
   for(const part of chunks(jws)){
-    const r=await G.api('/iap/verify',{pk:G.pkey(),jws:part},15000);
+    const r=await G.apiPk('/iap/verify',{jws:part},15000);
     if(!r||r.error||r._s>=400||!Array.isArray(r.results))return{fail:r||{error:'net'},results,state};
     for(const x of r.results)results.push(x);
     if(r.state){state=r.state;lvFrom(state)}
@@ -66,7 +67,7 @@ async function processItems(items){
       const txid=items[i].txid;
       const p=run.then(v=>({r:v.results[k]||null,fail:v.results[k]?null:(v.fail||{error:'net'}),state:v.state}));   // results are in the order sent
       inflight.set(txid,p);
-      waits.push(p.then(o=>{out[i]=o;if(o.r&&DONE.has(o.r.status))fin(txid);else if(o.r&&o.r.status==='bad'&&o.r.err!=='noname'&&badCount(txid,true)>=MAX_BAD)fin(txid)}).then(()=>{inflight.delete(txid)}));
+      waits.push(p.then(o=>{out[i]=o;if(o.r&&DONE.has(o.r.status))fin(txid);else if(o.r&&o.r.status==='bad'&&PERM.has(o.r.err)&&badCount(txid,true)>=MAX_BAD)fin(txid)}).then(()=>{inflight.delete(txid)}));
     }
   }
   await Promise.all(waits);

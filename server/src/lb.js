@@ -327,6 +327,7 @@ export async function handleLb(req, env, path, who, origin, H, limited, ctx) {
     const lh = await logHash(log);
     let why = r.sus ? r.why : '';
     if (!why) { try { if (await db.prepare('SELECT 1 FROM scores WHERE lh = ?1 AND NOT (board = ?2 AND pid = ?3) LIMIT 1').bind(lh, b, pl.id).first()) why = 'dup'; } catch (e) {} }
+    if (!why && await nearCopy(db, b, pl.id, r.score, log)) why = 'dup';   // R-5: the same copy with a few milliseconds changed
     if (why) {
       try { await db.prepare('INSERT INTO susruns (board, pid, ts, why, acc, err, score, pf, log) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)').bind(b, pl.id, now, why, r.acc, r.err, r.score, pf, JSON.stringify(log)).run(); } catch (e) {}
       return json({ ok: true, improved: false, sus: 1, acc: r.acc, err: r.err, score: r.score, rank: r.rank, me: await myRank(db, b, pl.id), total: await total(db, b), ach: [] });
@@ -425,7 +426,7 @@ export async function handleLb(req, env, path, who, origin, H, limited, ctx) {
   if (path === '/lb/admin') {                         // moderation, with the LB_ADMIN secret (curl, no page)
     if (!env.LB_ADMIN || !same(body.token, env.LB_ADMIN)) return json({ error: 'forbidden' }, 403);
     const id = body.id;
-    if (ADMIN_LOG.includes(body.op)) { try { await db.prepare('INSERT INTO adminlog (ts, op, target, note) VALUES (?1, ?2, ?3, ?4)').bind(now, body.op, Number.isInteger(id) ? id : null, String(body.status || body.days || body.board || '').slice(0, 40)).run(); } catch (e) {} }   // who did what to whom (S-13)
+    const res = await (async () => {   // the operation first; it is written to the log only when it went through (R-6: a refused or failed call is no record of something done)
     if (body.op === 'adminlog') return json({ rows: (await db.prepare('SELECT id, ts, op, target, note FROM adminlog ORDER BY id DESC LIMIT 200').all()).results });
     if (body.op === 'delete' && body.confirm !== id) return json({ error: 'confirm', need: 'send confirm equal to id: delete cannot be undone' }, 400);   // a second, deliberate step (S-13)
     const bug = await bugAdmin(db, body, json); if (bug) return bug;   // bug reports: 'bugs', 'bugimg', 'bugdone'
@@ -468,6 +469,9 @@ export async function handleLb(req, env, path, who, origin, H, limited, ctx) {
     if (body.op === 'report') { const st =['clear', 'upheld', 'review', 'new'].includes(body.status) ? body.status : null; if (!st) return json({ error: 'bad' }, 400);   // id = report
       await db.prepare('UPDATE freports SET status = ?2, tries = 0, verdict = CASE WHEN verdict LIKE \'%(人工)\' THEN verdict ELSE COALESCE(verdict, \'\') || \' (人工)\' END WHERE id = ?1').bind(id, st).run(); return json({ ok: true }); }
     return json({ error: 'op' }, 400);
+    })();
+    if (ADMIN_LOG.includes(body.op) && res.status < 400) { try { await db.prepare('INSERT INTO adminlog (ts, op, target, note) VALUES (?1, ?2, ?3, ?4)').bind(now, body.op, Number.isInteger(id) ? id : null, String(body.status || body.days || body.board || '').slice(0, 40)).run(); } catch (e) {} }   // who did what to whom (S-13)
+    return res;
   }
   return json({ error: 'not found' }, 404);
 }
@@ -522,6 +526,23 @@ async function setHidden(db, id, v, need) {   // need: hide only while at least 
   return !!need && !!(br[0] && br[0].meta && br[0].meta.changes === 1);
 }
 const logHash = log => sha('lh:' + log.map(x => Array.isArray(x) ? x[0] : x === 0 ? 0 : 'm').join(','));   // only the timing errors: the same hits with other base points are the same performance (S-03)
+// R-5: a copy of a starshade's log with the times nudged. The only logs a player can get from others are the stored best runs of players who share them (shade = 1, not hidden; src/shade.js),
+// on the same board. So the submitted log is compared with those whose score is nearly the same (the index scores_board_score, migration 0018; at most NEAR_PICK rows are read, never the board):
+// the same length and a mean absolute difference of the timing errors under NEAR_MS is a copy (people's own runs differ by tens of ms). A beat that is a hit in one and a miss / shield in the other counts as 100 ms.
+export const NEAR_MS = 3, NEAR_PICK = 8, NEAR_WIN = .03;
+export function logGap(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || !a.length) return Infinity;
+  let sum = 0; for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (Array.isArray(x) && Array.isArray(y)) sum += Math.abs(x[0] - y[0]); else if (x !== y) sum += 100; }
+  return sum / a.length;
+}
+async function nearCopy(db, b, pid, score, log) {
+  try {
+    const w = Math.max(50, Math.ceil(score * NEAR_WIN));
+    const rows = (await db.prepare(`SELECT s.log FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ?1 AND s.score BETWEEN ?3 AND ?4 AND s.pid <> ?2 AND s.hid = 0 AND p.shade = 1 AND s.log IS NOT NULL ORDER BY ABS(s.score - ?5) LIMIT ${NEAR_PICK}`).bind(b, pid, score - w, score + w, score).all()).results || [];
+    for (const x of rows) { let l = null; try { l = JSON.parse(x.log); } catch (e) {} if (logGap(log, l) < NEAR_MS) return true; }
+  } catch (e) {}   // a database without migration 0018 still takes the run (the exact copy check above stays)
+  return false;
+}
 const total = async (db, b) => ((await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?1 AND hid = 0').bind(b).first()) || { n: 0 }).n;
 async function myRank(db, b, pid) {
   const s = await db.prepare('SELECT key, acc, err, combo, score, ts, hid FROM scores WHERE board = ?1 AND pid = ?2').bind(b, pid).first();

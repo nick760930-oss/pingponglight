@@ -95,5 +95,18 @@ const FIN = { t: 'fin', s: 100, ok: true, acc: 90, rank: 'A', mc: 5 };
     ok(U[0].closed === null && U[1].closed === null, 'normal 15 fps spectator stream (80 frames, 5 s) is not disconnected');
     [...Q, ...R, ...T, ...U].forEach(w => { try { w.close(); } catch (e) {} });
   }
+  // B-3: the frame clock g starts over with every round (the bucket of a connection lives on, its last g must not): frames of a second round with smaller g than the last of the first still arrive
+  {
+    const { a: W } = await room(2); await startAll(W); ok(of(W[0], 'start').length === 1, 'B-3: round 1 started');
+    S(W[0], FIN); await sleep(200); S(W[0], { t: 'watch', i: 1 }); await sleep(250);
+    let m1 = mark(W[0]); for (const g of [0.1, 0.2, 0.3, 0.4]) S(W[1], { t: 'v', g, b: [[0.5, 0.5]] }); await sleep(300);
+    ok(since(W[0], m1, 'v').map(x => x.g).join() === '0.1,0.2,0.3,0.4', 'B-3: round 1 frames reach the watcher: ' + since(W[0], m1, 'v').map(x => x.g).join());
+    S(W[1], FIN); await sleep(600); ok(of(W[0], 'res').length === 1, 'B-3: round 1 over');
+    await startAll(W); ok(of(W[0], 'start').length === 2 && of(W[1], 'start').length === 2, 'B-3: round 2 started');
+    S(W[0], FIN); await sleep(200); S(W[0], { t: 'watch', i: 1 }); await sleep(250); ok(last(W[1], 'wcnt') && last(W[1], 'wcnt').n === 1, 'B-3: the seat that was watched last round is watched again');
+    m1 = mark(W[0]); for (const g of [-0.5, -0.3, 0.1, 0.2]) S(W[1], { t: 'v', g, b: [[0.5, 0.5]] }); await sleep(300);
+    ok(since(W[0], m1, 'v').map(x => x.g).join() === '-0.5,-0.3,0.1,0.2', 'B-3: round 2 frames (g from 0 again) reach the watcher: ' + since(W[0], m1, 'v').map(x => x.g).join());
+    W.forEach(w => { try { w.close(); } catch (e) {} });
+  }
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

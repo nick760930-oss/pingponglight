@@ -100,7 +100,7 @@ export default {
         if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426, headers: BASE_H });
         if (!env.HUB || !env.LB) return new Response('off', { status: 503, headers: BASE_H });
         if (await limited(env, 'frws:' + who)) return new Response('slow down', { status: 429, headers: { ...BASE_H, 'Retry-After': '60' } });
-        return env.HUB.get(env.HUB.idFromName('hub')).fetch(req);
+        { const hreq = new Request(req); hreq.headers.set('X-Who', who); return env.HUB.get(env.HUB.idFromName('hub')).fetch(hreq); }   // the network key goes along (per-network limit of unauthenticated sockets, friends.js); set here, so a client's own header is replaced
       }
       const H = cors(origin);
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...H, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });

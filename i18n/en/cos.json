@@ -759,7 +759,7 @@
  },
  "hit.companion": {
   "name": "Companion Flare",
-  "desc": "Two flares, one cyan and one gold, cross and spin in opposite directions. Only available by inviting a friend."
+  "desc": "Two flares, one cyan and one gold, cross and spin in opposite directions. Granted to both players once a friend invitation is completed."
  },
  "title.threader": {
   "name": "Star Threader",

@@ -23,13 +23,14 @@ workflows:
       node: 22
     scripts:
       # The app's files cannot be hot-fixed after release: a chart, catalog or translation that disagrees with the server must stop the build (set -e: the first failing check fails the workflow)
-      - name: Pre-flight checks (i18n, charts, catalog, stars)
+      - name: Pre-flight checks (i18n, charts, catalog, stars, achievements)
         script: |
           set -e
           node tools/i18n.mjs check
           node server/scripts/charts.mjs --check
           node server/scripts/catalog.mjs --check
           node tools/stars.mjs --check
+          node tools/achdata.mjs --check
       - name: Bundle the game files into the app
         script: cd app && npm ci && npm run sync
       - name: Signing profiles

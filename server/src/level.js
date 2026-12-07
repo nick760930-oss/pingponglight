@@ -246,15 +246,26 @@ async function takePassDays(db, ph, n, now, sbx, tx) {
 }
 async function passMove(db, ph, pid, known, t, days, sbx, now, tx, r) {
   if (now - (known.mvts || 0) < PASS_MOVE_GAP) return { ...r, status: 'taken' };
-  const start = Number.isFinite(t.purchaseDate) && t.purchaseDate > 0 && t.purchaseDate <= now + 3600e3 ? t.purchaseDate : known.ts || now;
-  const left = days - Math.max(0, Math.min(days, dayOf(now) - dayOf(start) + 1));   // pay days the transaction still owes (the first is the purchase day)
-  if (left < 1) return { ...r, status: 'dup' };
-  const was = known.pid, mv = await db.prepare('UPDATE iaptx SET pid = ?1, mvts = ?2 WHERE txid = ?3 AND pid = ?4 AND mvts = ?5 AND revoked = 0').bind(pid, now, tx, was, known.mvts || 0).run();   // never a refunded transaction (it could be refunded between the read and here)
-  if (!mv.meta || mv.meta.changes !== 1) { const k2 = await db.prepare('SELECT revoked FROM iaptx WHERE txid = ?1').bind(tx).first(); return { ...r, status: k2 && k2.revoked ? 'revoked' : 'taken' }; }   // refunded meanwhile, or somebody else moved it first
-  let give = left;
+  const was = known.pid;
+  // The days to move are what the old player really has left (R-3): every valid pass they hold, stacked or bought apart, has already been added to the one pending count (pleft), so a pass
+  // bought the same day as another, or one that extended an earlier one, moves what is truly left, not what its own purchase date says. Nobody to read it from (the old player deleted their
+  // data, or never had a progress row): the old rule, the days this transaction still owes by the clock.
+  let left = null, hasOld = false;
   if (was > 0) {
     const old = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(was).first();
-    if (old && old.ph) give = await takePassDays(db, old.ph, left, now, sbx, tx);
+    if (old && old.ph) { hasOld = true; await accrue(db, old.ph, now); const row = await getProg(db, old.ph); if (row) left = Math.max(0, row.pleft); }
+  }
+  if (left === null) {
+    const start = Number.isFinite(t.purchaseDate) && t.purchaseDate > 0 && t.purchaseDate <= now + 3600e3 ? t.purchaseDate : known.ts || now;
+    left = hasOld ? 0 : days - Math.max(0, Math.min(days, dayOf(now) - dayOf(start) + 1));   // pay days the transaction still owes (the first is the purchase day)
+    if (!hasOld && left < 1) return { ...r, status: 'dup' };
+  } else if (left < 1) return { ...r, status: 'dup' };
+  const mv = await db.prepare('UPDATE iaptx SET pid = ?1, mvts = ?2 WHERE txid = ?3 AND pid = ?4 AND mvts = ?5 AND revoked = 0').bind(pid, now, tx, was, known.mvts || 0).run();   // never a refunded transaction (it could be refunded between the read and here)
+  if (!mv.meta || mv.meta.changes !== 1) { const k2 = await db.prepare('SELECT revoked FROM iaptx WHERE txid = ?1').bind(tx).first(); return { ...r, status: k2 && k2.revoked ? 'revoked' : 'taken' }; }   // refunded meanwhile, or somebody else moved it first
+  let give = left;
+  if (hasOld) {
+    const old = await db.prepare('SELECT ph FROM players WHERE id = ?1').bind(was).first();
+    give = old && old.ph ? await takePassDays(db, old.ph, left, now, sbx, tx) : 0;
   }
   if (give > 0) {
     await ensureProg(db, ph, now);

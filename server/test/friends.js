@@ -185,6 +185,30 @@ async function online(p, st, song) {
   ok((await post('/fr/add', { pk: C.pk, code: B.code })).j.pending, 'C asks B');
   ok((await post('/fr/remove', { pk: C.pk, id: B.id })).j.ok && (await post('/fr/add', { pk: B.pk, code: C.code })).j.pending, 'B asks C');
   ok((await list(B)).friends.some(f => f.id === A.id) && (await list(C)).incoming.length === 3, 'before delete: B has A as a friend, C has 3 incoming');
+  // R-7: an invite that gets to the server a moment before the room has looked up the seat's account is waited for (up to ~0.75 s), not refused
+  {
+    const X = await player('X'), Y = await player('Y'); await post('/fr/add', { pk: X.pk, code: Y.code }); await post('/fr/respond', { pk: Y.pk, id: X.id, accept: true });
+    const mkRoom = async () => { const r = await fetch(BASE + '/m/new?v=67&max=8', { signal: AbortSignal.timeout(10000), headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }), code = (await r.json()).code;
+      const w = await new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/m/ws/' + code + '?v=67', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip() } }); w.msgs = []; w.on('message', m => w.msgs.push(JSON.parse(m))); w.on('open', () => res(w)); w.on('error', () => res(w)); });
+      S(w, { t: 'hello', v: 67 }); await sleep(300); return { code, w }; };
+    const R1 = await mkRoom(); setTimeout(() => S(R1.w, { t: 'auth', pk: X.pk }), 350);   // the invite is already on its way when the seat signs in
+    const t1 = Date.now(), late = await post('/fr/invite', { pk: X.pk, id: Y.id, room: R1.code, song: 'minuetg', d: 1 });
+    ok(late.s === 200 && late.j.ok === true, 'R-7: an invite ahead of the sign-in of the seat is accepted after a short wait (' + (Date.now() - t1) + ' ms): ' + JSON.stringify(late.j));
+    const Z = await player('Z'); await post('/fr/add', { pk: Z.pk, code: Y.code }); await post('/fr/respond', { pk: Y.pk, id: Z.id, accept: true });
+    const R2 = await mkRoom(), t2 = Date.now(), never = await post('/fr/invite', { pk: Z.pk, id: Y.id, room: R2.code, song: 'minuetg', d: 1 });   // Z never signs in to that room
+    ok(never.s === 400 && never.j.error === 'noroom' && never.j.retry === 1 && Date.now() - t2 >= 700 && Date.now() - t2 < 4000, 'R-7: a seat that never signs in: 400 {error:"noroom", retry:1} after about 0.75 s (' + (Date.now() - t2) + ' ms)');
+    R1.w.close(); R2.w.close();
+  }
+  // R-10: the limit of sockets that have not signed in is per network, not for everybody together
+  {
+    const IPX = '198.51.100.77', open = async (ipv) => new Promise(res => { const w = new WS(BASE.replace(/^http/, 'ws') + '/fr/ws', { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ipv } }); w.on('open', () => res(w)); w.on('error', () => res(w)); w.on('unexpected-response', (_, r) => { w.status = r.statusCode; res(w); }); });
+    const socks = []; for (let i = 0; i < 12; i++) socks.push(await open(IPX));
+    ok(socks.every(w => w.readyState === 1), 'R-10: 12 unsigned sockets from one network are taken');
+    const over = await open(IPX); ok(over.status === 503, 'R-10: the 13th from the same network is refused (503), got ' + (over.status || 'open'));
+    const other = await open('198.51.100.78'); ok(other.readyState === 1, 'R-10: another network still gets in while that one is full');
+    const sp = await open('198.51.100.79'); S(sp, { t: 'auth', pk: A.pk }); ok(sp.readyState === 1, 'R-10: and so does a third');
+    [...socks, over, other, sp].forEach(w => { try { w.close(); } catch (e) {} });
+  }
   ok((await post('/lb/delete', { pk: A.pk })).s === 200, 'A deletes their data');
   lb = await list(B); const lc = await list(C), ld = await list(D);
   ok(!lb.friends.some(f => f.id === A.id), "A is gone from B's friends");

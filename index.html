@@ -179,7 +179,13 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .rlb em{font-style:normal;font-size:var(--f-sm);color:#8fe388;margin-left:6px}
 .rlb .dim{font-size:var(--f-sm);color:#8a93c0}
 /* nickname */
-#nick .card{max-width:440px}#nick .card p,#nick .ag span{text-wrap:balance}   /* no one-word last line such as 「ません」 (U-29) */
+#nick{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#nick .card{max-width:440px;display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 12px - max(12px,env(safe-area-inset-bottom)));max-height:calc(100dvh - 12px - max(12px,env(safe-area-inset-bottom)))}
+#nick .nkb{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#nick .nkrow{flex:0 0 auto;margin-top:8px}   /* B-4: the OK row stays at the bottom of the card whatever the language: only the text above it scrolls (the fine print is last in it), and it clears the bottom inset */
+#nick .card a,.shNote a{color:#8a93c0;text-decoration:underline;text-underline-offset:2px}
+@media (max-height:440px){#nick .card{padding:10px 18px}#nick .card h2{margin:2px 0 4px;font-size:var(--f-xl)}#nick .card p{margin:3px 0;line-height:1.45}#nick .kicker{margin-bottom:0}}
+#nick .card p,#nick .ag span{text-wrap:balance}   /* no one-word last line such as 「ません」 (U-29) */
 #nick input,#frv input{font:inherit;font-size:var(--f-lg);color:var(--fg);background:rgba(0,0,0,.28);border:1px solid var(--ln-strong);border-radius:var(--r-m);padding:10px 14px;width:100%;max-width:300px;user-select:text;-webkit-user-select:text}
 #nick input:focus,#frv input:focus{outline:none;border-color:var(--accent)}
 #nick input{max-width:360px}#nick input::placeholder{font-size:var(--f-sm);letter-spacing:0}   /* the long rule hint fits in en and ja (U-04) */
@@ -195,7 +201,7 @@ button.warn{color:#ffb3c0;border-color:rgba(255,122,147,.45)}
 .frl .kicker{letter-spacing:.14em;font-size:var(--f-xs)}
 .fcode{font-size:var(--f-2xl);font-weight:800;letter-spacing:.14em;font-variant-numeric:tabular-nums;margin:2px 0 6px;user-select:text;-webkit-user-select:text}
 .frl .btns{display:flex;gap:6px;flex-wrap:wrap}
-.fadd{display:flex;gap:6px}
+.fadd{display:flex;gap:6px;flex-wrap:wrap}.fadd input{flex:1 1 100%!important}   /* R-16: the hint text of the code box gets the whole width (paste / send go on the next line): it fits in every language at 667 wide */
 .fadd input::placeholder{letter-spacing:0;font-size:var(--f-sm);text-transform:none}   /* U-09 */
 .fadd input{font-size:var(--f-base)!important;padding:8px 12px!important;min-width:0;flex:1 1 auto;letter-spacing:.08em;text-transform:uppercase}
 .fadd button{flex:0 0 auto}
@@ -511,7 +517,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 #menu.room .ttl h3{flex:0 1 auto;min-width:0;font-size:var(--f-lg)}
 #menu.room #sK{order:0;flex:0 1 auto;min-width:0;font-size:var(--f-xs);letter-spacing:.08em}   /* the blue facts line beside the title; a long title pushes it below */
 @media (max-height:400px){#menu.room .rnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25}}   /* v67.1: the waiting hint of a host alone in a public room made the info column scroll in English at 667 wide: two lines at most (the whole text is the element's title) */
-@media (max-height:380px){#menu.room .rnote{-webkit-line-clamp:1}#menu.room .pracw button.tog{height:30px;min-height:30px}#menu.room .pracw button.tog::before{top:2px}#menu.room .pracw button.tog::after{top:5px}}   /* 375 high phones with the home-indicator inset (21) have 226 px for the column: one hint line, switches 2 px lower */
+@media (max-height:380px){#menu.room .rnote{-webkit-line-clamp:2}#menu.room .fillw button.tog{height:30px;min-height:30px}#menu.room .fillw button.tog::before{top:2px}#menu.room .fillw button.tog::after{top:5px}}   /* 375 high phones with the home-indicator inset (21) have 226 px for the column: two hint lines (R-17: the English hint needs both at 667 wide), switches 2 px lower */
 @media (max-width:899px){#menu.room.rh .rhd .rt{display:none}}   /* v67.1: the host's top bar (back, title, room, four controls) is wider than the screen: the mode and head count are already shown by the Public switch, the seats and the max list */
 @media (max-width:719px){#menu.room.rh .selTop h2{display:none}}   /* narrowest: the title goes too (the room number stays) */
 @media (max-width:640px){#menu.room .selTop,#menu.room .rset{flex-wrap:wrap}}   /* very small phones: the top bar may take two lines again (the panel then scrolls) */
@@ -837,14 +843,15 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .xpr .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:22px}
 .xpr .g{font-size:var(--f-lg);font-weight:800;color:#ffd36b;font-variant-numeric:tabular-nums}
 .xpr .s{font-size:var(--f-xs);color:var(--dim)}
+.xpr .n,#end.tutdone #rnew .sub,#end.tutdone .ffl{text-wrap:balance}   /* U-01 ja / U-16 en: no last line of one word ("ん。", "order.") */
 .xpr .lc{margin-left:auto;font-size:var(--f-sm)}
 .xpr .xbar{margin:5px 0 3px;height:7px}
 .xpr .f{display:flex;justify-content:space-between;gap:8px;font-size:var(--f-xs);color:var(--dim);font-variant-numeric:tabular-nums}
 .xpr .n{font-size:var(--f-xs);color:#9aa3d6;line-height:1.45;margin-top:2px}.xpr .n.w{color:#ffb86b}
 @media (max-height:480px){.xpr{padding:4px 10px}.xpr .xbar{margin:3px 0 2px}}
 /* first clear / first fail, daily pick */
-.pracw{display:flex;flex-direction:column;gap:5px;flex-shrink:0;border:1px solid var(--ln);border-radius:var(--r-m);padding:6px 8px;background:rgba(255,255,255,.03)}
-.pracw .ph{display:flex;align-items:center;justify-content:space-between;font-size:var(--f-sm);color:#cfd5f5;font-weight:700}
+.fillw{display:flex;flex-direction:column;gap:5px;flex-shrink:0;border:1px solid var(--ln);border-radius:var(--r-m);padding:6px 8px;background:rgba(255,255,255,.03)}
+.fillw .ph{display:flex;align-items:center;justify-content:space-between;font-size:var(--f-sm);color:#cfd5f5;font-weight:700}
 .hrec{display:block;margin:8px auto 0;min-height:var(--bh-s);padding:0 14px;font-size:var(--f-sm);color:#cfd5f5;background:rgba(255,255,255,.05);max-width:min(340px,100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrec[hidden]{display:none}
 @media (max-height:480px){.hrec{margin-top:6px;min-height:28px}}
@@ -1118,9 +1125,9 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 #menu .sdet .mt{font-size:var(--f-xs);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #menu .sdet .seg button{min-height:32px;padding-top:2px;padding-bottom:2px;line-height:1.15}
 #menu .sdet .seg button small{line-height:1.1}
-#menu .pracw{padding:0 8px;gap:2px}
-#menu .pracw button.tog{height:32px}
-#menu .pracw button.tog::before{top:3px}#menu .pracw button.tog::after{top:6px}
+#menu .fillw{padding:0 8px;gap:2px}
+#menu .fillw button.tog{height:32px}
+#menu .fillw button.tog::before{top:3px}#menu .fillw button.tog::after{top:6px}
 #menu .mulw{gap:1px}
 #menu .mulh{font-size:var(--f-xs)}
 #menu .mseg button{min-height:30px;padding-top:1px;padding-bottom:1px;line-height:1.15}
@@ -1193,7 +1200,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
       <div class="mt" id="sM"></div>
       <p class="tip" id="sT"></p>
       <div class="seg" id="diffs"></div>
-      <div class="pracw" id="fillW" hidden></div>
+      <div class="fillw" id="fillW" hidden></div>
       <div class="rnote" id="rnote"></div>
       <div class="mulw" id="mulW"><div class="mulh"><span>光能倍率</span><span class="lgt" id="mulL"></span></div><div class="mseg" id="mulS" role="group" aria-label="光能倍率"></div><div class="mulx" id="mulX"></div></div>
       <div class="bm"><div class="best" id="sB"></div>
@@ -1363,6 +1370,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
   <div class="row"><button id="fcWeb">在此網頁使用</button><button class="pri" id="fcCopy">複製好友碼</button></div>
 </div></div>
 <div class="ov hidden" id="nick"><div class="card">
+  <div class="nkb">
   <div class="kicker" id="nkK">歡迎來到 PingPongLight</div>
   <h2 id="nkT">請設定暱稱</h2>
   <p>暱稱將顯示於排行榜與好友名單，不得與他人重複。</p>
@@ -1372,7 +1380,8 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
   <label class="ag" id="nkAgL"><input type="checkbox" id="nkTos"><span>我已閱讀並同意服務條款與隱私權政策，包含禁止行為與違規停權的規定。</span></label>
   <p class="small">無須註冊。暱稱與成績會上傳並公開顯示，其他資料的處理方式見隱私權政策。請勿使用真實姓名。首次設定暱稱後 7 天內可免費變更，之後需要改名卡；也可隨時在「設定」刪除所有線上資料。</p>
   <p class="small"><a href="terms.html">服務條款</a> · <a href="privacy.html">隱私權政策</a></p>
-  <div class="row"><button id="nkSkip" hidden>暫不設定，離線遊玩</button><button id="nkShop" hidden>前往商城</button><button class="pri" id="nkGo">確定</button></div>
+  </div>
+  <div class="row nkrow"><button id="nkSkip" hidden>暫不設定，離線遊玩</button><button id="nkShop" hidden>前往商城</button><button class="pri" id="nkGo">確定</button></div>
 </div></div>
 
 <div class="ov hidden" id="aip"><div class="shw">

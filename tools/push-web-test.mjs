@@ -1,7 +1,7 @@
 // Offline friend-invite notifications, the web side (game.js "offline friend invites" block).   node tools/push-web-test.mjs
 // No browser and no server: the real code is cut out of game.js (the push block, toast / invShow / the card buttons, frJoin, and the one line duelOn uses to
 // check the room) and run in a node:vm sandbox with a fake page (elements, game state) and a fake native plugin / network. Needs nothing installed.
-// Covers: busy states (result screen, duel, tutorial, calibration, trial, practice), waiting while the list loads, the "加入 / 稍後" card after a busy run,
+// Covers: busy states (result screen, duel, tutorial, calibration, trial), waiting while the list loads, the "加入 / 稍後" card after a busy run,
 // the empty-room check, old / future / invalid times, the switch converging to its last position, a registration finished after the switch went off,
 // foreground notifications, de-duplication, a live invitation and the cards not overwriting each other.
 import { readFileSync } from 'node:fs';
@@ -53,7 +53,7 @@ function makeWorld() {
     DIFFS: [{ n: 'a' }, { n: 'b' }, { n: 'c' }, { n: 'd' }, { n: 'e' }], SONGS: [{ key: 'minuetg', name: 'Minuet' }, { key: 'twinkle', name: 'Twinkle' }],
     PPLI18N: { lang: 'zh' }, TX: (s, o) => o ? s.replace(/\{(\w+)\}/g, (m, k) => o[k]) : s, esc: s => String(s),
     lsGet: k => lsMap.has(k) ? lsMap.get(k) : '', lsSet: (k, v) => lsMap.set(k, v), pkey: () => 'k'.repeat(32),
-    syncSet: () => { W.calls.push('syncSet'); }, cfAsk: () => {}, tutDone: () => true, initAudio: () => {}, showHome: () => { W.calls.push('showHome'); },
+    syncSet: () => { W.calls.push('syncSet'); }, cfAsk: (t, p, go, fn) => { W.ask = { t, p, go, fn }; }, tutDone: () => true, initAudio: () => {}, showHome: () => { W.calls.push('showHome'); },
     duelOpen: () => { W.calls.push('duelOpen'); }, duelClose: () => { W.calls.push('duelClose'); },
     duelJoin: (room, onOpen, onFail) => { W.calls.push('duelJoin:' + room); W.joinFail = onFail; },
     duelLeave: () => { W.calls.push('duelLeave'); ctx.DU.pushChk = null; }, frInvite: (id, b) => { W.calls.push('frInvite:' + id); },
@@ -84,7 +84,7 @@ function makeWorld() {
     ok(vm.runInContext('pushBusy()', c) === false, 'idle: not busy');
     for (const s of ['play', 'ready', 'starting', 'done', 'over']) { c.st = s; ok(vm.runInContext('pushBusy()', c) === true, 'busy at st=' + s); c.st = 'home'; }
     ok((c.st = 'done', vm.runInContext('busyNow()', c)) === false, 'busyNow() itself is unchanged (st=done is not busyNow)'); c.st = 'home';
-    for (const m of ['tut', 'try', 'prac', 'duel']) { c.mode = m; ok(vm.runInContext('pushBusy()', c) === true, 'busy at mode=' + m); c.mode = 'normal'; }
+    for (const m of ['tut', 'try', 'duel']) { c.mode = m; ok(vm.runInContext('pushBusy()', c) === true, 'busy at mode=' + m); c.mode = 'normal'; }
     c.CHW = true; ok(vm.runInContext('pushBusy()', c), 'busy: tutorial before a challenge'); c.CHW = false;
     for (const id of ['#end', '#cal', '#duel']) { W.el(id).classList.remove('hidden'); ok(vm.runInContext('pushBusy()', c) === true, 'busy while ' + id + ' is on the screen'); W.el(id).classList.add('hidden'); }
     c.SP.on = true; ok(vm.runInContext('pushBusy()', c), 'busy while watching a race'); c.SP.on = false;
@@ -99,7 +99,6 @@ function makeWorld() {
     ['tutorial', c => { c.mode = 'tut'; }, c => { c.mode = 'normal'; }],
     ['calibration', (c, W) => { W.el('#cal').classList.remove('hidden'); }, (c, W) => { W.el('#cal').classList.add('hidden'); }],
     ['trial', c => { c.mode = 'try'; }, c => { c.mode = 'normal'; }],
-    ['practice', c => { c.mode = 'prac'; }, c => { c.mode = 'normal'; }],
     ['duel', c => { c.mode = 'duel'; c.st = 'play'; }, c => { c.mode = 'normal'; c.st = 'home'; }],
   ]) {
     const W = makeWorld(), c = W.ctx; setBusy(c, W); W.tap();
@@ -234,7 +233,7 @@ function makeWorld() {
   // ================= 9. the switch always ends where the player left it =================
   const press = (W, times, gap) => (async () => { for (let i = 0; i < times; i++) { W.el('#tPush').onclick(); if (gap) await sleep(gap); } })();
   { const W = makeWorld(), c = W.ctx; W.el('#tPush').onclick(); await sleep(60); ok(c.PUSH.on === true && c.PUSH.want === true && W.server.has(W.token) && W.ls.get('ppl-push') === '1', 'switch on: permission, token, server; the switch goes on'); }
-  { const W = makeWorld(), c = W.ctx; W.grant = false; W.el('#tPush').onclick(); await sleep(60); ok(c.PUSH.on === false && c.PUSH.want === false && W.server.size === 0 && W.el('#invA').textContent === '請到 iPhone 設定允許通知', 'permission refused: stays off, a toast says why'); }
+  { const W = makeWorld(), c = W.ctx; W.grant = false; W.el('#tPush').onclick(); await sleep(60); ok(c.PUSH.on === false && c.PUSH.want === false && W.server.size === 0 && W.ask && W.ask.t === '通知尚未允許' && W.ask.go === '前往設定' && typeof W.ask.fn === 'function', 'permission refused: stays off, a dialog with a 前往設定 button says why (P-11)'); }
   { const W = makeWorld(), c = W.ctx; W.regFail = true; W.el('#tPush').onclick(); await sleep(60); ok(c.PUSH.on === false && c.PUSH.want === false && W.el('#invA').textContent === '目前無法連線至伺服器，請稍後再試。', 'server cannot be reached when pressed: stays off, a toast says so'); }
   { const W = makeWorld(), c = W.ctx; W.perm = 'authorized'; c.PUSH.on = c.PUSH.want = true; W.regFail = true; await c.pushBoot(); await sleep(40); ok(c.PUSH.on === true && c.PUSH.want === true, 'a start with no network leaves the switch on (tried again at the next start)'); }
   { const W = makeWorld(), c = W.ctx; W.perm = 'denied'; c.PUSH.on = c.PUSH.want = true; W.ls.set('ppl-push', '1'); await c.pushBoot(); await sleep(40); ok(c.PUSH.on === false && c.PUSH.want === false && W.ls.get('ppl-push') === '0', 'a start after notifications were switched off in the iPhone settings: the switch goes off'); }

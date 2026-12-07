@@ -339,7 +339,7 @@ export class Arena {
     await this.ctx.storage.put({ phase: 'play', auto: null, gone: [], round });
     await this.ctx.storage.delete(LG_KEYS); this.aiMem = null;
     if (cfg.qm) await this.ctx.storage.put('cfg', { ...cfg, song: rndSong() });   // next round's song
-    for (const w of all) { const a = this.info(w); if (s.includes(w)) { a.ready = false; a.fin = null; a.st = null; a.vote = null; a.finAt = 0; a.watch = -1; a.vr = null; a.lg = 0; a.cm = 0; delete a.bench; } else a.bench = true; w.serializeAttachment(a); }
+    for (const w of all) { const a = this.info(w); if (s.includes(w)) { a.ready = false; a.fin = null; a.st = null; a.vote = null; a.finAt = 0; a.watch = -1; a.vr = null; a.lg = 0; a.cm = 0; delete a.bench; } else a.bench = true; w.serializeAttachment(a); const rb = this.rate.get(w); if (rb) rb.vg = -Infinity; }   // a new round's frame clock starts over (B-3): the previous round's last g must not drop this round's frames
     this.lastBoard = 0;
     const seatIs = s.map(w => this.info(w).i).concat(ais.map(x => x.i)).sort((x, y) => x - y);
     for (const w of s) this.send(w, { t: 'start', at, seed, song, di: cfg.di, n: s.length + ais.length, lg: 1, seats: seatIs });   // seats: who is in this round (a person left on the result screen is not)   // lg:1 = this server takes a beat log ({t:'lg'}); a client sends it only when the start says so (an old server would kick a message over 512 bytes)
@@ -591,7 +591,8 @@ export class Arena {
         if (a.pid) return;                               // a signed-in seat shows its account's nickname, whatever its hello says (S-04)
         if (this.env.LB) { let taken = true; try { taken = !!(await this.env.LB.prepare('SELECT 1 FROM players WHERE nkey = ?1').bind(nameKey(n)).first()); } catch (e) {}   // a guest cannot wear a registered nickname: the seat keeps the name the server gave it (玩家N)
           if (taken) return; }
-        a.name = n; ws.serializeAttachment(a); await this.room();
+        const cur = this.info(ws); if (cur.gone || cur.pid) return;   // read again after the lookup: an 'auth' handled meanwhile has set pid / name / cos, and the copy read before must not write them back
+        cur.name = n; ws.serializeAttachment(cur); await this.room();
         if (a.i === this.hostOf(this.socks())) await this.upsertSoon(now);   // only the host's name is in the lobby summary
         return;
       }

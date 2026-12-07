@@ -818,7 +818,7 @@ function I(id,cat,name,desc,how,price,x){
   if(byId[id])throw new Error('duplicate item '+id);i18nItem(it);items.push(it);byId[id]=it;return it}
 const P30=30,P90=90;
 // ---- full version and sponsorship (shop sections, not equippable) ----
-{const f=I('full','full','完整版','解除每個星座 30% 的上限，之後的曲目照樣依序通關解鎖；一次買斷，不訂閱、沒有廣告。','buy',50);f.pid=PFX+'full';f.k='full'}
+{const f=I('full','full','完整版','解除每個星座 30% 的上限，之後的曲目照樣依序通關解鎖；一次性購買，非訂閱制，沒有廣告。','buy',50);f.pid=PFX+'full';f.k='full'}
 [['sponsor.30','請喝咖啡',30,'贊助者稱號「點燈人」'],['sponsor.90','買一張唱片',90,'稱號「點燈人」＋金冠頭像'],['sponsor.300','送一台鋼琴',300,'稱號「點燈人」＋金冠頭像＋名牌框「燈塔」']].forEach(([id,n,p,d])=>I(id,'sponsor',n,d,'buy',p,{consumable:true}));
 // ---- backgrounds ----
 const BGS=[['stars','星空','default','目前遊戲的樣子：深色星空，色調隨曲目慢慢偏移。'],['aurora','極光','buy','綠藍色極光簾幕在夜空流動，雪嶺下有一片映著光的靜湖。'],['city','霓虹城市','buy','復古條紋夕陽、兩層天際線與閃爍霓虹招牌，地面格線不停向前。'],['sakura','櫻花夜','buy','月夜櫻花，花瓣飄落、停在地上。'],['sea','深海','buy','海面光束、魟魚、魚群、發光水母與珊瑚，氣泡慢慢上升。'],['lava','熔岩','buy','暗紅岩漿與飄升火星，冒煙的火山與發光的岩縫。'],['snow','雪原','buy','雪原夜空，雪頂山峰、結冰的湖、小木屋和飄雪。'],['grid','像素方格','buy','8-bit 像素星空、捲動的像素山脈和街機掃描線。'],['candy','夜光糖果','buy','深梅色夜晚、甜甜圈月亮、糖霜丘陵和掉落的糖粒。'],['nebula','星雲','buy','層層發光的氣體、暗色塵埃柱和新生恆星。'],['paper','墨夜山水','ach:墨上聽潮','墨色夜景與層疊遠山，一葉小舟。'],['gold','金色星座','ach:摘星者','緩緩轉動的黃道環與金色星座連線。'],['mysky','我的星圖','ach:七十一夜','用您自己的通關紀錄畫出的星空：通關過的歌變成星星。']];
@@ -849,7 +849,7 @@ const HITS=[['ring','光環','default','目前遊戲的樣子，兩圈光環加�
  ['shatter','冰晶碎裂','buy','牆邊長出一叢冰晶，裂開後碎片往下掉。',{}],['pixel','像素爆破','buy','方形衝擊波一格一格擴散，像素四散。',{c1:'#8fe388',c2:'#ff6f95'}],['flame','火焰噴發','buy','一道火舌往場內噴出再往上捲，留下火星和煙。',{c1:'#ff8a3d',c2:'#ffd36b'}],['heart','愛心飄升','buy','大愛心彈出，小愛心往上飄。',{c1:'#ff6fb5'}],
  ['wave','音波','buy','弧形音波一圈圈推進，牆邊跳出等化器。',{c1:'#7cf0ff',c2:'#8fe388'}],['bolt','落雷','buy','兩道帶分岔的雷從牆上劈出來。',{c1:'#b9a4ff',c2:'#7cf0ff'}],['notes','音符噴泉','buy','牆邊拉出一段五線譜，音符一個個寫上去再飄走。',{c1:'#ffd36b'}],
  ['inkdrop','墨滴','ach:墨上聽潮','墨點濺開、邊緣暈出連擊色，接著毛筆在旁邊畫一個圓（圓相）。',{}],['tick','完美刻度','ach:分毫不差','每次擊中都彈出 60 格刻度的錶盤，指針掃過一圈。',{c1:'#ffd36b',c2:'#ffffff',limited:true,legend:true}],['nova','超新星','ach:超新星','星芒加煙火再加兩圈衝擊波。',{c1:'#c9b6ff',c2:'#7cf0ff',limited:true,legend:true}],
- ['companion','同行星芒','invite','兩道青色與金色的星芒交錯閃過、反向旋轉。只有邀請好友一起玩才拿得到。',{c1:'#7cf0ff',c2:'#ffd36b'}]];
+ ['companion','同行星芒','invite','兩道青色與金色的星芒交錯閃過、反向旋轉。完成好友邀請後，邀請者與被邀請者雙方都能取得。',{c1:'#7cf0ff',c2:'#ffd36b'}]];
 HITS.forEach(([k,n,h,d,x])=>I('hit.'+k,'hit',n,d,h,h==='buy'?P30:0,x));
 // ---- theme bundles: five parts (bg, frame, orb, trail, hit) plus a share frame where the catalogue has one ----
 const DEFK={bg:'stars',frame:'glow',orb:'circle',trail:'ribbon',hit:'ring'};

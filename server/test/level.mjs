@@ -428,7 +428,7 @@ const buy = (P, t, e = env) => shop('/iap/verify', { pk: P.pk, jws: jws(PKI, t) 
     const C = await player(), D = await player(); await lvme({ pk: C.pk }); await lvme({ pk: D.pk }); const dt = txOf('pass'); await buy(C, dt);
     sql.prepare('UPDATE iaptx SET pid = 0 WHERE txid = ?').run(dt.transactionId); sql.prepare('DELETE FROM players WHERE id = ?').run(C.id);   // the old player deleted their data
     r = await buy(D, dt); ok(r.j.results[0].status === 'moved' && prog(D).pleft === 28 && prog(D).sub === 30, 'pass restore after the old player deleted their data: the days the clock says are left (29, one paid at once)');
-    const E = await player(), F = await player(); await lvme({ pk: E.pk }); await lvme({ pk: F.pk }); const et = txOf('pass', { purchaseDate: Date.now() - 40 * DAY }); await buy(E, et);
+    const E = await player(), F = await player(); await lvme({ pk: E.pk }); await lvme({ pk: F.pk }); const et = txOf('pass', { purchaseDate: Date.now() - 40 * DAY }); await buy(E, et); setProg(E, { pleft: 0 });   // (the old player has been paid every day since: nothing pending any more)
     r = await buy(F, et); ok(r.j.results[0].status === 'dup' && prog(F).pleft === 0 && prog(F).sub === 0 && q1('SELECT pid FROM iaptx WHERE txid = ?', et.transactionId).pid === E.id, 'restoring a pass whose 30 days are over: nothing to move');
     const G2 = await player(); await lvme({ pk: G2.pk }); const rv = txOf('pass'); await buy(B, rv); await buy(B, { ...rv, revocationDate: Date.now() });
     r = await buy(G2, rv); ok(r.j.results[0].status === 'revoked' && prog(G2).pleft === 0, 'a refunded pass cannot be restored on another player');
@@ -737,7 +737,25 @@ const note = (type, t, o = {}) => jws(PKI, { notificationType: type, subtype: o.
   { const A = await mk(), B = await mk(), q2 = txOf('pass', { quantity: 2 }); await buy(A, q2);
     const r = await buy(B, q2); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === 59 && prog(A).pleft === 0 && prog(B).pleft === 58, 'quantity 2: 59 unpaid days move: ' + JSON.stringify([r.j.results[0], prog(A).pleft, prog(B).pleft]));
     const C = await mk(), D = await mk(), t1 = txOf('pass'), t2 = txOf('pass'); await buy(C, t1); await buy(C, t2);
-    const r2 = await buy(D, t2); ok(r2.j.results[0].status === 'moved' && r2.j.results[0].days === 29 && prog(C).pleft === 30 && prog(D).pleft === 28, 'two stacked purchases: restoring the newest moves its days only: ' + JSON.stringify([r2.j.results[0], prog(C).pleft, prog(D).pleft])); }
+    const r2 = await buy(D, t2); ok(r2.j.results[0].status === 'moved' && r2.j.results[0].days === 59 && prog(C).pleft === 0 && prog(D).pleft === 58, 'two stacked purchases: restoring one moves what the old player really has left (R-3): ' + JSON.stringify([r2.j.results[0], prog(C).pleft, prog(D).pleft])); }
+  // R-3: stacked on the same day, restored on day 31; bought apart (the second extends the first); refunded; one move per 24 hours
+  { const A = await mk(), B = await mk(), C = await mk(), t1 = txOf('pass', { purchaseDate: Date.now() - 31 * DAY }), t2 = txOf('pass', { purchaseDate: Date.now() - 31 * DAY }); await buy(A, t1); await buy(A, t2);
+    for (let i = 0; i < 30; i++) dayPasses(A); await lvme({ pk: A.pk }); const real = prog(A).pleft;
+    ok(real >= 25 && real <= 30, 'R-3 setup: two passes on one day, 30 pay days later the old player has ' + real + ' days pending');
+    let r = await buy(B, t2); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === real && prog(A).pleft === 0 && prog(B).pleft === real - 1 && iptx(t2).pid === B.id, 'R-3: same-day pair restored on day 31: the real ' + real + ' days move, not 0: ' + JSON.stringify([r.j.results[0], prog(A).pleft, prog(B).pleft]));
+    r = await buy(C, t1); ok(r.j.results[0].status === 'dup' && prog(C).pleft === 0 && iptx(t1).pid === A.id, 'R-3: the other of the pair has nothing left to move: dup, nothing given twice');
+    r = await buy(B, t2); ok(r.j.results[0].status === 'dup' && prog(B).pleft === real - 1, 'R-3: restoring the same one again: dup, nothing added');
+    r = await buy(A, t2); ok(r.j.results[0].status === 'taken' && prog(A).pleft === 0 && iptx(t2).pid === B.id, 'R-3: back to the old player within 24 hours: taken (once per day)'); }
+  { const A = await mk(), B = await mk(), t1 = txOf('pass', { purchaseDate: Date.now() - 20 * DAY }), t2 = txOf('pass'); await buy(A, t1);
+    for (let i = 0; i < 20; i++) dayPasses(A); await lvme({ pk: A.pk }); await buy(A, t2); await lvme({ pk: A.pk }); const real = prog(A).pleft;   // the second one extends the first: far more than the 10 days t1 alone has left
+    ok(real > 30, 'R-3 setup: bought apart, ' + real + ' days pending');
+    const r = await buy(B, t1); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === real && prog(A).pleft === 0 && prog(B).pleft === real - 1, 'R-3: passes bought apart: restoring the first moves the real remaining days: ' + JSON.stringify([r.j.results[0], prog(A).pleft, prog(B).pleft]));
+    const pe = prog(B).pass; ok(pe > Date.now() + (real - 2) * DAY, 'R-3: the new player has the pass until the extended end'); }
+  { const A = await mk(), B = await mk(), t = txOf('pass'); await buy(A, t); await buy(A, { ...t, revocationDate: Date.now() });
+    const r = await buy(B, t); ok(r.j.results[0].status === 'revoked' && prog(B).pleft === 0 && iptx(t).pid === A.id && iptx(t).revoked === 1, 'R-3: refunded: restoring on another player moves nothing: ' + JSON.stringify(r.j.results[0])); }
+  { const A = await mk(), B = await mk(), C = await mk(), t = txOf('pass'); await buy(A, t); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
+    let r = await buy(B, t); ok(r.j.results[0].status === 'moved' && r.j.results[0].days === 26, 'R-3: first move');
+    r = await buy(C, t); ok(r.j.results[0].status === 'taken' && prog(C).pleft === 0 && iptx(t).pid === B.id, 'R-3: a second player within 24 hours: taken, one move a day'); }
   // a Sandbox pass: psbx follows the days to the new player
   { const A = await mk(), B = await mk(), st = txOf('pass', { environment: 'Sandbox' }); await buy(A, st); for (let i = 0; i < 3; i++) dayPasses(A); await lvme({ pk: A.pk });
     const a0 = prog(A).psbx; const r = await buy(B, st);

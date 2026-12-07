@@ -291,7 +291,10 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
     if (!isId(id) || typeof room !== 'string' || !ROOM.test(room) || typeof song !== 'string' || !SONG.test(song) || !Number.isInteger(d) || d < 0 || d > 4) return bad();
     if (!(await areFriends(db, me.id, id))) return json({ error: 'notfriend' });
     // the inviter must really be sitting in that room (S-16): a notification or banner that leads a friend to any room code would otherwise be possible. (No ARENA binding = a local test setup without rooms: not checked.)
-    if (env.ARENA) { let inRoom = false; try { inRoom = !!(await (await env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/who', { method: 'POST', body: JSON.stringify({ pid: me.id }) })).json()).in; } catch (e) {} if (!inRoom) return json({ error: 'noroom' }, 400); }
+    // (R-7: the seat's account is only known to the room once its own 'auth' has been looked up, so an invite that arrives a moment before that is waited for: up to 3 more looks, 250 ms apart.)
+    if (env.ARENA) { let inRoom = false;
+      for (let i = 0; i < 4 && !inRoom; i++) { if (i) await new Promise(r => setTimeout(r, 250)); try { inRoom = !!(await (await env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/who', { method: 'POST', body: JSON.stringify({ pid: me.id }) })).json()).in; } catch (e) {} }
+      if (!inRoom) return json({ error: 'noroom', retry: 1 }, 400); }
     const r = await hub(env, '/i/invite', { from: mine, to: id, room, song, d, v });
     if (!r) return json({ error: 'busy' }, 503);
     if (r.limited) return json({ error: 'slow' }, 429, { 'Retry-After': '5' });
@@ -319,7 +322,7 @@ export async function handleFr(req, env, path, who, origin, H, limited, ctx) {
 const MAX_MSG = 256;                    // legitimate messages are < 100 bytes
 const BUCKET = 10, REFILL = 2, MAX_DROPS = 30;
 const MSG_PAIR_MS = 1000, MSG_MIN = 20;
-const AUTH_MS = 10000, IDLE_MS = 75000, SWEEP_MS = 30000, MAX_SOCKS = 5, UNAUTH_MAX = 150;   // UNAUTH_MAX: connections that have not authenticated yet, all together (S-14: they cannot fill the hub)
+const AUTH_MS = 10000, IDLE_MS = 75000, SWEEP_MS = 30000, MAX_SOCKS = 5, UNAUTH_IP = 12, UNAUTH_MAX = 2000;   // connections that have not authenticated yet (S-14): at most UNAUTH_IP from one network (the key the Worker gives, index.js clientKey), and a loose UNAUTH_MAX over all of them as a last safety (R-10: one global cap let ~30 addresses lock everybody out)
 
 export class Hub {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.rate = new Map(); this.pairs = new Map(); this.sent = new Map(); this.said = new Map(); this.msgd = new Map(); }
@@ -338,10 +341,12 @@ export class Hub {
   async fetch(req) {
     const url = new URL(req.url);
     if (req.headers.get('Upgrade') === 'websocket') {       // the Worker only forwards /fr/ws here; /i/* is internal
-      if (this.socks().reduce((n, w) => n + (this.info(w).pid ? 0 : 1), 0) >= UNAUTH_MAX) return new Response('busy', { status: 503 });
+      const who = (req.headers.get('X-Who') || '').slice(0, 64);   // set (overwritten) by the Worker; a client cannot reach this Durable Object directly
+      let un = 0, mine = 0; for (const w of this.socks()) { const a = this.info(w); if (a.pid) continue; un++; if (who && a.who === who) mine++; }
+      if (un >= UNAUTH_MAX || (who && mine >= UNAUTH_IP)) return new Response('busy', { status: 503 });
       const pair = new WebSocketPair(), [client, server] = Object.values(pair), now = Date.now();
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ pid: 0, seen: now });
+      server.serializeAttachment({ pid: 0, seen: now, who });
       const al = await this.ctx.storage.getAlarm();
       if (!al || al > now + AUTH_MS) await this.ctx.storage.setAlarm(now + AUTH_MS + 50);   // unauthenticated sockets are dropped after AUTH_MS
       return new Response(null, { status: 101, webSocket: client });

@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { handleLb, reportSweep } from '../src/lb.js';
+import { handleLb, reportSweep, logGap } from '../src/lb.js';
 import { bugSweep } from '../src/bugs.js';
 import { CHARTS } from '../src/charts.js';
 import { human } from './human.mjs';
@@ -72,6 +72,24 @@ const xp = P => (q1('SELECT xp FROM prog WHERE ph = ?', P.ph) || { xp: 0 }).xp;
   // rows from before the migration have no hash: lhfill gives them one
   sql.prepare('UPDATE scores SET lh = NULL WHERE pid = ?').run(A.id); const f = await admin({ op: 'lhfill' }); ok(f.j.done >= 1 && scoreOf(A).lh && f.j.left === 0, 'S-03: op lhfill fills the hash of older rows');
 }
+// ---- R-5: a starshade's log with the times nudged is a copy too ----
+{
+  const A = await player(), log = human(N(S, 1), 1); let r = await submit(A, log); ok(r.j.ok && r.j.improved && !!scoreOf(A), 'R-5: the source run is on the board');
+  const nudge = (l, every, by) => l.map((x, i) => Array.isArray(x) && i % every === 0 ? [x[0] + by, x[1]] : x);
+  const one = log.slice(); const k = one.findIndex(x => Array.isArray(x) && Math.abs(x[0]) <= 10); one[k] = [one[k][0] + 1, one[k][1]];
+  const B = await player(); r = await submit(B, one); ok(r.j.sus === 1 && !scoreOf(B) && q1('SELECT why FROM susruns WHERE pid = ?', B.id).why === 'dup', 'R-5: one beat changed by 1 ms: kept out (dup)');
+  const C = await player(); r = await submit(C, nudge(log, 1, 2)); ok(r.j.sus === 1 && !scoreOf(C), 'R-5: every beat moved by 2 ms: kept out (dup)');
+  const D = await player(); r = await submit(D, nudge(log, 3, 5)); ok(r.j.sus === 1 && !scoreOf(D), 'R-5: a third of the beats moved by 5 ms (mean 1.7 ms): kept out (dup)');
+  const E = await player(); r = await submit(E, human(N(S, 1), 1)); ok(r.j.ok && !r.j.sus && !!scoreOf(E), 'R-5: an independent run of the same accuracy is not blocked');
+  const F = await player(); r = await submit(F, nudge(log, 1, 9)); ok(r.j.ok && !r.j.sus && !!scoreOf(F), 'R-5: a log 9 ms away on every beat is a different performance (above the 3 ms limit)');
+  // only what a starshade could hand out counts: a player who turned the starshade off cannot be copied from
+  sql.prepare('UPDATE players SET shade = 0 WHERE id = ?').run(A.id); const G = await player(); r = await submit(G, nudge(log, 1, 2)); ok(r.j.ok && !r.j.sus && !!scoreOf(G), 'R-5: the source with the starshade off is not a source');
+  sql.prepare('UPDATE players SET shade = 1 WHERE id = ?').run(A.id);
+  // the lookup is bounded: it reads rows near the score only, by index, at most NEAR_PICK of them
+  const plan = qa('EXPLAIN QUERY PLAN SELECT s.log FROM scores s JOIN players p ON p.id = s.pid WHERE s.board = ? AND s.score BETWEEN ? AND ? AND s.pid <> ? AND s.hid = 0 AND p.shade = 1 AND s.log IS NOT NULL ORDER BY ABS(s.score - ?) LIMIT 8', S + '-1', 1, 2, 3, 4).map(x => x.detail).join(' | ');
+  ok(/scores_board_score/.test(plan) && !/SCAN s/.test(plan), 'R-5: the lookup uses the index (board, score), no table scan: ' + plan);
+  ok(logGap([[1, 1], null, 0], [[2, 1], null, 0]) === 1 / 3 && logGap([[1, 1]], [[1, 1], null]) === Infinity && logGap([null], [[0, 5]]) === 100, 'R-5: logGap: mean difference, length, hit against miss');
+}
 // ---- S-10: a replaced ticket adds no counts ----
 {
   const P = await player(), t1 = ticket(P, S, 1, 700e3), nonce1 = t1.split('.')[3];
@@ -92,6 +110,16 @@ const xp = P => (q1('SELECT xp FROM prog WHERE ph = ?', P.ph) || { xp: 0 }).xp;
   ok(log.includes('hide:' + Q.id) && log.includes('unhide:' + Q.id) && log.includes('mute:' + Q.id) && log.includes('delete:' + P.id) && !log.some(x => x.startsWith('flagged')), 'S-13: every changing operation is logged with its target, reads are not: ' + log.join());
   ok((await post('/lb/admin', { token: 'wrong', op: 'hide', id: Q.id })).s === 403 && !(await admin({ op: 'adminlog' })).j.rows.some(x => x.ts > Date.now() + 1), 'S-13: a wrong token is refused');
   sql.prepare('UPDATE adminlog SET ts = ?').run(Date.now() - 3 * 365 * DAY); await reportSweep(env); ok(q1('SELECT COUNT(*) AS n FROM adminlog').n === 0, 'S-13: the log is swept after 2 years');
+}
+// ---- R-6: the admin log only holds what went through ----
+{
+  const P = await player(), n0 = () => q1('SELECT COUNT(*) AS n FROM adminlog').n, c0 = n0();
+  let r = await admin({ op: 'delete', id: P.id }); ok(r.s === 400 && n0() === c0, 'R-6: a delete refused for the missing confirm is not logged');
+  r = await admin({ op: 'hide', id: 'x' }); ok(r.s === 400 && n0() === c0, 'R-6: an operation refused for a bad id is not logged');
+  r = await admin({ op: 'report', id: 1, status: 'nonsense' }); ok(r.s === 400 && n0() === c0, 'R-6: a refused report relabel is not logged');
+  r = await post('/lb/admin', { token: 'wrong', op: 'hide', id: P.id }); ok(r.s === 403 && n0() === c0, 'R-6: a wrong token is not logged');
+  r = await admin({ op: 'hide', id: P.id }); ok(r.j.ok && n0() === c0 + 1 && q1('SELECT op, target FROM adminlog ORDER BY id DESC').op === 'hide', 'R-6: an operation that went through is logged');
+  r = await admin({ op: 'delete', id: P.id, confirm: P.id }); ok(r.j.ok && n0() === c0 + 2, 'R-6: a confirmed delete is logged after it was done');
 }
 // ---- S-08: the hashed network of a reporter goes with their account; anonymous bug reports lose theirs after 2 days ----
 {

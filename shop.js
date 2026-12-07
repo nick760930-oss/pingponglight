@@ -181,7 +181,7 @@ async function restore(){
     if(!G.ME){G.needNick(restore);return}   // v68: no nickname: the nickname dialog opens, then the restore goes on
     if(BUY.on)return;BUY.on=true;G.payBusy(true);
     try{const r=await window.PPLIAP.restore();
-      if(r&&r.cancelled){return}   // the player closed the Apple ID window: nothing to say (the finally below still runs)
+      if(r&&r.cancelled){BUY.on=false;G.payBusy(false);render();return}   // the player closed the Apple ID window: nothing to say. This return leaves the whole try, so the busy state is cleared here (the try/finally below is a separate block and does not run)
    // the server's answer: {error:'off'} when it cannot verify; a result's status 'moved' = it was bought by another player and now belongs to this one
       const res=r&&Array.isArray(r.results)?r.results:Array.isArray(r)?r:[];
       const n=st=>res.filter(x=>x&&x.status===st).length,good=n('granted')+n('dup')+n('moved');
@@ -291,7 +291,7 @@ async function rnGo(){
   else if(r.noname)G.toast(TX('請先設定暱稱再購買'));
   else if(r.sbxcap)G.toast(TX('測試帳號的購買已達上限，本次購買不會入帳。'))
   else if(r.paid&&!r.ok)G.toast(r.bad?TX('已付款但驗證失敗，下次開啟遊戲時會自動再試；仍未入帳請聯絡我們'):TX('已付款，購買紀錄稍後會自動補上，請勿重複購買'));
-  else if(r.ok){const st=r.results&&r.results[0]&&r.results[0].status;G.toast(st==='revoked'?TX('這筆購買已退款'):TX('購買完成，改名卡 +1'))}
+  else if(r.ok){const st=r.results&&r.results[0]&&r.results[0].status;G.toast(st==='revoked'?TX('這筆購買已退款'):st==='taken'?TX('這筆購買已入帳到另一個玩家，如有疑問請聯絡我們'):TX('購買完成，改名卡 +1'))}
   else if(r.error==='off')G.toast(TX('目前無法驗證購買，請稍後再試'));
   else if(r.pending)G.toast(TX('購買等待核准中，核准後會自動取得'));
   else if(!r.cancelled)G.toast(TX('購買沒有完成'));
@@ -302,14 +302,14 @@ function rnHTML(){
   const P=window.PPLIAP,has=P&&P.has?P.has(RN_PID):null,price=P&&P.price?P.price(RN_PID):'',ok=has!==false,n=G.NM?G.NM.cards:0,d=G.NM&&G.NM.free>Date.now()?Math.ceil((G.NM.free-Date.now())/86400e3):0;
   return '<div class="shFull"><div class="ic">'+C.emo('🏷️')+'</div><div style="flex:1;min-width:0"><b>'+TX('改名卡')+'</b><br>'+TX('每次變更暱稱使用 1 張。首次設定暱稱後 7 天內可免費變更。')+'</div>'
     +'<button class="gold" data-rn="1"'+(ok&&!rnBusy&&!BUY.on?'':' disabled')+'>'+(ok?esc(price||'—'):'—')+'</button></div>'
-    +'<div class="shNote">'+(G.NM&&G.NM.known?TX('持有 <b>{n}</b> 張',{n:n})+(d>0?' · '+TX('免費改名剩 {n} 天',{n:d}):''):'')+(G.ME?'':'<br>'+TX('購買時會先請您設定暱稱'))+'<br>'+TX('無使用期限。')+'<br><a href="terms.html">'+TX('服務條款')+'</a> · <a href="tokushoho.html">'+TX('日本法規標示（特定商取引法・資金決済法）')+'</a></div>';
+    +'<div class="shNote">'+(G.NM&&G.NM.known?TX('持有 <b>{n}</b> 張',{n:n})+(d>0?' · '+TX('免費改名剩 {n} 天',{n:d}):''):'')+(G.ME?'':'<br>'+TX('購買時會先請您設定暱稱'))+'<br>'+TX('無使用期限。')+'<br><a href="terms.html" style="color:#8a93c0">'+TX('服務條款')+'</a> · <a href="tokushoho.html" style="color:#8a93c0">'+TX('日本法規標示（特定商取引法・資金決済法）')+'</a></div>';
 }
 function grid(){
   const g=$('#shGrid'),coll=UI.view==='coll';g.className='shGrid';
   if(UI.cat==='rename'){g.classList.add('one');g.innerHTML=rnHTML();return}
   if(UI.cat==='full'){
     g.classList.add('one');const f=C.byId.full,own=isOwn(f);
-    g.innerHTML='<div class="shFull"><div class="ic">'+C.emo('🌌')+'</div><div style="flex:1">'+TX('<b>完整版・{price}</b><br>解除每個星座 30% 的上限：71 首全部可以依序通關解鎖（免費版是每個星座前 30%，共 27 首，同樣依序通關解鎖）。之後新增的正式曲目也包含在內。一次買斷，不訂閱、沒有廣告。',{price:MODE==='test'?TX('測試期間免費'):priceTxt(f)})+'</div>'
+    g.innerHTML='<div class="shFull"><div class="ic">'+C.emo('🌌')+'</div><div style="flex:1">'+TX('<b>完整版・{price}</b><br>解除每個星座 30% 的上限：71 首全部可以依序通關解鎖（免費版是每個星座前 30%，共 27 首，同樣依序通關解鎖）。之後新增的正式曲目也包含在內。一次性購買，非訂閱制，沒有廣告。',{price:MODE==='test'?TX('測試期間免費'):priceTxt(f)})+'</div>'
       +(own?'<span class="pr own">'+TX('已擁有')+'</span>':unavail(f)?'<button disabled>'+TX('尚未開放')+'</button>':'<button class="gold" data-buy="full"'+(BUY.on?' disabled':'')+'>'+(MODE==='test'?TX('取得'):TX('購買'))+'</button>')+'</div>'
       +'<div class="shNote">'+TX('獎勵星座和音符座一律免費，只要玩就能取得。')+'</div>';return}
   if(UI.cat==='sponsor'){
@@ -351,7 +351,7 @@ function pview(){
   const p=$('#shPv'),it=selected();pvStop();
   if(UI.cat==='rename'){p.innerHTML='<div class="t">'+TX('改名卡')+'</div><div class="d">'+TX('免費期內改名不消耗改名卡。')+'</div>';return}
   if(UI.cat==='sponsor'){p.innerHTML='<div class="t">'+TX('謝謝您')+'</div><div class="d">'+TX('贊助不會讓遊戲變簡單，也不影響排行榜。稱號與外觀只會給一次，之後的贊助是純粹的支持。')+'</div>';return}
-  if(UI.cat==='full'){const f=C.byId.full;p.innerHTML='<div class="t">'+TX('買了之後')+'</div><div class="d">'+TX('每個星座 30% 以後的曲目不再顯示「完整版」標籤，和前面的曲目一樣，通關一首就開下一首。')+'</div>'+(isOwn(f)?'<div class="d" style="color:#8fe388">'+TX('您已擁有完整版。')+'</div>':'');return}
+  if(UI.cat==='full'){const f=C.byId.full;p.innerHTML='<div class="t">'+TX('買了之後')+'</div><div class="d">'+TX('每個星座 30% 以後的曲目不再顯示「完整版」標籤，和前面的曲目一樣，須通關一首，才會開放下一首。')+'</div>'+(isOwn(f)?'<div class="d" style="color:#8fe388">'+TX('您已擁有完整版。')+'</div>':'');return}
   if(it==='def'){p.innerHTML='<div class="big" id="pvC" style="aspect-ratio:19/9"></div><div class="t">'+TX('預設外觀')+'</div><div class="d">'+TX('光球、尾跡、打擊特效、框線、背景全部回到最初的樣子。')+'</div><div class="btns"><button class="pri" data-act="alldef">'+(C.look().allDef&&!C.state.themeCol?TX('使用中'):TX('使用'))+'</button></div>';
     const b=p.querySelector('.btns button');if(C.look().allDef&&!C.state.themeCol)b.disabled=true;
     const cv=document.createElement('canvas');cv.className='big';$('#pvC').replaceWith(cv);pvScene(cv,{});return}
@@ -428,7 +428,7 @@ function dlg(title,text,btns,gold){
 function dlgClose(){$('#shDlg').classList.add('hidden')}
 const dlgOpen=()=>!$('#shDlg').classList.contains('hidden');
 $('#shDx').onclick=dlgClose;
-function webDialog(){dlg(TX('商城只在 App 版提供'),TX('完整版與外觀請在 iOS App 內購買。App 與網頁的購買暫時不互通，之後會提供帳號轉移。網頁版可以免費玩前 30% 的曲目。'),[{t:TX('知道了'),c:'pri'}])}
+function webDialog(){dlg(TX('商城只在 App 版提供'),TX('完整版與外觀請在 iOS App 內購買。App 與網頁的購買暫時不互通，之後會提供帳號轉移。網頁版僅開放每個星座前 30% 的曲目，可免費遊玩。'),[{t:TX('知道了'),c:'pri'}])}
 
 // ---------------------------------------------------------------- open / close
 function open(view){   // view: 'shop' (default) or 'coll' (the collection: what the player owns and wears; works in every mode)
