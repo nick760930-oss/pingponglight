@@ -343,7 +343,7 @@ function grid(){
   if(UI.cat==='light'){g.classList.add('one');g.innerHTML=lightHTML();return}
   if(UI.cat==='full'){
     g.classList.add('one');const f=C.byId.full,own=isOwn(f);
-    g.innerHTML='<div class="shFull"><div class="ic">'+C.emo('🌌')+'</div><div style="flex:1">'+TX('<b>完整版・{price}</b><br>解除每個星座 30% 的上限，目前收錄的 71 首曲目皆可依序通關解鎖（免費版為每個星座前 30%，共 27 首，同樣依序通關解鎖）。日後新增的曲目將以額外內容（DLC）另行販售，不包含在完整版內。一次性購買，非訂閱制，沒有廣告。',{price:MODE==='test'?TX('測試期間免費'):priceTxt(f)})+'</div>'
+    g.innerHTML='<div class="shFull"><div class="ic">'+C.emo('🌌')+'</div><div style="flex:1">'+TX('<b>完整版・{price}</b><br>解除每個星座 30% 的上限，目前收錄的 71 首曲目皆可依序通關解鎖（免費版為每個星座前 30%，共 27 首，同樣依序通關解鎖）。未來新增的曲目需另行購買，不包含在完整版內。一次性購買，非訂閱制，沒有廣告。',{price:MODE==='test'?TX('測試期間免費'):priceTxt(f)})+'</div>'
       +(own?'<span class="pr own">'+TX('已擁有')+'</span>':unavail(f)?'<button disabled>'+TX('尚未開放')+'</button>':'<button class="gold" data-buy="full"'+(BUY.on?' disabled':'')+'>'+(MODE==='test'?TX('取得'):TX('購買'))+'</button>')+'</div>'
       +'<div class="shNote">'+TX('獎勵星座與音符座一律免費，僅需遊玩即可取得。')+'</div>';return}
   if(UI.cat==='sponsor'){

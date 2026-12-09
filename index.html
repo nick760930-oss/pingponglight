@@ -106,6 +106,20 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .era small{letter-spacing:.04em;color:#6f78a8;font-size:var(--f-xs)}
 .era .rwt{font-style:normal;letter-spacing:.06em;color:#ffd36b;border:1px solid #ffd36b66;border-radius:var(--r-m);padding:0 6px;font-size:var(--f-xs)}
 .era .eh{margin-left:auto;display:flex;gap:10px;letter-spacing:.02em;color:#6f78a8}.era .ehd{width:56px;text-align:center}
+#ivDlg{z-index:8}#ivDlg .card{max-width:640px;text-align:left;position:relative;padding:14px 18px}#ivDlg h3{margin:2px 0 8px;font-size:var(--f-lg)}#ivDlg .xbtn{position:absolute;right:8px;top:8px}.ivCnt{margin:6px 0 0;font-size:var(--f-xs);color:var(--dim);text-align:left}
+#agDlg .agL{margin:2px 0 0;font-size:var(--f-xs);color:#8a93c0;text-align:center}#agDlg .agL a{color:#9fdcec}.qp .qb{padding:6px 8px;text-align:center}
+.ivB{padding:6px 4px;text-align:left;max-width:560px}.ivB h3{margin:0 0 6px;font-size:16px}.ivCode{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.ivCode b{font-size:24px;letter-spacing:5px;color:var(--accent)}
+.ivB p{font-size:13px;margin:6px 0}.ivB .dim{color:var(--dim)}.ivIn{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(150,160,230,.28);flex-wrap:wrap}.ivIn input{font:inherit;font-size:var(--f-lg);color:var(--fg);background:rgba(0,0,0,.28);border:1px solid var(--ln-strong);border-radius:var(--r-m);padding:8px 12px;width:150px;text-transform:uppercase;letter-spacing:3px;user-select:text;-webkit-user-select:text}.ivIn input:focus{outline:none;border-color:var(--accent)}.ivIn input::placeholder{letter-spacing:0;text-transform:none;font-size:var(--f-sm)}.ivMsg{font-size:13px;color:#ffb86b;min-height:1.2em}
+.ivB{flex:0 1 auto;align-self:flex-start;max-height:100%;min-height:0;max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:2px 0 0;align-items:stretch}   /* the two boxes are as tall as their content (not stretched to the page) */
+.ivB.ivNo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
+.ivL,.ivR{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 10px;border:1px solid var(--ln);border-radius:var(--r-l);background:rgba(255,255,255,.04);text-align:left;overflow:hidden}
+.ivL .dim,.ivR>.dim{font-size:var(--f-xs);color:var(--dim);line-height:1.3}
+.ivL .ivCode{margin:0;gap:4px 8px;flex-wrap:wrap}.ivL .ivCode b{font-size:20px;letter-spacing:3px;line-height:1.2}.ivL .ivCode button{flex:0 0 auto;white-space:nowrap}
+.ivL p,.ivR p{font-size:var(--f-xs);line-height:1.4;margin:0;color:#cfd5f5}
+.ivL .dim,.ivR .dim,.ivL p,.ivR p,.ivR .ivMsg{text-wrap:balance}.nw{white-space:nowrap}
+.ivR .ivIn{margin:0;padding:0;border:0;flex-wrap:wrap}.ivR .ivIn input{flex:1 1 7.3em;min-width:7.3em;width:auto;padding:4px 10px;font-size:var(--f-md)}   /* the box always shows all 6 characters and the placeholder; a narrow box puts OK on the next line */.ivR .ivIn button{flex:0 0 auto;white-space:nowrap}
+.ivR .ivMsg{font-size:var(--f-xs);line-height:1.4;min-height:0}.ivR .ivMsg .dim{color:var(--dim)}
+@media (max-height:480px){.ivL .ivCode b{font-size:18px;letter-spacing:2px}.ivL,.ivR{padding:4px 8px;gap:3px}.ivL p,.ivR p,.ivR .ivMsg{line-height:1.3}.ivB{gap:8px}}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* read by a screen reader, never shown */
 .sr{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:5px 10px;background:none;border:0;border-bottom:1px solid var(--ln-weak);border-radius:0;text-align:left}
 .sr:hover{background:rgba(255,255,255,.04)}
@@ -1200,7 +1214,8 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
   <div class="shBody"><nav class="shSide" id="shSide" aria-label="商品分類"></nav><div class="shMain"><div class="shSub" id="shSub"></div><div class="shGrid" id="shGrid"></div></div><aside class="shPv" id="shPv" aria-live="polite"></aside></div>
 </div></div>
 <div class="ov hidden" id="shDlg"><div class="card"><button class="xbtn" id="shDx" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h3 id="shDt"></h3><p id="shDp"></p><div class="r" id="shDr"></div></div></div>
-<div class="ov hidden" id="agDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="agT"><h3 id="agT">購買前請確認</h3><label class="ag"><input type="checkbox" id="agCk"><span id="agTx"></span></label><div class="r"><button id="agNo">取消</button><button class="pri" id="agGo" disabled>同意並購買</button></div></div></div>
+<div class="ov hidden" id="agDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="agT"><h3 id="agT">購買前請確認</h3><label class="ag"><input type="checkbox" id="agCk"><span id="agTx"></span></label><p class="agL" id="agL"></p><div class="r"><button id="agNo">取消</button><button class="pri" id="agGo" disabled>同意並購買</button></div></div></div>
+<div class="ov hidden" id="ivDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="ivT" tabindex="-1"><button class="xbtn" id="ivX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h3 id="ivT">邀請新玩家</h3><div id="ivBody"></div></div></div>
 <div class="ov hidden" id="cfDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="cfT"><h3 id="cfT"></h3><p id="cfP"></p><div class="r"><button id="cfNo"></button><button class="warn" id="cfGo"></button></div></div></div>
 <div class="ov hidden" id="busyOv" role="status" aria-live="polite" tabindex="-1"><div class="busy"><i class="spin" aria-hidden="true"></i><span id="busyTx">處理中⋯</span></div></div>
 
@@ -1381,6 +1396,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
       <div><div class="kicker">加好友</div>
         <div class="fadd" style="margin-top:6px"><input id="frIn" maxlength="9" placeholder="朋友的好友碼" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="frPaste">貼上</button><button class="pri" id="frAdd">送出</button></div>
         <p class="fmsg" id="frMsg"></p></div>
+      <div><div class="kicker">邀請新玩家</div><div class="btns" style="margin-top:6px"><button id="frInv">邀請碼</button></div></div>
       <div class="freq" id="frReq" hidden></div>
     </div>
     <div class="fl" id="frList"></div>

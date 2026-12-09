@@ -2740,9 +2740,10 @@ async function roomInviteOpen(){
       h+='<div class="fi"><i class="dot'+(f.on?' on':'')+'"></i><span><b>'+esc(f.name)+'</b><small>'+esc(sub)+'</small></span>'
         +(f.on&&!here&&!busy(f)?'<button class="'+(sent?'':'acc')+'" data-iv="'+f.id+'"'+(sent?' disabled':'')+'>'+(sent?TX('已邀請'):TX('邀請'))+'</button>':!f.on&&f.push&&!here?'<button class="'+(sent?'':'acc')+'" data-iv="'+f.id+'"'+(sent?' disabled':'')+'>'+(sent?TX('已通知'):TX('通知邀請'))+'</button>':'')+'</div>';
     }
+    h+='<div class="qb"><button class="sm" data-shl="1">'+TX('分享邀請連結')+'</button></div>';   // for someone who is not a friend yet: the room's link (with my invitation code when I have one)
     q.innerHTML=h;
   };
-  draw();q.onclick=async e=>{const b=e.target.closest('button[data-iv]');if(!b||b.disabled)return;const id=+b.dataset.iv,f=FD.list&&FD.list.friends.find(x=>x.id===id);
+  draw();q.onclick=async e=>{if(e.target.closest('[data-shl]')){shareLink(SITE+'?room='+DU.code+(INV.d?'&inv='+INV.d.code:''));return}const b=e.target.closest('button[data-iv]');if(!b||b.disabled)return;const id=+b.dataset.iv,f=FD.list&&FD.list.friends.find(x=>x.id===id);
     b.disabled=true;b.textContent=TX('傳送中⋯');const C=DU.cfg;
     const ask=!!(f&&f.push===1),j=await api('/fr/invite',Object.assign({pk:pkey(),id,room:DU.code,song:C.song||SONGS[si].key,d:C.di|0,v:2},ask?{push:true}:{}));
     if(j.ok&&j.delivered){if(DU.invited.code!==DU.code)DU.invited={code:DU.code,ids:{}};DU.invited.ids[id]=1;toast(TX('已邀請 {name}',{name:f?f.name:TX('好友@@person')}))}
@@ -2856,7 +2857,7 @@ const consentTxt=()=>TX('我同意購買後立即提供數位內容，因此不�
 function needNick(cb){if(ME){cb();return}nickOpen('buy',cb)}
 let agFn=null;
 function needAgree(cb){   // every purchase asks again: the box always starts empty and OK stays off until it is ticked (v68; it is not the light page's own box)
-  agFn=cb;$('#agTx').textContent=consentTxt();$('#agCk').checked=false;$('#agGo').disabled=true;$('#agDlg').classList.remove('hidden');try{$('#agCk').focus()}catch(e){}}
+  agFn=cb;$('#agTx').textContent=consentTxt();$('#agL').innerHTML='<a href="terms.html">'+TX('服務條款')+'</a>'+(isJP()?' · <a href="tokushoho.html">'+TX('日本法規標示（特定商取引法・資金決済法）')+'</a>':'');$('#agCk').checked=false;$('#agGo').disabled=true;$('#agDlg').classList.remove('hidden');try{$('#agCk').focus()}catch(e){}}
 function agClose(){$('#agDlg').classList.add('hidden');agFn=null}
 $('#agCk').onchange=()=>{$('#agGo').disabled=!$('#agCk').checked};
 $('#agNo').onclick=agClose;$('#agDlg').addEventListener('click',e=>{if(e.target.id==='agDlg')agClose()});
@@ -3036,6 +3037,7 @@ async function invLoad(){
   }
   else if(j.error==='noname')setMe(null);
   else INV.err=true;
+  ivRefresh();
 }
 async function invAuto(){   // a code that came with the link: tried once the player has a nickname; a failure is silent (the invite page shows the result)
   const c=ivClean(lsGet('ppl-inv-pend'));if(!c||!ME||INV.auto)return;
@@ -3044,11 +3046,61 @@ async function invAuto(){   // a code that came with the link: tried once the pl
   const j=await api('/lb/redeem',{pk:pkey(),code:c});INV.auto=false;
   if(j.error==='slow'||j.error==='net'||j.error==='noname'||j._s===0||j._s>=500)return;   // try again at the next start
   lsSet('ppl-inv-pend','');lsSet('ppl-inv-res',j.ok?'ok':String(j.error||'bad'));INV.d=null;
+  ivRefresh();
 }
 function invGot(){   // my first clear finished an invitation: the effect is in the collection now
   INV.d=null;toast(TX('「同行星芒」已加入收藏'));
   try{if(window.PPLSHOP&&window.PPLSHOP.sync)window.PPLSHOP.sync()}catch(e){}
 }
+
+const ivErr=e=>{const o=TXO({self:'這是您自己的邀請碼。',nocode:'找不到這個邀請碼。',already:'您已經輸入過邀請碼。',cleared:'邀請碼限尚未通關任何曲目的新玩家使用。',code:'邀請碼是 6 個英數字。',noname:'請先設定暱稱。',slow:'操作太頻繁，請稍後再試。'});return typeof e==='string'&&Object.prototype.hasOwnProperty.call(o,e)?o[e]:TX('目前無法輸入邀請碼，請稍後再試。')};   // e is the server's text: only the keys above count (not 'constructor' and the like)
+async function invRedeem(){
+  const inp=$('#ivIn'),m=$('#ivMsg');if(!inp||!m)return;
+  const c=ivClean(inp.value);if(!c){m.textContent=ivErr('code');return}
+  if(ivCleared()){m.textContent=TX('邀請碼限尚未通關任何曲目的新玩家使用。');return}
+  m.textContent=TX('確認中⋯');$('#ivOk').disabled=true;
+  const j=await api('/lb/redeem',{pk:pkey(),code:c});
+  if(j.ok){lsSet('ppl-inv-res','ok');INV.draft='';INV.d=null;await invLoad();ivRender();return}
+  const m2=$('#ivMsg');if(m2){m2.textContent=ivErr(j.error);const b=$('#ivOk');if(b)b.disabled=false}
+}
+const lvInvCount=()=>INV.d?'<span class="nw">'+esc(TX('已邀請 {n} 人，其中 {m} 人已完成',{n:INV.d.n,m:INV.d.m})).replace(/([，、,])\s?/,'$1</span><wbr><span class="nw">')+'</span>':esc(INV.err?TX('目前無法連線，請稍後再試。'):TX('讀取中⋯'));   // at the right end of the tab row
+function lvInvHTML(){
+  if(!ME)return '<div class="ivB ivNo"><p>'+TX('設定暱稱後，才能使用邀請碼。')+'</p><button class="sm" id="ivNick">'+TX('設定暱稱')+'</button></div>';
+  const I=INV.d,code=I?I.code:ivClean(lsGet('ppl-inv-code')),res=lsGet('ppl-inv-res')||'';
+  const used=I?I.used:res==='ok';   // once the server has answered, its word counts
+  const note=res==='ok'?TX('已輸入好友的邀請碼。')+(PPLI18N.lang==='en'?' ':'')+(I&&I.done?TX('雙方皆已完成。'):TX('首次通關後，雙方皆可獲得「同行星芒」。')):res?'<span style="color:#ffb86b">'+esc(ivErr(res))+'</span>':'';
+  return '<div class="ivB"><div class="ivL"><span class="dim">'+TX('您的邀請碼')+'</span>'
+    +'<div class="ivCode"><b>'+(code||'······')+'</b><button class="sm" id="ivCopy"'+(code?'':' disabled')+'>'+TX('複製邀請連結')+'</button><button class="sm" id="ivShare"'+(code?'':' disabled')+'>'+TX('分享邀請連結')+'</button></div>'
+    +'<p>'+TX('好友以邀請碼加入並首次通關任一曲目後，雙方皆可獲得限定外觀「同行星芒」。')+'</p></div>'
+    +'<div class="ivR">'
+    +(used?'<span class="dim">'+note+'</span>'
+      :ivCleared()?'<span class="dim">'+TX('邀請碼限尚未通關任何曲目的新玩家使用。')+'</span>'
+      :'<span class="dim">'+TX('輸入好友的邀請碼')+'</span><div class="ivIn"><input id="ivIn" maxlength="6" placeholder="'+TX('邀請碼')+'" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(INV.draft)+'"><button class="sm" id="ivOk">'+TX('確定')+'</button></div><div class="ivMsg" id="ivMsg">'+(note||'<span class="dim">'+TX('邀請碼限尚未通關任何曲目的新玩家使用。')+'</span>')+'</div>')
+    +'</div></div>';
+}
+$('#ivBody').addEventListener('click',e=>{
+  if(e.target.closest('#ivNick')){nickOpen('first');return}
+  if(e.target.closest('#ivOk')){invRedeem();return}
+  if(e.target.closest('#ivShare')&&INV.d){shareLink(ivLink(INV.d.code));return}
+  if(e.target.closest('#ivCopy')&&INV.d){
+    const url=ivLink(INV.d.code);
+    try{navigator.clipboard.writeText(url).then(()=>toast(TX('已複製邀請連結')),()=>toast(url))}catch(err){toast(url)}}
+});
+$('#ivBody').addEventListener('input',e=>{if(e.target.id==='ivIn'){const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==e.target.value)e.target.value=v;INV.draft=v}});
+$('#ivBody').addEventListener('keydown',e=>{if(e.target.id==='ivIn'&&e.key==='Enter'){e.preventDefault();invRedeem()}});
+
+// the invitation page (v1.1: it moved from the star card to the friends page): my code and the people invited, copy / share the link, and entering a friend's code
+const ivOn=()=>!$('#ivDlg').classList.contains('hidden');
+function ivRender(){const b=$('#ivBody');if(!b)return;const iv=$('#ivIn');if(iv)INV.draft=iv.value;b.innerHTML=lvInvHTML()+(ME?'<p class="ivCnt">'+lvInvCount()+'</p>':'')}
+const ivRefresh=()=>{if(ivOn())ivRender()};
+function ivOpen(){if(!ME){nickOpen('first');return}$('#ivDlg').classList.remove('hidden');INV.err=false;ivRender();invLoad();try{$('#ivX').focus()}catch(e){}}
+function ivClose(){$('#ivDlg').classList.add('hidden')}
+$('#frInv').onclick=ivOpen;$('#ivX').onclick=ivClose;$('#ivDlg').addEventListener('click',e=>{if(e.target.id==='ivDlg')ivClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ivOn()&&$('#docv').classList.contains('hidden'))ivClose()});
+async function shareLink(url){   // the system share sheet (the app, or a browser that has one); otherwise the link is copied
+  try{if(APP){await capCall('Share','share',{title:'PingPongLight',url});return}
+    if(navigator.share){await navigator.share({title:'PingPongLight',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast(TX('已複製邀請連結'))}catch(e){toast(url)}}
 
 // ---- challenge links: ?ch=<base64url JSON {k: song key, d: difficulty, s: score, n: name}>; only shown, never a reward ----
 var CHP=null;   // a challenge link waiting to be answered
