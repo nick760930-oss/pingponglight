@@ -11,7 +11,6 @@ const DONE=new Set(['granted','dup','moved','taken','revoked','sbxcap']);   // t
 const PERM=new Set(['bundle','product','tx','env','type','format','payload']);   // refusal reasons that can never get better by sending again: only these count towards MAX_BAD (certificate-chain / input / unknown reasons may be a temporary server-side problem and never end a paid transaction)
 const MAX_BAD=5;                                                  // a transaction the server answers 'bad' (a permanent refusal) is sent at most this many times in all, then finished so it stops coming back
 const BATCH=16,LIMIT=80000;                                                   // the server takes at most 16 transactions per call
-let prod=null;                                                     // Map pid -> displayPrice once the store answered; null = not known
 const inflight=new Map();                                          // txid -> Promise of its outcome, while it is being verified
 
 // light (level system): three consumable bottles and the monthly pass (a Non-Renewing Subscription since 1.1: it can be restored, see restore()). The game's level page (game.js) buys them through the same buy();
@@ -19,12 +18,27 @@ const inflight=new Map();                                          // txid -> Pr
 const LIGHT=['com.nocticat.pingponglight.light.s','com.nocticat.pingponglight.light.m','com.nocticat.pingponglight.light.l','com.nocticat.pingponglight.pass.month','com.nocticat.pingponglight.rename'];   // v67: the rename card (consumable) is listed with them so its store price is loaded
 const pids=()=>C.items.filter(i=>i.pid).map(i=>i.pid).concat(LIGHT);
 const lvFrom=st=>{try{if(st&&typeof G.lvFrom==='function')G.lvFrom(st)}catch(e){}};
-async function loadProducts(){
+// Prices (v1.1, faster first opening): the store is asked in two calls at the same time, the products on the first shop page and the light/rename/full ones first,
+// each answer is drawn as soon as it arrives, the last known prices are kept on the phone (shown at once next time; the store's answer replaces them), and a failed answer is asked again by itself.
+let cache={};try{cache=JSON.parse(localStorage.getItem('ppl-iapp')||'{}')||{}}catch(e){cache={}}
+const prod=new Map(),asked=new Set();                              // prod: pid -> displayPrice from the store; asked: the products a store answer has covered (only those can be called "not on sale")
+const first=()=>C.items.filter(i=>i.pid&&(i.id==='full'||i.cat==='theme')).map(i=>i.pid).concat(LIGHT);
+const paint=()=>{const S=window.PPLSHOP;if(S&&typeof S.render==='function')S.render()};
+async function askBatch(ids){
   try{
-    const r=await call('products',{ids:pids()});
-    const m=new Map();for(const p of (r&&r.products)||[])if(p&&typeof p.id==='string')m.set(p.id,typeof p.displayPrice==='string'?p.displayPrice:'');
-    prod=m;
-  }catch(e){}   // a failed answer keeps what was known (or nothing): prices show as a dash, and the shop asks again when it opens and when a buy button without a price is tapped (reload)
+    const r=await call('products',{ids}),got=new Set();
+    for(const p of (r&&r.products)||[])if(p&&typeof p.id==='string'){const v=typeof p.displayPrice==='string'?p.displayPrice:'';prod.set(p.id,v);got.add(p.id);if(v)cache[p.id]=v}
+    for(const id of ids){asked.add(id);if(!got.has(id))prod.delete(id)}
+    try{localStorage.setItem('ppl-iapp',JSON.stringify(cache))}catch(e){}
+    paint();return true;
+  }catch(e){return false}
+}
+let tries=0;
+async function loadProducts(){
+  const all=[...new Set(pids())],pri=[...new Set(first())],rest=all.filter(x=>!pri.includes(x));
+  const res=await Promise.all([askBatch(pri),rest.length?askBatch(rest):Promise.resolve(true)]);
+  if(res[0]&&res[1]){tries=0;return}
+  if(tries++<3)setTimeout(()=>{reload()},tries*3000);   // a failed first answer is asked again in the background (3 s, 6 s, 9 s); the shop also asks when it opens
 }
 
 // Cut a list of transactions into batches the server accepts: at most 16 each and well under its body limit (90000 characters)
@@ -132,8 +146,8 @@ let loading=null;
 function reload(ms){if(!loading)loading=loadProducts().then(()=>{loading=null},()=>{loading=null});return Promise.race([loading.then(()=>true),new Promise(r=>setTimeout(()=>{loading=null;r(false)},ms||10000))])}   // resolves true when the store answered, false after 10 s (a hung request is dropped so the next reload starts a new one)   // one request at a time
 const ready=reload();
 window.PPLIAP={ready,reload,
-  has:pid=>prod?prod.has(pid):null,   // false only when the store answered and the product is not in it
-  price:pid=>prod&&prod.get(pid)||'',
+  has:pid=>asked.has(pid)?prod.has(pid):null,   // false only when the store answered and the product is not in it
+  price:pid=>prod.get(pid)||cache[pid]||'',   // the store's text; before its first answer of this run, the last one it gave
   buy,restore};
 
 try{if(cap&&cap.addListener)cap.addListener('PPLIAP','tx',onTx);else if(cap&&cap.Plugins&&cap.Plugins.PPLIAP&&cap.Plugins.PPLIAP.addListener)cap.Plugins.PPLIAP.addListener('tx',onTx)}catch(e){}

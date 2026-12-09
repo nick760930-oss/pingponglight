@@ -15,7 +15,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>回報問題時，可拍攝照片附上說明。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>在分享選單選擇「儲存影像」時，把成績圖片存到你的相簿。</string>
+	<string>在分享選單選擇「儲存影像」時，把成績圖片存到您的相簿。</string>
 	<key>CFBundleDisplayName</key>
         <string>PingPongLight</string>
 	<key>CFBundleExecutable</key>

@@ -22,6 +22,8 @@
 <meta property="og:image" content="https://pingponglight.vercel.app/icon-512.png">
 <meta property="og:locale" content="zh_TW">
 <meta name="theme-color" content="#05060f">
+<meta name="color-scheme" content="dark">
+<style>html,body{background:#05060f}</style>
 <script src="lang-en.js"></script>
 <script src="lang-ja.js"></script>
 <script src="i18n.js"></script>
@@ -81,7 +83,7 @@ button.pri{background:linear-gradient(90deg,#3fd8ff,#8f6bff);border-color:transp
 /* one selected look everywhere: accent ring, faint accent fill, a light dot in front (the gradient is kept for each screen's main button) */
 .chip.sel,.seg button.on,.ddo.on,button.tg.on,.achtabs button.on{background:rgba(124,240,255,.13);color:var(--accent);border-color:transparent;box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:700}
 .chip.sel::before,.ddo.on>span:first-child::before,button.tg.on::before,.achtabs button.on::before{content:"";display:inline-block;flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
-.chip.sel{position:relative}.chip.sel::before{position:absolute;left:50%;top:5px;margin:0 0 0 -3px;vertical-align:baseline}   /* v67.1: the same for the quick-match level pills: the dot no longer pushes the text down */
+.chip.sel{position:relative}.chip.sel::before{position:absolute;left:50%;top:5px;margin:0 0 0 -3px;vertical-align:baseline}.mpq .chips .chip.sel::before{display:none}   /* quick match: no dot above the selected level (the selected pill is already marked by its fill and outline) */   /* v67.1: the same for the quick-match level pills: the dot no longer pushes the text down */
 .seg button.on::before,.mseg button.on::before{content:"";position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}   /* v67.1: the dot sits on the button's upper edge and takes no room: the text is centred the same on or off */
 .seg button,.mseg button{position:relative}
 .seg button.on:has(small)::before,.mseg button.on:has(small)::before{display:none}   /* two-line buttons (name + small caption) have no room above the text for the dot: the ring, the fill and the accent colour show the choice */
@@ -104,6 +106,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .era small{letter-spacing:.04em;color:#6f78a8;font-size:var(--f-xs)}
 .era .rwt{font-style:normal;letter-spacing:.06em;color:#ffd36b;border:1px solid #ffd36b66;border-radius:var(--r-m);padding:0 6px;font-size:var(--f-xs)}
 .era .eh{margin-left:auto;display:flex;gap:10px;letter-spacing:.02em;color:#6f78a8}.era .ehd{width:56px;text-align:center}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* read by a screen reader, never shown */
 .sr{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:5px 10px;background:none;border:0;border-bottom:1px solid var(--ln-weak);border-radius:0;text-align:left}
 .sr:hover{background:rgba(255,255,255,.04)}
 .sr:active{transform:none}
@@ -172,7 +175,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 #end:not(.duel) .rlb{max-width:100%;min-height:32px;margin:6px auto 0;padding:3px 12px;border:1px solid var(--ln);border-radius:16px;background:rgba(255,255,255,.04);font-size:var(--f-md);line-height:1.3;gap:0 6px}
 #end:not(.duel) .rlb button{position:absolute;inset:0;width:100%;min-height:0;padding:0;border:0;border-radius:inherit;background:none;font-size:0;color:transparent;box-shadow:none}
 #end:not(.duel) .rlb:has(button:not([hidden])){cursor:pointer;border-color:var(--ln-acc)}
-#end:not(.duel) .rlb:has(button:not([hidden])){padding-right:24px}
+#end:not(.duel) .rlb:has(button:not([hidden])),#end:not(.duel) .rlb.hold{padding-right:24px}
 #end:not(.duel) .rlb:has(button:not([hidden]))::after{content:"";position:absolute;right:9px;top:50%;margin-top:-8px;width:16px;height:16px;color:var(--accent);background:currentColor;-webkit-mask:var(--ic-fwd) center/contain no-repeat;mask:var(--ic-fwd) center/contain no-repeat}
 #end:not(.duel) .rlb em{margin-left:4px}
 .rlb b{color:#ffd36b}
@@ -622,7 +625,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dtr.me{background:linear-gradient(90deg,rgba(255,211,107,.25),rgba(255,211,107,.06))!important;box-shadow:inset 0 0 0 1.5px #ffd36b}.dtr.me b,.dtr.me span:nth-child(2){color:#ffd36b}
 .dtr.out{opacity:.5}
 .dme{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:var(--f-xs);color:var(--dim);padding:0 8px}.dme b{color:#fff;font-size:var(--f-sm);margin-left:3px}
-.dxp{display:flex;align-items:center;gap:6px;font-size:var(--f-sm);color:var(--dim);padding:2px 8px}.dxp[hidden]{display:none}.dxp b{color:#b49bff}
+.dxp{display:flex;align-items:center;gap:6px;font-size:var(--f-sm);color:var(--dim);padding:2px 8px;min-height:26px}.dxp[hidden]{display:flex;visibility:hidden}   /* the experience line keeps its place before the server has answered */.dxp b{color:#b49bff}
 .dnote{font-size:var(--f-sm);color:#ffd36b;padding:0 8px;min-height:1.2em}
 .dbtn{display:flex;gap:8px;margin-top:auto}.dbtn button{flex:1;min-width:0;padding:0 6px}
 @media (max-height:420px){#end.duel .res{padding:8px 12px}.dtr{height:24px;font-size:var(--f-sm)}.dres{font-size:34px;margin-top:4px}.dbtn button{min-height:var(--bh-m)}}
@@ -649,8 +652,9 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .skycard table{border-collapse:collapse;width:100%;font-size:var(--f-md);margin:8px 0}.skycard td{padding:4px 6px;border-bottom:1px solid var(--ln-weak);text-align:left}.skycard td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .skyHint[hidden]{display:none!important}
 .skyHint{display:block;margin:8px auto 0;color:#ffd36b;background:rgba(255,211,107,.08);border-color:rgba(255,211,107,.35)}
-#end:not(.duel) .skyHint{margin:0;min-height:28px;padding:0;border:0;border-radius:0;background:none;text-align:left;font-size:var(--f-md);line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#end:not(.duel) .skyHint::after{content:"";display:inline-block;width:12px;height:12px;margin-left:4px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--ic-fwd) center/contain no-repeat;mask:var(--ic-fwd) center/contain no-repeat}
+#end:not(.duel) .skyHint{margin:0;min-height:28px;padding:0;border:0;border-radius:0;background:none;text-align:left;font-size:var(--f-md);line-height:1.3;display:flex;align-items:flex-start;gap:4px}   /* the text is a .skt span clamped to two lines; the arrow is a flex sibling, so it can never be pushed to a line of its own or cut */
+#end:not(.duel) .skyHint .skt{flex:0 1 auto;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#end:not(.duel) .skyHint::after{content:"";flex:0 0 12px;width:12px;height:12px;margin-top:.2em;background:currentColor;-webkit-mask:var(--ic-fwd) center/contain no-repeat;mask:var(--ic-fwd) center/contain no-repeat}
 #end:not(.duel) .skyHint:hover{text-decoration:underline}
 @media (max-height:480px){.skyleg{font-size:var(--f-xs);bottom:4px}.skytop{top:14px}.skycard{padding:10px 14px}.skycard table{margin:4px 0}.skycard td{padding:2px 6px}}
 @media (max-height:480px){#calPad{height:80px}.srow{margin:4px 0;font-size:var(--f-md)}button.big,.home .hpri{min-height:var(--bh-l);padding:0 30px;font-size:var(--f-lg)}#rscore{font-size:var(--f-xl)}.chips{margin:4px 0 0}.kicker{font-size:var(--f-xs)}.card p{font-size:var(--f-sm);margin:4px 0}.card{padding:8px 18px}.card h2{font-size:var(--f-xl)}.card ul{font-size:var(--f-sm);line-height:1.5;margin:4px 0}.row{margin-top:8px}}
@@ -808,6 +812,7 @@ button:where(:not(.tog,.vial,.xbtn,.skyHint))::after{content:"";position:absolut
 .achNote .pt{color:#7cf0ff;font-weight:800}
 @keyframes achIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.achNote{animation:none}}
+@media (max-height:430px){.shPv{gap:4px;padding:6px}.shPv canvas.big,.shPv .big{aspect-ratio:19/7}.shPv .btns{flex-direction:row;flex-wrap:wrap;gap:4px;padding-top:2px}.shPv .btns button{flex:1 1 auto;width:auto;min-height:30px}.shPv .kp{min-height:26px}}   /* a phone on its side (852x393): the whole info panel of a theme, its switch and both buttons, fits without scrolling (the two buttons share a row) */
 @media (max-height:400px){.shBody{gap:8px}.shPv .d{font-size:var(--f-xs);line-height:1.4}.shPv .btns button{min-height:var(--bh-s)}}
 
 /* ---- level and light (game.js, "level and light"): light has its own colour; the badge changes colour every 10 levels ---- */
@@ -852,6 +857,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .xpr .s{font-size:var(--f-xs);color:var(--dim)}
 .xpr .n,#end.tutdone #rnew .sub,#end.tutdone .ffl{text-wrap:balance}   /* U-01 ja / U-16 en: no last line of one word ("ん。", "order.") */
 .xpr .lc{margin-left:auto;font-size:var(--f-sm)}
+.xpr{position:relative}.xpr .sk{visibility:hidden}.xpr .pd{position:absolute;left:10px;right:10px;top:6px;min-height:22px;display:flex;align-items:center;font-size:var(--f-xs);color:var(--dim)}   /* the result row while the server answers: the finished row hidden, its size already taken */
 .xpr .xbar{margin:5px 0 3px;height:7px}
 .xpr .f{display:flex;justify-content:space-between;gap:8px;font-size:var(--f-xs);color:var(--dim);font-variant-numeric:tabular-nums}
 .xpr .n{font-size:var(--f-xs);color:#9aa3d6;line-height:1.45;margin-top:2px}.xpr .n.w{color:#ffb86b}
@@ -903,15 +909,6 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .lvR.got{color:#cfd6ff}.lvR.got .st{color:#8fe388}
 .lvR.next{border:1px solid rgba(255,211,107,.45);border-radius:var(--r-m);background:rgba(255,211,107,.07)}.lvR.next b,.lvR.next .st{color:#ffd36b}
 .lvR svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lvBuy .it{display:flex;align-items:center;gap:10px;padding:8px;border-bottom:1px solid var(--ln-weak)}
-.lvBuy .it .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:var(--f-sm)}
-.lvBuy .it .tx small{font-size:var(--f-xs);color:var(--dim);line-height:1.4}
-.lvBuy .it button{flex:0 0 auto;min-width:84px}
-.lvBuy .it button:disabled{opacity:.4;cursor:default}
-.lvBuy .ag{display:flex;gap:8px;align-items:flex-start;padding:8px;font-size:var(--f-sm);line-height:1.45;color:#cfd5f5;cursor:pointer;text-align:left}
-.lvBuy .ag input{width:18px;height:18px;flex:0 0 auto;margin:0;accent-color:#7cf0ff}
-.lvBuy .fn{padding:8px;font-size:var(--f-xs);line-height:1.6;color:var(--dim)}.lvBuy .fn a{color:#9fdcec}
-.lvBuy .fn p{margin:0 0 3px;font-size:var(--f-xs);text-align:left}
 @media (max-height:480px){.lvR{padding:5px 8px}}
 /* level page, star-card version: card + six records (left); light vial, worn items, tabs, the level road (right) */
 .lvBody{grid-template-columns:minmax(236px,290px) minmax(0,1fr);gap:12px}
@@ -967,12 +964,6 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .lvEq .pv .fit{display:inline-flex;align-items:center;max-width:none;font-size:var(--f-xs);white-space:nowrap}.lvEq .pv .fit .cx-plate,.lvEq .pv .fit .cx-tt,.lvEq .pv .fit .wn{font-size:inherit}.lvEq .pv .cx-plate{min-width:0;font-size:var(--f-xs)}.lvEq .pv .cx-plate .wn{white-space:nowrap}   /* the whole frame, the nickname ends in … only when it is longer than 16 wide characters */
 .lvEq .w7 .pv .fit{white-space:normal;max-width:100%}.lvEq .w7 .pv .cx-tt{white-space:normal;text-align:center;overflow-wrap:anywhere;line-height:1.2;max-width:100%}   /* the title wraps to two lines instead of shrinking */
 .lvEq .pv .cx-tt{white-space:nowrap}.lvEq .pv .no{max-width:100%;font-size:10px;line-height:1;letter-spacing:-.04em;color:var(--dim);text-align:center;overflow-wrap:anywhere}   /* "None" / a long default name wraps to two lines in a one-cell box */
-.lvExp{position:absolute;z-index:3;left:0;right:0;top:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border:1px solid var(--ln-acc);border-radius:var(--r-l);background:linear-gradient(160deg,#22285a,#0e1028);box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:var(--f-xs);line-height:1.65;color:#cfd5f5}
-.lvExp[hidden]{display:none}
-.lvExp .eh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:var(--f-md)}.lvExp .eh b{color:var(--light)}
-.lvExp .eh .sm{min-height:var(--bh-s)}
-.lvExp p{margin:0 0 3px;text-align:left}
-@media (max-height:480px){.lvExp{padding:4px 10px;line-height:1.35}.lvExp p{margin:0 0 1px}.lvExp .eh{margin-bottom:1px}}   /* v66: the longest explanation (pass + halved + offline) fits a phone on its side without scrolling */.lvExp p.w{color:#ffb86b}
 /* the level road: one node per reward level, scrolls sideways */
 .lvList.lvPW{overflow:hidden;display:flex;flex-direction:column}
 .lvPath{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;padding:2px 32px 6px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}   /* the padding keeps the first and the last node clear of the fade (v70: only the side with more nodes fades, next rule) */
@@ -1056,21 +1047,6 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 #bNick:disabled{opacity:.45;cursor:default}#bNick:disabled:active{transform:none}#chGo:disabled{opacity:.6;cursor:default}.chK{font-size:14px;font-weight:600;color:var(--dim)}.chS{font-size:22px;font-weight:800;margin:6px 0}.chG,.chT{font-size:13px;color:var(--dim);margin:2px 0}.chT{color:#ffd36b}
 .rch{text-align:left;font-size:14px;font-weight:800;margin:4px 0 0;padding:3px 12px;border-radius:999px;display:inline-block;background:rgba(255,211,107,.16);color:#ffd36b}.rch.no{background:rgba(255,120,140,.14);color:#ff9aa8}.rch[hidden]{display:none}
 .rchal{margin-top:10px;width:100%}.rchal[hidden]{display:none}
-.ivB{padding:6px 4px;text-align:left;max-width:560px}.ivB h3{margin:0 0 6px;font-size:16px}.ivCode{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.ivCode b{font-size:24px;letter-spacing:5px;color:var(--accent)}
-.ivB p{font-size:13px;margin:6px 0}.ivB .dim{color:var(--dim)}.ivIn{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(150,160,230,.28);flex-wrap:wrap}.ivIn input{font:inherit;font-size:var(--f-lg);color:var(--fg);background:rgba(0,0,0,.28);border:1px solid var(--ln-strong);border-radius:var(--r-m);padding:8px 12px;width:150px;text-transform:uppercase;letter-spacing:3px;user-select:text;-webkit-user-select:text}.ivIn input:focus{outline:none;border-color:var(--accent)}.ivIn input::placeholder{letter-spacing:0;text-transform:none;font-size:var(--f-sm)}.ivMsg{font-size:13px;color:#ffb86b;min-height:1.2em}
-/* v66: invitation tab: two boxes side by side (left: my code; right: enter a friend's code); nothing scrolls */
-.lvList.lvInv{overflow:hidden;display:flex;align-items:stretch}
-.ivB{flex:0 1 auto;align-self:flex-start;max-height:100%;min-height:0;max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:2px 0 0;align-items:stretch}   /* the two boxes are as tall as their content (not stretched to the page) */
-.ivB.ivNo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
-.ivL,.ivR{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;padding:6px 10px;border:1px solid var(--ln);border-radius:var(--r-l);background:rgba(255,255,255,.04);text-align:left;overflow:hidden}
-.ivL .dim,.ivR>.dim{font-size:var(--f-xs);color:var(--dim);line-height:1.3}
-.ivL .ivCode{margin:0;gap:4px 8px;flex-wrap:wrap}.ivL .ivCode b{font-size:20px;letter-spacing:3px;line-height:1.2}.ivL .ivCode button{flex:0 0 auto;white-space:nowrap}
-.ivL p,.ivR p{font-size:var(--f-xs);line-height:1.4;margin:0;color:#cfd5f5}
-.ivL .dim,.ivR .dim,.ivL p,.ivR p,.ivR .ivMsg{text-wrap:balance}.nw{white-space:nowrap}
-.ivR .ivIn{margin:0;padding:0;border:0;flex-wrap:wrap}.ivR .ivIn input{flex:1 1 7.3em;min-width:7.3em;width:auto;padding:4px 10px;font-size:var(--f-md)}   /* the box always shows all 6 characters and the placeholder; a narrow box puts OK on the next line */.ivR .ivIn button{flex:0 0 auto;white-space:nowrap}
-.ivR .ivMsg{font-size:var(--f-xs);line-height:1.4;min-height:0}.ivR .ivMsg .dim{color:var(--dim)}
-@media (max-height:480px){.ivL .ivCode b{font-size:18px;letter-spacing:2px}.ivL,.ivR{padding:4px 8px;gap:3px}.ivL p,.ivR p,.ivR .ivMsg{line-height:1.3}.ivB{gap:8px}}
-@media (max-height:400px){#lvp[data-tab="inv"] .lvEq{display:none}}   /* a phone on its side: the invitation tab takes the room of the worn-items grid (the tab row moves up with it), so both boxes fit without scrolling in every language */
 @media (max-height:410px){#lvp{padding-top:8px}#lvp .back{min-height:32px}}   /* v66: phones on their side (375 to 402 tall) with a 21px home bar: the header gives the road a little height back */
 @media (max-height:380px){.lvN .pv{height:32px}.lvDot{height:16px}}   /* v66: 667x375 / 812x375: every road node keeps its status line at least 8px above the bottom edge in zh, ja and en */
 .lvShRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0}.lvShare{margin-top:0}   /* as wide as the card above it */
@@ -1170,7 +1146,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 <div class="mpfr" id="mpFr"></div><div class="mpbn" id="mpBn"></div>
 <div class="spbar" id="spBar" hidden><div class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>觀戰中：<b id="spNm"></b></span><em id="spRk"></em><span class="st" id="spSt"></span><button id="spTab">結算表</button></div></div>
 <button class="spar" id="spPrev" hidden aria-label="上一位"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><button class="spar" id="spNext" hidden aria-label="下一位"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
-<div class="spnote" id="spNote" hidden>對方版本較舊，無法轉播（只顯示分數）</div>
+<div class="spnote" id="spNote" hidden>對方版本較舊，無法轉播（僅顯示分數）</div>
 <div class="speye" id="mpEye" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b id="mpEyeN">0</b> 人觀戰中</span></div>
 
 <div class="ov" id="home"><div class="home">
@@ -1238,7 +1214,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 
 <div class="ov hidden" id="lvp"><div class="shw">
   <div class="shTop"><button id="lvBk" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2>我的星卡</h2><span class="shsp"></span></div>
-  <div class="lvBody"><aside class="lvSide" id="lvSide"></aside><section class="lvMain"><div class="lvTop" id="lvTop"></div><div class="achtabs" id="lvTabs" role="tablist" aria-label="等級與光能"></div><div class="lvList" id="lvList"></div><div class="lvExp" id="lvExp" hidden></div></section></div>
+  <div class="lvBody"><aside class="lvSide" id="lvSide"></aside><section class="lvMain"><div class="lvTop" id="lvTop"></div><div class="achtabs" id="lvTabs" role="tablist" aria-label="等級與光能"></div><div class="lvList" id="lvList"></div></section></div>
 </div></div>
 <div class="ov hidden" id="fcl"><div class="card fcc" role="dialog" aria-modal="true" aria-labelledby="fcK"><div class="kicker" id="fcK"></div><div class="fcb" id="fcB"></div><div class="row"><button class="pri" id="fcGo"></button></div></div></div>
 <div class="ov hidden" id="lvup"><div class="card lvc" role="dialog" aria-modal="true" aria-labelledby="luK"><div class="kicker" id="luK">LEVEL UP</div><div class="ud" id="luD"></div><div class="un" id="luN"></div><div id="luG"></div><div class="row"><button class="pri" id="luEq">立即裝備</button><button id="luOk">繼續</button></div></div></div>
@@ -1346,7 +1322,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
   <div class="srow" id="contactRow"><label>聯絡我們</label><span class="v" id="contactMail" style="flex:1 1 auto;text-align:left;margin-left:6px"></span><button id="bContact">寄信給我們</button></div>
   <div class="row"><button class="warn" id="bWipe">刪除我的線上資料</button></div>
   </div>
-  <p class="small" style="margin:8px 0 0;text-align:center;line-height:1.9"><a href="terms.html" style="color:#8a93c0">服務條款</a> · <a href="privacy.html" style="color:#8a93c0">隱私權政策</a> · <a href="tokushoho.html" style="color:#8a93c0">日本法規標示（特定商取引法・資金決済法）</a></p>
+  <p class="small" style="margin:8px 0 0;text-align:center;line-height:1.9"><a href="terms.html" style="color:#8a93c0">服務條款</a> · <a href="privacy.html" style="color:#8a93c0">隱私權政策</a> <span id="tkJ" hidden> · <a href="tokushoho.html" style="color:#8a93c0">日本法規標示（特定商取引法・資金決済法）</a></span></p>
 </div></div>
 
 <div class="ov hidden" id="cal"><div class="card" style="max-width:460px">
