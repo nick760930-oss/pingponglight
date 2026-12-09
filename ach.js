@@ -137,7 +137,7 @@ function row(a){
   const e=earned(a.id),s=soon(a),ts=SRV[a.id]||LOC[a.id];
   const tag=s?'<span class="tt soon">'+TX('即將開放')+'</span>':a.chk==='l'?'<span class="tt loc">'+TX('本機判定')+'</span>':'';
   const date=e&&ts>1e11?'<small class="dt">'+new Date(ts).toLocaleDateString(PPLI18N.locale)+'</small>':'';
-  return '<div class="acR'+(e?' got':'')+(s?' soon':'')+'"><span class="st" aria-label="'+(e?TX('已達成'):s?TX('即將開放'):TX('未達成'))+'">'+(e?'✓':s?'…':'')+'</span>'
+  return '<div class="acR'+(e?' got':'')+(s?' soon':'')+'"><span class="st" aria-label="'+(e?TX('已達成'):s?TX('即將開放'):TX('未達成'))+'">'+(e?(window.PPLICO?PPLICO('chk'):'✓'):s?'…':'')+'</span>'
     +'<span class="nm"><span class="tier t'+a.tier+'">'+TN[a.tier]+'</span> <b>'+esc(aName(a))+'</b> '+tag+date+'</span>'
     +'<span class="cd">'+esc(shownDesc(a,e))+'</span><span class="rw">'+(a.lim?'<span class="lim">'+TX('限定')+'</span> ':'')+esc(aRew(a))+'</span><span class="pt">'+a.pts+'</span></div>'}
 function tabsFit(c){   // the tab row scrolls sideways on a short screen: keep the chosen tab in view and show which sides have more

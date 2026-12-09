@@ -159,7 +159,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .lbl{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border-top:1px solid var(--ln-weak)}
 .lbl .lbrow{min-height:36px;border-bottom:1px solid var(--ln-weak)}
 .lbl .lbrow .nmc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lbl .more{background:none;border:0;padding:0;width:40px;height:34px;min-height:0;color:#8a93c0;font-size:var(--f-lg);border-radius:var(--r-m)}
+.lbl .more{display:inline-flex;align-items:center;justify-content:center;background:none;border:0;padding:0;width:40px;height:34px;min-height:0;color:#8a93c0;font-size:var(--f-lg);border-radius:var(--r-m)}
 .lbl .opt{display:flex;gap:8px;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--ln-weak);background:rgba(255,255,255,.03)}
 .lbme{min-height:40px;border:1px solid var(--ln-acc);border-radius:var(--r-m);background:rgba(124,240,255,.07)}
 .lbme .nmc{font-weight:700}
@@ -173,7 +173,7 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 #end:not(.duel) .rlb button{position:absolute;inset:0;width:100%;min-height:0;padding:0;border:0;border-radius:inherit;background:none;font-size:0;color:transparent;box-shadow:none}
 #end:not(.duel) .rlb:has(button:not([hidden])){cursor:pointer;border-color:var(--ln-acc)}
 #end:not(.duel) .rlb:has(button:not([hidden])){padding-right:24px}
-#end:not(.duel) .rlb:has(button:not([hidden]))::after{content:"›";position:absolute;right:9px;top:50%;margin-top:-9px;font-size:var(--f-xl);line-height:18px;color:var(--accent)}
+#end:not(.duel) .rlb:has(button:not([hidden]))::after{content:"";position:absolute;right:9px;top:50%;margin-top:-8px;width:16px;height:16px;color:var(--accent);background:currentColor;-webkit-mask:var(--ic-fwd) center/contain no-repeat;mask:var(--ic-fwd) center/contain no-repeat}
 #end:not(.duel) .rlb em{margin-left:4px}
 .rlb b{color:#ffd36b}
 .rlb em{font-style:normal;font-size:var(--f-sm);color:#8fe388;margin-left:6px}
@@ -219,7 +219,7 @@ button.warn{color:#ffb3c0;border-color:rgba(255,122,147,.45)}
 .fr .nm{font-size:var(--f-lg);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .mt{font-size:var(--f-sm);color:#8a93c0}
 .fr .mt.on{color:#8fe388}.fr .mt.busy{color:#d9b65e}
-.fr .more{background:none;border:0;width:40px;height:40px;padding:0;color:#8a93c0;font-size:var(--f-lg);border-radius:var(--r-m)}
+.fr .more{display:inline-flex;align-items:center;justify-content:center;background:none;border:0;width:40px;height:40px;padding:0;color:#8a93c0;font-size:var(--f-lg);border-radius:var(--r-m)}
 .fopt{display:flex;gap:8px;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--ln-weak);background:rgba(255,255,255,.03)}
 .fsec{padding:10px 12px 4px;font-size:var(--f-xs);letter-spacing:.14em;color:#8a93c0}
 /* friend invite / notice: a strip at the top of any screen */
@@ -239,6 +239,10 @@ button.big{letter-spacing:.1em}
 img.emo{width:1.6em;height:1.6em;vertical-align:-.45em;margin:0 1px;pointer-events:none;user-select:none}
 svg.i .ib{fill:var(--accent);stroke:none}svg.i .it{stroke:var(--accent);opacity:.5}
 svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;pointer-events:none}
+:root{--ic-bk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5'/%3E%3C/svg%3E");--ic-fwd:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 5.5 16 12l-6.5 6.5'/%3E%3C/svg%3E");--ic-chk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}   /* the same icons for CSS ::before/::after (a mask coloured by currentColor) */
+.back svg.i{width:18px;height:18px;margin:0 4px 0 -4px;vertical-align:0;flex:none}.xbtn svg.i{width:20px;height:20px;vertical-align:0}#bPause svg.i,#bFs svg.i{width:18px;height:18px;vertical-align:0;display:block;margin:auto}
+.ddb i svg.i{width:14px;height:14px;vertical-align:-2px;stroke-width:2.4}.lvLt .hp svg.i{width:14px;height:14px;margin-left:2px;vertical-align:-2px;stroke-width:2.4}.lbrow .gt svg.i{width:16px;height:16px;vertical-align:-3px}
+.acR .st svg.i{width:18px;height:18px;vertical-align:-3px;stroke-width:2.6}.lbrow .more svg.i,.fr .more svg.i{width:20px;height:20px;vertical-align:0}
 .home .hpri{display:block;width:min(300px,100%);margin:18px auto 0}
 .hm2{display:flex;gap:8px;justify-content:center;margin-top:12px}
 .hm2 button{flex:0 1 128px;min-width:0;width:auto;padding:0 6px;white-space:nowrap}
@@ -288,7 +292,7 @@ html[lang="en"] #calMsg,html[lang="ja"] #calMsg{padding:0 42px}   /* a longer li
 .bugi{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .bugi .th{position:relative;width:96px;height:56px;border-radius:var(--r-m);background:#000 center/cover no-repeat;border:1px solid var(--ln-strong)}
 .bugi .th button{position:absolute;right:-8px;top:-8px;width:32px;min-width:32px;min-height:32px;height:32px;padding:0;border-radius:50%;background:#ff6f95;border:0;color:#fff;font-size:var(--f-md)}
-.bugi .add{width:96px;height:56px;border-radius:var(--r-m);border:1px dashed var(--ln-strong);background:none;color:var(--dim);font-size:var(--f-sm);line-height:1.3;padding:0}
+.bugi .add{width:96px;height:56px;border-radius:var(--r-m);border:1px dashed var(--ln-strong);background:none;color:var(--dim);font-size:var(--f-sm);line-height:1.3;padding:0}.bugi .add svg.i{width:14px;height:14px;vertical-align:-2px;margin-right:3px;stroke-width:2.4}
 .bugm{font-size:var(--f-xs);color:var(--dim);background:rgba(0,0,0,.2);border-radius:var(--r-m);padding:6px 10px;margin:6px 0;line-height:1.6}
 .bugm b{color:#cfd5f5;font-weight:500}
 .bugm summary{cursor:pointer;color:#aab3e0;min-height:36px;line-height:36px}.bugm[open] summary{margin-bottom:2px}
@@ -342,7 +346,7 @@ html[lang="en"] #calMsg,html[lang="ja"] #calMsg{padding:0 42px}   /* a longer li
 #end:not(.duel) .res>.row button{min-height:44px;padding:0 16px;font-size:var(--f-base)}
 .badge{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:linear-gradient(90deg,#ffd36b,#ff9a6b);color:#2a1600;font-size:var(--f-sm);font-weight:800}
 #rot{z-index:9;background:rgba(3,4,12,.96);flex-direction:column;font-size:var(--f-xl);text-align:center;gap:14px}
-#rot b{font-size:46px;display:block;animation:rt 1.6s ease-in-out infinite}
+#rot b{font-size:46px;display:block;line-height:0;animation:rt 1.6s ease-in-out infinite}#rot b svg.i{width:52px;height:52px;stroke-width:1.6}
 @keyframes rt{0%,100%{transform:rotate(0)}50%{transform:rotate(-90deg)}}
 #lifeW{width:96px;height:6px;border-radius:3px;background:#1b2148;overflow:hidden;margin:3px 0 0 auto}
 #life{height:100%;width:100%;background:linear-gradient(90deg,#5dffb0,#7cf0ff);transition:width .2s,background .2s}
@@ -353,7 +357,7 @@ html[lang="en"] #calMsg,html[lang="ja"] #calMsg{padding:0 42px}   /* a longer li
 .xbtn{position:absolute;z-index:1;top:6px;right:6px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:var(--f-lg);line-height:1;background:none;border:0;border-radius:50%}
 .xbtn::before{content:"";position:absolute;inset:6px;z-index:-1;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--ln);transition:background .15s}
 .xbtn:hover{background:none}.xbtn:hover::before{background:rgba(255,255,255,.14)}
-/* one look for leaving a whole screen: the '‹ 返回' pill at top left; cards close with the ✕ at top right */
+/* one look for leaving a whole screen: the back pill (chevron icon + 返回) at top left; cards close with the ✕ at top right */
 .back{white-space:nowrap;display:inline-flex;align-items:center}
 .skycard>.sub:first-child,.skycard>h3{padding:0 40px}
 .frpop.fin .xbtn{top:4px;right:4px}.frpop.fin>b{padding-right:36px;min-height:36px}
@@ -436,7 +440,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .seat .nm{font-size:var(--f-sm);font-weight:700;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;padding-right:12px}
 .seat .tl{justify-self:start;min-height:14px;line-height:0;white-space:nowrap}.seat .tl .cx-tt{font-size:var(--f-xs);line-height:14px;padding:0 6px;display:inline-block}
 .seat i{font-style:normal;position:absolute;top:-7px;left:8px;font-size:var(--f-xs);line-height:12px;padding:0 4px;background:#070917;color:#ffd36b;border:1px solid #ffd36b;border-radius:var(--r-s)}
-.seat.pl0.ok{border-color:rgba(124,255,170,.5)}.seat.ok:after{content:'✓';position:absolute;right:7px;top:3px;color:#7cffaa;font-weight:800;font-size:var(--f-sm)}
+.seat.pl0.ok{border-color:rgba(124,255,170,.5)}.seat.ok:after{content:'';position:absolute;right:7px;top:5px;width:14px;height:14px;color:#7cffaa;background:currentColor;-webkit-mask:var(--ic-chk) center/contain no-repeat;mask:var(--ic-chk) center/contain no-repeat}
 .seat.me{box-shadow:0 0 0 1px #ffd36b}.seat.empty{display:flex;align-items:center;justify-content:center;min-height:38px;border:1px dashed rgba(120,130,220,.3);background:none;color:#5a6090;padding:0}
 #menu.room .rnote{display:block;font-size:var(--f-sm);color:#ffd36b;min-height:1.3em;padding-right:4px}
 .sr .vt{flex:0 1 auto;max-width:34%;font-size:var(--f-xs);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -452,7 +456,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .frpop{min-width:200px;max-width:calc(100vw - 16px);padding:12px 14px;font-size:var(--f-md)}
 .frpop b{display:block;font-size:var(--f-base);margin-bottom:8px}.frpop .r{display:flex;gap:6px}.frpop .r button{flex:1}
 .frpop .hint{margin-top:8px;font-size:var(--f-xs);color:var(--dim)}
-.frpop .ln{display:block;width:100%;text-align:left;border-radius:999px;margin-bottom:4px;background:transparent;border-color:transparent;min-height:40px}
+.frpop .ln{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border-radius:999px;margin-bottom:4px;background:transparent;border-color:transparent;min-height:40px}
 .frpop .ln:hover,.frpop .ln:focus-visible{background:rgba(255,255,255,.08)}
 .frpop .ln.warn{color:#ff8a9a}
 .frpop.fin{z-index:96;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);width:min(360px,calc(100vw - 24px));padding:12px 16px;border-color:var(--ln-acc);animation:none}
@@ -483,7 +487,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dmv{position:relative;outline:none;width:min(560px,100%);display:flex;flex-direction:column;padding:10px 14px 8px;border-radius:var(--r-l);min-height:0}
 .dmv .dh{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--ln-weak)}
 .dmv .dh b{font-size:var(--f-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}.dmv .dh small{color:var(--dim);font-size:var(--f-sm);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dmv .dh button{flex:0 0 auto;min-width:44px;padding:0 10px;font-size:var(--f-xl)}
+.dmv .dh button{flex:0 0 auto;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}.dmv .dh button svg.i{width:22px;height:22px;vertical-align:0}
 .dmv .dl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:5px;padding:8px 2px;scrollbar-width:thin;scrollbar-color:rgba(124,240,255,.4) transparent}
 .dmv .dd{align-self:center;font-size:var(--f-xs);color:var(--dim);margin:4px 0}
 .dmv .m{display:flex;align-items:flex-end;gap:6px;max-width:80%}
@@ -491,14 +495,15 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .dmv .m.o{align-self:flex-start}.dmv .m.o span{background:rgba(255,255,255,.08);border:1px solid var(--ln-weak);border-bottom-left-radius:5px}
 .dmv .m.me{align-self:flex-end;flex-direction:row-reverse}.dmv .m.me span{background:linear-gradient(90deg,#3fd8ff,#8f6bff);color:#04060f;font-weight:700;border-bottom-right-radius:5px}
 .dmv .m time{flex:0 0 auto;font-size:var(--f-xs);color:var(--dim)}
-.dmv .m .rp{flex:0 0 auto;padding:0;min-width:30px;min-height:30px;font-size:var(--f-sm);color:var(--dim);background:transparent;border-color:transparent}
+.dmv .m .rp{flex:0 0 auto;padding:0;min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;color:var(--dim);background:transparent;border-color:transparent}.dmv .m .rp svg.i{width:15px;height:15px;vertical-align:0}
 .dmv .sys{align-self:center;font-size:var(--f-xs);color:#ffd36b;background:rgba(255,211,107,.08);border-radius:999px;padding:3px 12px;text-align:center}
-.dmv .qs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;flex:0 0 auto}.dmv .qs::-webkit-scrollbar{display:none}
+.dmv .qs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;flex:0 0 auto;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}   /* fades at an edge with more chips behind it */.dmv .qs::-webkit-scrollbar{display:none}
 .dmv .qs button{flex:0 0 auto;color:#cfd5f5}
 .dmv .di{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:999px;padding:4px 4px 4px 14px;flex:0 0 auto}
 .dmv .di:focus-within{border-color:var(--ln-acc)}
 .dmv .di input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--fg);font:inherit;font-size:var(--f-lg)}
-.dmv .di .cn{font-size:var(--f-xs);color:var(--dim)}
+.dmv .di .cn{font-size:var(--f-xs);color:var(--dim)}.dmv .di .pri{flex:0 0 auto;border-radius:999px;margin:0}
+.dmv .dn svg.i.in{width:13px;height:13px;vertical-align:-2px;margin:0 1px}
 .dmv .dmok{position:absolute;inset:0;z-index:2;border-radius:var(--r-l);background:linear-gradient(160deg,#22285a,#0e1028);padding:16px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:var(--f-md);line-height:1.5}
 .dmv .dmok b{font-size:var(--f-lg)}.dmv .dmok ul{margin:0;padding-left:20px;color:#cfd5f5}.dmv .dmok p{margin:0;color:var(--dim);font-size:var(--f-sm)}
 .dmv .dmok .r{display:flex;gap:8px;margin-top:auto;padding-top:6px}.dmv .dmok .r button{flex:1}
@@ -528,14 +533,14 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 
 /* ---- race: live standings on the right, neon banners on the field's top edge ---- */
 .mplad{position:fixed;pointer-events:none;font-family:inherit}
-.mplad.sp .lrw{pointer-events:auto;cursor:pointer}.lrw.spw{box-shadow:inset 0 0 0 1.5px #7cf0ff;background:linear-gradient(90deg,rgba(124,240,255,.22),rgba(124,240,255,.05))}.lrw.spw .nm:before{content:'◉ ';color:#7cf0ff}
+.mplad.sp .lrw{pointer-events:auto;cursor:pointer}.lrw.spw{box-shadow:inset 0 0 0 1.5px #7cf0ff;background:linear-gradient(90deg,rgba(124,240,255,.22),rgba(124,240,255,.05))}.lrw.spw .nm:before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:0;box-sizing:border-box;border-radius:50%;border:1.6px solid #7cf0ff;background:radial-gradient(#7cf0ff 0 28%,transparent 32%)}
 .spbar{position:fixed;display:flex;justify-content:center;pointer-events:none;z-index:7}.spbar[hidden],.spar[hidden],.spnote[hidden],.speye[hidden],#bWatch[hidden]{display:none}
 .spbar .pill{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:4px 5px 4px 11px;border-radius:18px;background:rgba(10,14,40,.72);box-shadow:0 0 0 1px rgba(124,240,255,.45);color:#e8ecff;font-size:13px;max-width:100%;white-space:nowrap}
 .spbar svg,.speye svg{width:16px;height:16px;flex:none;stroke:#7cf0ff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .spbar .st{flex:0 0 auto}#spNm{display:inline-block;max-width:7em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}@media (max-width:700px){.spbar .pill{gap:5px;font-size:12px;padding-left:8px}.spbar button{padding:4px 8px}}   /* the name gives way, the score line stays whole (U-21) */
 .spbar b{color:#7cf0ff}.spbar em{font-style:normal;color:#ffd36b;font-weight:700}.spbar .st{color:#cfe0ff;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
 .spbar button{min-height:0;border:1px solid rgba(124,240,255,.45);background:rgba(124,240,255,.12);color:#e8ecff;border-radius:14px;padding:4px 11px;font:inherit;font-size:12px;cursor:pointer}
-.spar{position:fixed;width:40px;height:40px;border-radius:50%;border:1px solid rgba(124,240,255,.4);background:rgba(10,14,40,.6);color:#cfe0ff;font-size:24px;line-height:1;cursor:pointer;z-index:7;padding:0}
+.spar{position:fixed;width:40px;height:40px;border-radius:50%;border:1px solid rgba(124,240,255,.4);background:rgba(10,14,40,.6);color:#cfe0ff;line-height:1;cursor:pointer;z-index:7;padding:0;display:flex;align-items:center;justify-content:center}.spar svg.i{width:22px;height:22px;vertical-align:0}
 .spnote{position:fixed;text-align:center;pointer-events:none;color:#ffb86b;font-size:14px;font-weight:700;z-index:7;text-shadow:0 0 8px #04050d}
 .speye{position:fixed;left:max(10px,var(--sl));bottom:max(8px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border-radius:12px;background:rgba(10,14,40,.55);color:#cfe0ff;font-size:11.5px;pointer-events:none;z-index:6}
 .mplad[hidden],.mpbn:empty{display:none}
@@ -645,7 +650,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .skyHint[hidden]{display:none!important}
 .skyHint{display:block;margin:8px auto 0;color:#ffd36b;background:rgba(255,211,107,.08);border-color:rgba(255,211,107,.35)}
 #end:not(.duel) .skyHint{margin:0;min-height:28px;padding:0;border:0;border-radius:0;background:none;text-align:left;font-size:var(--f-md);line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#end:not(.duel) .skyHint::after{content:" ›"}
+#end:not(.duel) .skyHint::after{content:"";display:inline-block;width:12px;height:12px;margin-left:4px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--ic-fwd) center/contain no-repeat;mask:var(--ic-fwd) center/contain no-repeat}
 #end:not(.duel) .skyHint:hover{text-decoration:underline}
 @media (max-height:480px){.skyleg{font-size:var(--f-xs);bottom:4px}.skytop{top:14px}.skycard{padding:10px 14px}.skycard table{margin:4px 0}.skycard td{padding:2px 6px}}
 @media (max-height:480px){#calPad{height:80px}.srow{margin:4px 0;font-size:var(--f-md)}button.big,.home .hpri{min-height:var(--bh-l);padding:0 30px;font-size:var(--f-lg)}#rscore{font-size:var(--f-xl)}.chips{margin:4px 0 0}.kicker{font-size:var(--f-xs)}.card p{font-size:var(--f-sm);margin:4px 0}.card{padding:8px 18px}.card h2{font-size:var(--f-xl)}.card ul{font-size:var(--f-sm);line-height:1.5;margin:4px 0}.row{margin-top:8px}}
@@ -868,7 +873,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 /* level-up card and the small notice */
 #lvup{z-index:7}
 .lvc{max-width:380px}
-.lvc .ud{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 2px}.lvc .ud .ar{color:var(--dim)}
+.lvc .ud{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 2px}.lvc .ud .ar{color:var(--dim);display:inline-flex}.lvc .ud .ar svg.i{width:22px;height:22px;vertical-align:0}
 .lvc .ud .lvb:first-child{opacity:.6}
 .lvc .un{font-size:var(--f-sm);color:var(--dim);margin:2px 0 8px}
 .lvc .gt{font-size:var(--f-md);color:#cfd5f5;margin:6px 0 6px}
@@ -972,7 +977,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .lvList.lvPW{overflow:hidden;display:flex;flex-direction:column}
 .lvPath{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;padding:2px 32px 6px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}   /* the padding keeps the first and the last node clear of the fade (v70: only the side with more nodes fades, next rule) */
 .lvPath{-webkit-mask-image:none;mask-image:none}.lvPath.mL{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}.lvPath.mR{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 72px),transparent)}.lvPath.mL.mR{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 72px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 72px),transparent)}
-.lvList.lvPW{position:relative}.lvList.lvPW::before,.lvList.lvPW::after{position:absolute;top:var(--arY,34%);margin-top:-13px;font-size:26px;line-height:1;font-weight:700;color:rgba(190,215,255,.8);text-shadow:0 0 8px rgba(124,240,255,.6);pointer-events:none;opacity:0;transition:opacity .2s}.lvList.lvPW::before{content:"‹";left:2px}.lvList.lvPW::after{content:"›";right:2px}.lvList.lvPW.mR::after{animation:lvNudge 1.6s ease-in-out infinite}.lvList.lvPW.still.mR::after{animation:none}.lvList.lvPW.mL::before,.lvList.lvPW.mR::after{opacity:1}@keyframes lvNudge{50%{transform:translateX(3px)}}@media (prefers-reduced-motion:reduce){.lvList.lvPW::after{animation:none}}   /* v70: the road shows which way more nodes are: that side fades out and carries an arrow (the last node no longer looks cut off) */
+.lvList.lvPW{position:relative}.lvList.lvPW::before,.lvList.lvPW::after{position:absolute;top:var(--arY,34%);margin-top:-13px;width:22px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bed7ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 5.5 16 12l-6.5 6.5'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(124,240,255,.6));pointer-events:none;opacity:0;transition:opacity .2s}.lvList.lvPW::before{content:"";left:2px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bed7ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5 8 12l6.5 6.5'/%3E%3C/svg%3E")}.lvList.lvPW::after{content:"";right:2px}.lvList.lvPW.mR::after{animation:lvNudge 1.6s ease-in-out infinite}.lvList.lvPW.still.mR::after{animation:none}.lvList.lvPW.mL::before,.lvList.lvPW.mR::after{opacity:1}@keyframes lvNudge{50%{transform:translateX(3px)}}@media (prefers-reduced-motion:reduce){.lvList.lvPW::after{animation:none}}   /* v70: the road shows which way more nodes are: that side fades out and carries an arrow (the last node no longer looks cut off) */
 .lvN{flex:0 0 auto;min-width:128px;max-width:190px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
 .lvDot{position:relative;align-self:stretch;height:22px;display:flex;align-items:center;justify-content:center;gap:8px}   /* line - label - line: the line is only ever between two nodes, 8px short of each label */
 .lvDot::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(255,255,255,.14)}.lvN:first-child .lvDot::before{left:50%}.lvN:last-child .lvDot::before{right:50%}   /* v65: one continuous track through every node, the label pill sits on top of it */
@@ -997,7 +1002,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 /* v66: two of the six records are buttons: achievements and unlocked looks open their pages (bright frame, a chevron, a dot when something is new) */
 .lvRec>button.lk{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1px;padding:6px 3px;text-align:center;border:1.5px solid var(--accent);border-radius:var(--r-m);background:rgba(124,240,255,.1);color:inherit}
 .lvRec>button.lk:hover{background:rgba(124,240,255,.2)}
-.lvRec>button.lk small{color:#cfeff7}
+.lvRec>button.lk small{color:#cfeff7}.lvRec>button.lk small svg.i{width:12px;height:12px;vertical-align:-1px;margin-left:2px;stroke-width:2.6}
 .lvRec>button.lk .ndot{top:3px;right:3px;width:8px;height:8px}
 /* star card, tall version: fills the left column, centred; the records sit inside it; the colour of what the player wears tints card and page */
 #lvp{background:radial-gradient(70% 85% at 20% 40%,var(--pg2,rgba(124,240,255,.14)),transparent 72%),#03040c}   /* v70: opaque (as #aip): the home scene drawn behind (the play field frame) no longer shows through as thin vertical lines */
@@ -1158,13 +1163,13 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 <div class="hud" id="hud">
   <div class="hl"><h1>PingPongLight</h1><div class="sub" id="sub">節奏彈球遊戲</div></div>
   <div class="pgw"><div id="shHud" hidden><span class="pl you">您 <b id="shMe">0</b></span><span class="pl sh"><em class="shtag">星影</em><span id="shNm"></span><b id="shSc">0</b></span></div><div id="prog"><div id="pf"></div></div></div>
-  <div class="hr"><div style="display:flex;gap:10px;align-items:center;justify-content:flex-end"><div id="score">0</div><button id="bPause" aria-label="暫停">❚❚</button><button id="bFs" aria-label="全螢幕">⛶</button></div><div id="lifeW"><div id="life"></div></div><div class="sub" id="combo">&nbsp;</div></div>
+  <div class="hr"><div style="display:flex;gap:10px;align-items:center;justify-content:flex-end"><div id="score">0</div><button id="bPause" aria-label="暫停"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13" stroke-width="2.8"/></svg></button><button id="bFs" aria-label="全螢幕"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div><div id="lifeW"><div id="life"></div></div><div class="sub" id="combo">&nbsp;</div></div>
 </div>
 
 <div class="mplad" id="mpLad" hidden><div class="lt">即時名次<b id="mpHot"></b></div></div>
 <div class="mpfr" id="mpFr"></div><div class="mpbn" id="mpBn"></div>
 <div class="spbar" id="spBar" hidden><div class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>觀戰中：<b id="spNm"></b></span><em id="spRk"></em><span class="st" id="spSt"></span><button id="spTab">結算表</button></div></div>
-<button class="spar" id="spPrev" hidden aria-label="上一位">&#8249;</button><button class="spar" id="spNext" hidden aria-label="下一位">&#8250;</button>
+<button class="spar" id="spPrev" hidden aria-label="上一位"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><button class="spar" id="spNext" hidden aria-label="下一位"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
 <div class="spnote" id="spNote" hidden>對方版本較舊，無法轉播（只顯示分數）</div>
 <div class="speye" id="mpEye" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b id="mpEyeN">0</b> 人觀戰中</span></div>
 
@@ -1191,7 +1196,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="menu"><div class="sel">
-  <div class="selTop"><button id="bBack" class="back">‹ 返回</button><h2 id="selT">選擇曲目</h2><div class="rhd" id="rhd"></div>
+  <div class="selTop"><button id="bBack" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2 id="selT">選擇曲目</h2><div class="rhd" id="rhd"></div>
     <div class="rset" id="rset"><span class="dd" id="dMax"></span><button class="sm tg" id="dPub"></button><button class="sm tg" id="dVote"></button><button class="sm" id="dShare" aria-haspopup="menu">邀請好友</button></div>
     <div class="tabs" id="sTabs" role="tablist"><button data-f="0">全部<b></b></button><button data-f="1">未通關<b></b></button><button data-f="2">已通關<b></b></button></div></div>
   <div class="rbar" id="rbar"></div>
@@ -1215,16 +1220,16 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="shop"><div class="shw">
-  <div class="shTop"><button id="shBk" class="back">‹ 返回</button><h2 id="shT">商城</h2><span class="shsp"></span><button class="sm" id="shMy">收藏</button><button class="sm" id="shRes">恢復購買</button></div>
+  <div class="shTop"><button id="shBk" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2 id="shT">商城</h2><span class="shsp"></span><button class="sm" id="shMy">收藏</button><button class="sm" id="shRes">恢復購買</button></div>
   <div class="shBody"><nav class="shSide" id="shSide" aria-label="商品分類"></nav><div class="shMain"><div class="shSub" id="shSub"></div><div class="shGrid" id="shGrid"></div></div><aside class="shPv" id="shPv" aria-live="polite"></aside></div>
 </div></div>
-<div class="ov hidden" id="shDlg"><div class="card"><button class="xbtn" id="shDx" aria-label="關閉">✕</button><h3 id="shDt"></h3><p id="shDp"></p><div class="r" id="shDr"></div></div></div>
+<div class="ov hidden" id="shDlg"><div class="card"><button class="xbtn" id="shDx" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h3 id="shDt"></h3><p id="shDp"></p><div class="r" id="shDr"></div></div></div>
 <div class="ov hidden" id="agDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="agT"><h3 id="agT">購買前請確認</h3><label class="ag"><input type="checkbox" id="agCk"><span id="agTx"></span></label><div class="r"><button id="agNo">取消</button><button class="pri" id="agGo" disabled>同意並購買</button></div></div></div>
 <div class="ov hidden" id="cfDlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="cfT"><h3 id="cfT"></h3><p id="cfP"></p><div class="r"><button id="cfNo"></button><button class="warn" id="cfGo"></button></div></div></div>
 <div class="ov hidden" id="busyOv" role="status" aria-live="polite" tabindex="-1"><div class="busy"><i class="spin" aria-hidden="true"></i><span id="busyTx">處理中⋯</span></div></div>
 
 <div class="ov hidden" id="ach"><div class="shw">
-  <div class="shTop"><button id="acBk" class="back">‹ 返回</button><h2>成就</h2><span class="shsp"></span></div>
+  <div class="shTop"><button id="acBk" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2>成就</h2><span class="shsp"></span></div>
   <div class="acHead" id="acHead"></div>
   <div class="achtabs" id="acTabs" role="tablist" aria-label="成就分頁"></div>
   <div class="acList" id="acList"></div>
@@ -1232,7 +1237,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 <div id="achPop" aria-live="polite"></div>
 
 <div class="ov hidden" id="lvp"><div class="shw">
-  <div class="shTop"><button id="lvBk" class="back">‹ 返回</button><h2>我的星卡</h2><span class="shsp"></span></div>
+  <div class="shTop"><button id="lvBk" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2>我的星卡</h2><span class="shsp"></span></div>
   <div class="lvBody"><aside class="lvSide" id="lvSide"></aside><section class="lvMain"><div class="lvTop" id="lvTop"></div><div class="achtabs" id="lvTabs" role="tablist" aria-label="等級與光能"></div><div class="lvList" id="lvList"></div><div class="lvExp" id="lvExp" hidden></div></section></div>
 </div></div>
 <div class="ov hidden" id="fcl"><div class="card fcc" role="dialog" aria-modal="true" aria-labelledby="fcK"><div class="kicker" id="fcK"></div><div class="fcb" id="fcB"></div><div class="row"><button class="pri" id="fcGo"></button></div></div></div>
@@ -1259,13 +1264,13 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="sky"><div class="skyw">
-  <div class="skytop"><button id="skyBk" class="back">‹ 返回</button><b id="skyT">星空</b><span id="skyStat"></span></div>
+  <div class="skytop"><button id="skyBk" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><b id="skyT">星空</b><span id="skyStat"></span></div>
   <canvas id="skyCv" aria-hidden="true"></canvas><div class="srl" id="skyList" role="group" aria-label="星空曲目"></div>
   <div class="skyleg"><span><i style="background:#7ee89a"></i>入門</span><span><i style="background:#5fa8ff"></i>簡單</span><span><i style="background:#b07cff"></i>普通</span><span><i style="background:#ff8a3d"></i>困難</span><span><i style="background:#ff4d5e"></i>專家</span><span>顏色＝最高難度・亮度與星芒＝評級・白星＝未通關</span></div>
   <div class="card skycard" id="skyCard" role="dialog" aria-label="曲目資訊" hidden></div>
 </div></div>
 <div class="ov hidden" id="duel"><div class="card mpc">
-  <button class="xbtn" id="dX" aria-label="關閉">✕</button>
+  <button class="xbtn" id="dX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <div class="kicker">多人對戰 · 2～8 人</div>
   <div class="mpstat" id="dStat" hidden></div>
   <div class="row" hidden><input id="dName" placeholder="最多 8 個中文字或 16 個英數字" autocomplete="nickname"></div>
@@ -1291,7 +1296,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="docv"><div class="card" role="dialog" aria-modal="true" aria-labelledby="docT" tabindex="-1">
-  <button class="xbtn" id="docX" aria-label="關閉">✕</button>
+  <button class="xbtn" id="docX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <h2 id="docT"></h2>
   <div class="doc" id="docB"></div>
 </div></div>
@@ -1300,11 +1305,11 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
   <div class="kicker">遊戲暫停</div>
   <h2>已暫停</h2>
   <div class="row"><button class="pri" id="bResume">繼續</button><button id="bRestart">重新開始</button><button id="bQuit">離開</button></div>
-  <div class="row"><button id="bBugP">⚑ 回報問題（附上目前畫面）</button></div>
+  <div class="row"><button id="bBugP"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.8h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7.5L7 21v-3.8H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M12 7.5v4"/><circle class="ib" cx="12" cy="14.3" r="1.6"/></svg> 回報問題（附上目前畫面）</button></div>
 </div></div>
 
 <div class="ov hidden" id="bugv"><div class="card" role="dialog" aria-modal="true" aria-label="回報問題" tabindex="-1">
-  <button class="xbtn" id="bugX" aria-label="關閉">✕</button>
+  <button class="xbtn" id="bugX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <h2>回報問題</h2>
   <div class="bugL">
   <div class="bugk" id="bugK" role="radiogroup" aria-label="問題類型"></div>
@@ -1319,7 +1324,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="set"><div class="card set">
-  <button class="xbtn" id="bSetC" aria-label="關閉">✕</button>
+  <button class="xbtn" id="bSetC" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <h2>設定</h2>
   <div class="srow"><label>主旋律音量</label><input type="range" min="0" max="100" id="vMel"><span class="v" id="vMelV"></span></div>
   <div class="srow"><label>伴奏音量</label><input type="range" min="0" max="100" id="vBk"><span class="v" id="vBkV"></span></div>
@@ -1345,7 +1350,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="cal"><div class="card" style="max-width:460px">
-  <button class="xbtn" id="calC" aria-label="關閉">✕</button>
+  <button class="xbtn" id="calC" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <div class="kicker">延遲校準</div>
   <p id="calMsg">按「開始」後會出現 8 拍節拍聲，請跟著聲音點擊下方區塊。</p>
   <button id="calPad">點擊</button>
@@ -1355,7 +1360,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 
 <div id="err" style="display:none;position:fixed;left:12px;right:12px;bottom:10px;z-index:20;background:rgba(60,10,25,.95);border:1px solid #ff7a93;border-radius:12px;padding:8px 12px;font-size:12px;color:#ffd0d8;text-align:left"><span id="errT"></span> <button id="errR" style="margin-left:8px;padding:4px 12px;font-size:12px">重新載入</button></div>
 <div class="ov hidden" id="lbv"><div class="card lbc">
-  <button class="xbtn" id="lbX" aria-label="關閉">✕</button>
+  <button class="xbtn" id="lbX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   <div class="lbh"><div><div class="lbk"><div class="kicker">排行榜 · 前 100 名</div><div class="lbtab" id="lbTab"></div></div><h3 id="lbT"></h3></div><div class="seg" id="lbD"></div></div>
   <div class="lbrow lbcol"><span>名次</span><span>玩家</span><span>精準度</span><span>分數</span><span>最高連擊</span><span></span></div>
   <div class="lbl" id="lbL"></div>
@@ -1387,12 +1392,12 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 </div></div>
 
 <div class="ov hidden" id="aip"><div class="shw">
-  <div class="shTop"><button id="aiBk" class="back">‹ 返回</button><h2>AI 星卡</h2><span class="shsp"></span></div>
+  <div class="shTop"><button id="aiBk" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2>AI 星卡</h2><span class="shsp"></span></div>
   <div class="lvBody"><aside class="lvSide" id="aiSide"></aside><section class="lvMain"><div class="lvTop" id="aiTop"></div><div class="achtabs" id="aiTabs" role="tablist" aria-label="AI 星卡分頁"></div><div class="lvList" id="aiList"></div></section></div>
 </div></div>
 
 <div class="ov hidden" id="frv"><div class="frw">
-  <div class="selTop"><button id="frX" class="back">‹ 返回</button><h2>好友</h2><span class="on" id="frOn"></span></div>
+  <div class="selTop"><button id="frX" class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>返回</button><h2>好友</h2><span class="on" id="frOn"></span></div>
   <div class="frb">
     <div class="frl">
       <div><div class="kicker">您的好友碼</div><div class="fcode" id="frCode">⋯</div>
@@ -1408,7 +1413,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 
 <div id="invT" hidden role="status"><span class="tx"><span id="invA"></span><small id="invB"></small></span><button id="invNo">稍後</button><button class="ok" id="invOk">加入</button></div>
 
-<div class="ov hidden" id="rot"><b>⟳</b>請將裝置橫向使用</div>
+<div class="ov hidden" id="rot"><b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></b>請將裝置橫向使用</div>
 
 <script src="i18n-dom.js"></script>
 <script src="songs.js"></script>

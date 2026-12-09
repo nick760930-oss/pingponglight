@@ -1,6 +1,11 @@
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);const FF=PPLI18N.font;
+// line icons in one style (24 grid, 2px round strokes, like the menu icons): never a text symbol such as ‹ ✕ ⋯ ⚑ as an icon
+const IC={bk:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',fwd:'<path d="M9.5 5.5 16 12l-6.5 6.5"/>',dn:'<path d="M6.5 9.5 12 15l5.5-5.5"/>',x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  more:'<circle cx="5.5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
+  flag:'<path d="M6 21V3.5"/><path d="M6 4.5h11.5l-2.5 4.5 2.5 4.5H6"/>',block:'<circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/>',chk:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+const ico=(k,c)=>'<svg class="i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';window.PPLICO=ico;
 let UPD=false;   // forced update screen is up (updateNeeded): nothing plays, nothing is sent
 let errShown=0,LASTERR='';   // LASTERR: the latest error text, offered with a bug report
 function showErr(e){
@@ -2143,7 +2148,7 @@ function mpSelOpen(){
   const C=DU.cfg,mine=(DU.players.find(p=>p.i===DU.you)||{}).vote,k=songIdx(C.vote&&mine?mine:mpLead());
   RSEL.on=true;RSEL.song=C.song;if(DU.prevDi==null){DU.prevDi=di;DU.prevSi=si}di=C.di;if(k>=0)si=k;
   $('#duel').classList.add('hidden');clearInterval(DU.roomsIv);$('#menu').classList.add('room');
-  $('#bBack').textContent=TX('‹ 離開房間');showSelect();mpRoomUI();
+  $('#bBack').innerHTML=ico('bk')+esc(TX('離開房間'));showSelect();mpRoomUI();
 }
 function mpRoomUI(){
   if(!RSEL.on)return;const C=DU.cfg,n=DU.players.length,host=mpHost();
@@ -2283,7 +2288,7 @@ function mpCfg(o,again){
 $('#dPub').onclick=()=>mpCfg({pub:!DU.cfg.pub});
 $('#dVote').onclick=()=>mpCfg({vote:!DU.cfg.vote});
 $('#fillW').addEventListener('click',e=>{if(e.target.closest('#fillT'))mpCfg({fill:!DU.cfg.fill})});
-function mpSelOff(){popClose();RSEL.on=false;$('#fillW').hidden=true;$('#menu').classList.remove('room');$('#bGo').hidden=false;$('#bGo').classList.add('pri');$('#bGo').textContent=TX('開始');$('#selT').textContent=TX('選擇曲目');$('#bBack').textContent=TX('‹ 返回');$('#rnote').textContent='';pvEnd()}
+function mpSelOff(){popClose();RSEL.on=false;$('#fillW').hidden=true;$('#menu').classList.remove('room');$('#bGo').hidden=false;$('#bGo').classList.add('pri');$('#bGo').textContent=TX('開始');$('#selT').textContent=TX('選擇曲目');$('#bBack').innerHTML=ico('bk')+esc(TX('返回'));$('#rnote').textContent='';pvEnd()}
 function mpRestore(){if(DU.prevDi!=null){di=DU.prevDi;DU.prevDi=null}if(DU.prevSi!=null){si=DU.prevSi;DU.prevSi=null}}
 function mpSelBack(msg){   // room closed under us: back to the lobby
   mpSelOff();$('#menu').classList.add('hidden');mpRestore();
@@ -2670,7 +2675,7 @@ let DDopen=null;
 function makeDD(host,label){
   const btn=document.createElement('button'),txt=document.createElement('span'),ar=document.createElement('i');
   btn.type='button';btn.className='ddb';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
-  ar.textContent='▼';ar.setAttribute('aria-hidden','true');btn.append(txt,ar);host.appendChild(btn);
+  ar.innerHTML=ico('dn');ar.setAttribute('aria-hidden','true');btn.append(txt,ar);host.appendChild(btn);
   const D={value:0,items:[],disabled:false,onchange:null,label,btn,
     set(items,v){D.items=items;D.value=v;const it=items.find(o=>o.v===v);txt.textContent=it?it.text:'';btn.setAttribute('aria-label',label+TX('，')+(it?it.text:''));
       if(DDopen&&DDopen.D===D)ddPlace()},   // the card layout may have moved (e.g. the opponent joined)
@@ -3387,7 +3392,7 @@ function lvUpShow(s){
     lvUp={tm:setTimeout(()=>{t.hidden=true},3200)};return;
   }
   const its=lvEquipable(ids),shown=its.concat(ids.map(id=>COS.byId[id]).filter(i=>i&&i.cat==='emote'));
-  $('#luD').innerHTML=lvBadge(lvOld)+'<span class="ar">→</span>'+lvBadge(lvTo,'big');
+  $('#luD').innerHTML=lvBadge(lvOld)+'<span class="ar">'+ico('fwd')+'</span>'+lvBadge(lvTo,'big');
   const tn=lvTier(lvTo)!==lvTier(lvOld)?lvTierName()[lvTier(lvTo)]:'';
   $('#luN').textContent=tn?TX('徽章變成{c}',{c:tn}):'';
   $('#luG').innerHTML='<div class="gt">'+TX('獲得')+'</div><div class="lvg">'+shown.map(it=>{
@@ -3446,7 +3451,7 @@ function lvRecHTML(){
   try{sk=skyCount()}catch(e){}
   const {ag,own}=lvCounts(),nw=lvNewSt();
   const c=(v,l)=>'<div><b>'+(v==null?'–':v)+'</b><small>'+l+'</small></div>';
-  const g=(v,l,go,dot)=>'<button class="lk" data-go="'+go+'"'+(dot?' aria-label="'+esc(TX('{name}（有新內容）',{name:l}))+'"':'')+'><b>'+(v==null?'–':v)+'</b><small>'+l+' &rsaquo;</small>'+(dot?'<i class="ndot"></i>':'')+'</button>';
+  const g=(v,l,go,dot)=>'<button class="lk" data-go="'+go+'"'+(dot?' aria-label="'+esc(TX('{name}（有新內容）',{name:l}))+'"':'')+'><b>'+(v==null?'–':v)+'</b><small>'+l+ico('fwd')+'</small>'+(dot?'<i class="ndot"></i>':'')+'</button>';
   return '<div class="lvRec">'+c(sk?sk.lit+'/'+sk.n:null,TX('通關曲目'))+c(sk?sk.full+'/'+sk.cn:null,TX('完整星座'))+g(ag,TX('已達成成就'),'ach',nw.ach)+c(sk?sk.sss:null,TX('SSS 評級'))+c(sk?sk.ss:null,TX('SS 評級'))+g(own,TX('已解鎖外觀'),'coll',nw.coll)+'</div>';
 }
 // the light: a small glowing vial (the liquid is nat / cap), the numbers, and a button that opens the long explanation
@@ -3463,7 +3468,7 @@ function lvLightHTML(s,L){
     +'<span class="tx"><b class="lgt">'+LI+L.total+' <em>'+TX('可用光能')+'</em></b>'   // v69: the big number is all the light that can be spent; where it comes from is the line below (no "+90" beside it)
     +'<span class="lsub"><i>'+(L.paid+L.sub>0?TX('{a} / {b}（{c}）',{a:L.nat,b:L.cap,c:L.paid+L.sub}):L.nat+' / '+L.cap)+'</i>'+(L.full?'':'<i>'+TX('{t} 後回復 1 點',{t:mmss(L.next/1000)})+'</i>')   // natural / cap, then (bought + pass) only when there is any; natural light is spent first
     +'<span>'+TX('今日光能用量 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span></span>'
-    +'<button class="sm hp" data-x="1">'+TX('說明')+' ›</button>';
+    +'<button class="sm hp" data-x="1">'+TX('說明')+ico('fwd')+'</button>';
 }
 function lvExpSet(s,L,buy){   // the long text: only redrawn when it changed, so a scroll inside it is not lost to the clock
   const e=$('#lvExp');if(!e)return;e.hidden=!LV.exp||!s||!L;if(e.hidden)return;
@@ -3640,7 +3645,7 @@ const lbCells=(r,mine)=>'<span class="'+(r.r<=3?'m'+r.r:'')+'"><b>'+r.r+'</b></s
 function lbRender(){
   const v=LBV.v,L=$('#lbL'),rows=v.top.filter(r=>!HIDE.has(r.id)||(ME&&r.id===ME.id));
   L.innerHTML=rows.length?rows.map(r=>{const mine=ME&&r.id===ME.id;
-    return '<div class="lbrow">'+lbCells(r,mine)+(mine?'<span></span>':'<button class="more" data-id="'+r.id+'" aria-label="'+TX('檢舉或隱藏 {name}',{name:esc(r.name)})+'">⋯</button>')+'</div>'
+    return '<div class="lbrow">'+lbCells(r,mine)+(mine?'<span></span>':'<button class="more" data-id="'+r.id+'" aria-label="'+TX('檢舉或隱藏 {name}',{name:esc(r.name)})+'">'+ico('more')+'</button>')+'</div>'
       +(LBV.open===r.id?'<div class="opt"><button data-rep="'+r.id+'">'+TX('檢舉不雅暱稱')+'</button><button data-hide="'+r.id+'">'+TX('隱藏這位玩家')+'</button><button data-x="1">'+TX('取消')+'</button></div>':'')}).join('')
     :'<div class="lbmsg">'+TX('目前尚無紀錄。')+'</div>';
   const M=$('#lbMe'),note=t=>'<span class="mnote">'+t+'</span>';
@@ -3748,7 +3753,7 @@ async function aiBoardLoad(){
     AIC.set('top-'+d,{t:performance.now(),v});
   }catch(e){if(t===lbTok)L.innerHTML='<div class="lbmsg">'+(e&&e.message==='slow'?TX('查詢太頻繁，稍後會自動更新。'):TX('目前無法連線至伺服器，請稍後再試。'))+'</div>';return}
   if(t!==lbTok)return;
-  L.innerHTML=v.list.length?v.list.map(r=>'<div class="lbrow aib" data-aid="'+r.aid+'" role="button" tabindex="0"><span class="'+(r.rank<=3?'m'+r.rank:'')+'"><b>'+r.rank+'</b></span><span class="nmc"><span class="who">'+whoAv(r,24)+whoNm(r,r.name)+AIT+'</span></span><span><b>'+r.rating.toLocaleString()+'</b></span><span>'+lvTxt(r.lv)+'</span><span>'+esc(aiRg(r.region))+'</span><span class="gt">›</span></div>').join(''):'<div class="lbmsg">'+TX('目前尚無紀錄。')+'</div>';
+  L.innerHTML=v.list.length?v.list.map(r=>'<div class="lbrow aib" data-aid="'+r.aid+'" role="button" tabindex="0"><span class="'+(r.rank<=3?'m'+r.rank:'')+'"><b>'+r.rank+'</b></span><span class="nmc"><span class="who">'+whoAv(r,24)+whoNm(r,r.name)+AIT+'</span></span><span><b>'+r.rating.toLocaleString()+'</b></span><span>'+lvTxt(r.lv)+'</span><span>'+esc(aiRg(r.region))+'</span><span class="gt">'+ico('fwd')+'</span></div>').join(''):'<div class="lbmsg">'+TX('目前尚無紀錄。')+'</div>';
   const M=$('#lbMe'),note=x=>'<span class="mnote">'+x+'</span>';
   M.hidden=false;
   if(!ME){M.innerHTML=note(TX('設定暱稱後顯示相當名次'));return}
@@ -4090,17 +4095,19 @@ function dmNote(t,id){const C=FD.chat;if(C&&(id===undefined||C.id===id)){C.msgs.
 function dmOpen(id,name){
   dmClose();popClose();const f=dmFriend(id);
   const w=document.createElement('div');w.className='dmw';
-  w.innerHTML='<div class="dmv" role="dialog" tabindex="-1" aria-modal="true" aria-label="'+TX('與 {name} 的訊息',{name:esc(name)})+'"><div class="dh"><button class="bk" aria-label="'+TX('返回')+'">‹</button>'+(COS?whoAv(f,24,!!(f&&f.on)):'<span class="dot'+(f&&f.on?' on':'')+'"></span>')+'<b>'+esc(name)+'</b><small>'+esc(dmSub(f))+'</small><button class="mo" aria-label="'+TX('檢舉或封鎖')+'" aria-haspopup="menu">⋯</button></div>'
+  w.innerHTML='<div class="dmv" role="dialog" tabindex="-1" aria-modal="true" aria-label="'+TX('與 {name} 的訊息',{name:esc(name)})+'"><div class="dh"><button class="bk" aria-label="'+TX('返回')+'">'+ico('bk')+'</button>'+(COS?whoAv(f,24,!!(f&&f.on)):'<span class="dot'+(f&&f.on?' on':'')+'"></span>')+'<b>'+esc(name)+'</b><small>'+esc(dmSub(f))+'</small><button class="mo" aria-label="'+TX('檢舉或封鎖')+'" aria-haspopup="menu">'+ico('more')+'</button></div>'
     +'<div class="dl"><div class="dd">'+TX('載入中⋯')+'</div></div><div class="sr" aria-live="polite"></div>'
     +'<div class="qs">'+FSAY.map((t,k)=>'<button data-q="'+k+'">'+emo(TX(t))+'</button>').join('')+'</div>'
     +'<div class="di"><input placeholder="'+TX('輸入訊息')+'" enterkeyhint="send" autocomplete="off" aria-label="'+TX('輸入訊息')+'"><span class="cn">0/'+DM_MAX+'</span><button class="pri">'+TX('送出')+'</button></div>'
-    +'<div class="dn">'+TX('僅限好友傳送 · 訊息保存 7 天 · 系統將過濾不當用語 · 點選 ⚑ 可檢舉訊息')+'</div></div>';
+    +'<div class="dn">'+TX('僅限好友傳送 · 訊息保存 7 天 · 系統將過濾不當用語 · 點選 ⚑ 可檢舉訊息').replace('⚑',ico('flag','in'))+'</div></div>';
   document.body.appendChild(w);
   const C=FD.chat={id,name,msgs:[],w,warned:0},inp=w.querySelector('input'),cn=w.querySelector('.cn');
   w.addEventListener('click',e=>{if(e.target===w)dmClose()});
   w.querySelector('.bk').onclick=dmClose;
   w.querySelector('.mo').onclick=e=>{e.stopPropagation();dmMenu(e.currentTarget)};
   w.querySelector('.qs').onclick=e=>{const b=e.target.closest('button[data-q]');if(b)dmSend(id,name,FSAY[+b.dataset.q],+b.dataset.q)};
+  {const q=w.querySelector('.qs'),fd=()=>{q.style.setProperty('--fl',q.scrollLeft>2?'28px':'0px');q.style.setProperty('--fr',q.scrollLeft+q.clientWidth<q.scrollWidth-2?'28px':'0px')};   // a fade at an edge with more chips behind it
+    q.addEventListener('scroll',fd,{passive:true});if(window.ResizeObserver)new ResizeObserver(fd).observe(q);requestAnimationFrame(fd)}
   const go=()=>{const t=inp.value.trim();if(!t)return;dmSend(id,name,t).then(ok=>{if(ok&&inp.value.trim()===t){inp.value='';cn.textContent='0/'+DM_MAX}})};   // keep what was typed meanwhile
   w.querySelector('.di button').onclick=go;
   inp.addEventListener('input',()=>{const a=Array.from(inp.value);if(a.length>DM_MAX)inp.value=a.slice(0,DM_MAX).join('');cn.textContent=Math.min(a.length,DM_MAX)+'/'+DM_MAX});
@@ -4133,18 +4140,18 @@ function dmDraw(){
   for(const m of C.msgs){
     if(m.sys){h+='<div class="sys">'+esc(m.sys)+'</div>';continue}
     const dy=dmDay(m.ts);if(dy!==day){day=dy;h+='<div class="dd">'+dy+'</div>'}
-    h+='<div class="m '+(m.me?'me':'o')+'"><span>'+emo(fsayT(m.text))+'</span>'+(!m.me&&m.id?'<button class="rp" data-rp="'+m.id+'" aria-label="'+TX('檢舉這則訊息')+'">⚑</button>':'')+'<time>'+hm(m.ts)+'</time></div>';
+    h+='<div class="m '+(m.me?'me':'o')+'"><span>'+emo(fsayT(m.text))+'</span>'+(!m.me&&m.id?'<button class="rp" data-rp="'+m.id+'" aria-label="'+TX('檢舉這則訊息')+'">'+ico('flag')+'</button>':'')+'<time>'+hm(m.ts)+'</time></div>';
   }
   L.innerHTML=h;L.scrollTop=L.scrollHeight;
 }
 function dmMenu(anchor){
   const C=FD.chat;if(!C)return;if(document.querySelector('.frpop.dmm')){popClose();return}
   const m=document.createElement('div');m.className='frpop dmm';m.setAttribute('role','menu');
-  const main=()=>{m.innerHTML='<button class="ln" data-a="rp" role="menuitem">'+TX('⚑ 檢舉 {name}',{name:esc(C.name)})+'</button><button class="ln warn" data-a="bl" role="menuitem">'+TX('⛔ 封鎖 {name}',{name:esc(C.name)})+'</button><div class="hint">'+TX('封鎖後，對方將無法傳送訊息或對戰邀請給您')+'</div>'};
+  const main=()=>{m.innerHTML='<button class="ln" data-a="rp" role="menuitem">'+ico('flag')+TX('檢舉「{name}」',{name:esc(C.name)})+'</button><button class="ln warn" data-a="bl" role="menuitem">'+ico('block')+TX('封鎖「{name}」',{name:esc(C.name)})+'</button><div class="hint">'+TX('封鎖後，對方將無法傳送訊息或對戰邀請給您')+'</div>'};
   main();
   m.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='rp'){popClose();dmReport(C.id,0);return}
-    if(a==='bl'){m.innerHTML='<b>'+TX('確定封鎖 {name}？',{name:esc(C.name)})+'</b><div class="r"><button class="pri" data-a="bly">'+TX('封鎖')+'</button><button data-a="no">'+TX('取消')+'</button></div><div class="hint">'+TX('好友關係將移除，聊天紀錄將無法再查看；可在好友頁面解除封鎖')+'</div>';return}
+    if(a==='bl'){m.innerHTML='<b>'+TX('確定要封鎖「{name}」嗎？',{name:esc(C.name)})+'</b><div class="r"><button class="pri" data-a="bly">'+TX('封鎖')+'</button><button data-a="no">'+TX('取消')+'</button></div><div class="hint">'+TX('好友關係將移除，聊天紀錄將無法再查看；可在好友頁面解除封鎖')+'</div>';return}
     if(a==='no'){popClose();return}
     if(a==='bly'){popClose();const id=C.id;api('/fr/block',{pk:pkey(),id}).then(j=>{if(j.ok){dmClose();delete FD.dm[id];toast(TX('已封鎖'));frLoad()}else toast(TX('目前無法封鎖，請稍後再試'))})}};
   popAt(m,anchor,false);m.style.left=Math.max(8,anchor.getBoundingClientRect().right-m.offsetWidth)+'px';
@@ -4190,7 +4197,7 @@ function dmShow(id,name,m){
   frBadgeSet();if(frIsOpen())frRender();
   if(st==='play'||st==='ready'||st==='starting'){toast(name+TX('：')+fsayT(m.text));return}   // during a run: a plain toast, no buttons
   const p=document.createElement('div');p.className='frpop fin';p.setAttribute('role','alert');
-  p.innerHTML='<b><span class="dot on"></span>'+esc(name)+'</b><div class="say">'+emo(fsayT(m.text))+'</div><div class="r"><button class="pri" data-a="re">'+TX('回覆')+'</button><button data-a="ok">'+esc(TX(FSAY[3]))+'</button></div><button class="xbtn" data-a="x" aria-label="'+TX('關閉')+'">✕</button>';
+  p.innerHTML='<b><span class="dot on"></span>'+esc(name)+'</b><div class="say">'+emo(fsayT(m.text))+'</div><div class="r"><button class="pri" data-a="re">'+TX('回覆')+'</button><button data-a="ok">'+esc(TX(FSAY[3]))+'</button></div><button class="xbtn" data-a="x" aria-label="'+TX('關閉')+'">'+ico('x')+'</button>';
   p.querySelector('[data-a="re"]').onclick=()=>{popClose();dmOpen(id,name)};
   p.querySelector('[data-a="ok"]').onclick=()=>{popClose();dmSend(id,name,FSAY[3],3)};
   p.querySelector('[data-a="x"]').onclick=popClose;
@@ -4210,7 +4217,7 @@ function frRender(){
     h+='<div class="fr'+(f.on?'':' off')+'">'+frAv(f,cls)+'<span class="tx"><span class="nm">'+whoNm(f,f.name)+'</span><span class="mt '+cls+'">'+esc(sub)+'</span>'+lt+'</span>'
       +(f.on&&!busy(f)?'<button class="acc inv" data-inv="'+f.id+'">'+TX('邀請對戰')+'</button>':!f.on&&f.push?'<button class="acc inv" data-inv="'+f.id+'">'+TX('通知邀請')+'</button>':'')
       +'<button class="dm'+(nw?' nw':'')+'" data-dm="'+f.id+'" aria-label="'+(nw?TX('有新訊息，傳訊息給 {name}',{name:esc(f.name)}):TX('傳訊息給 {name}',{name:esc(f.name)}))+'">'+CHAT_SVG+'</button>'
-      +'<button class="more" data-more="'+f.id+'" aria-label="'+TX('{name} 的更多選項',{name:esc(f.name)})+'">⋯</button></div>';
+      +'<button class="more" data-more="'+f.id+'" aria-label="'+TX('{name} 的更多選項',{name:esc(f.name)})+'">'+ico('more')+'</button></div>';
     if(FD.open===f.id)h+='<div class="fopt"><button data-rm="'+f.id+'">'+TX('刪除好友')+'</button><button class="warn" data-bl="'+f.id+'">'+TX('封鎖')+'</button><button data-x="1">'+TX('取消')+'</button></div>';
   }
   if(L.outgoing.length){h+='<div class="fsec">'+TX('等待對方接受')+'</div>';for(const f of L.outgoing)h+='<div class="fr off">'+frAv(f,'')+'<span class="tx"><span class="nm">'+whoNm(f,f.name)+'</span><span class="mt">'+TX('已送出好友邀請')+'</span></span><button data-rm="'+f.id+'">'+TX('取消')+'</button></div>'}
@@ -4242,7 +4249,7 @@ $('#frAdd').onclick=async()=>{
 $('#frIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#frAdd').click()}});
 // feedback on the button itself, at once: the message line below can be off screen, and the share sheet takes a moment to open
 function btnSay(b,t){b=$(b);clearTimeout(b._sayT);if(b._txt==null)b._txt=b.textContent;b.textContent=t;b._sayT=setTimeout(()=>{b.textContent=b._txt},1600)}
-navTap('#frCopy',async()=>{if(!FD.code){btnSay('#frCopy',TX('載入中⋯'));return}const t=fcode(FD.code);btnSay('#frCopy',TX('複製中⋯'));try{await navigator.clipboard.writeText(t);btnSay('#frCopy',TX('已複製 ✓'));$('#frMsg').textContent=TX('已複製好友碼。')}catch(e){btnSay('#frCopy',TX('無法複製'));$('#frMsg').textContent=TX('無法複製，請直接提供給朋友：{code}',{code:t})}});
+navTap('#frCopy',async()=>{if(!FD.code){btnSay('#frCopy',TX('載入中⋯'));return}const t=fcode(FD.code);btnSay('#frCopy',TX('複製中⋯'));try{await navigator.clipboard.writeText(t);btnSay('#frCopy',TX('已複製'));$('#frMsg').textContent=TX('已複製好友碼。')}catch(e){btnSay('#frCopy',TX('無法複製'));$('#frMsg').textContent=TX('無法複製，請直接提供給朋友：{code}',{code:t})}});
 navTap('#frSend',()=>{if(!FD.code){btnSay('#frSend',TX('載入中⋯'));return}btnSay('#frSend',TX('開啟分享⋯'));shareText(TX('邀請您在 PingPongLight 加我為好友，好友碼：{code}',{code:fcode(FD.code)}),SITE+'?fc='+FD.code,t=>{$('#frMsg').textContent=t})});
 $('#frPaste').hidden=!(navigator.clipboard&&navigator.clipboard.readText);
 $('#frPaste').onclick=async()=>{const m=$('#frMsg');let t='';try{t=await navigator.clipboard.readText()}catch(e){m.textContent=TX('無法讀取剪貼簿，請手動輸入好友碼。');return}
@@ -4609,7 +4616,7 @@ function skyCardShow(i,cname){
   if(ul){const row=add('div','row');add('button','pri',TX('挑戰這首'),row).onclick=()=>{
     const top=DORD.reduce((a,k,j)=>v.per[k]||(v.old&&!k)?j:a,-1),nd=DORD[Math.min(DORD.length-1,top+1)];if(fixDi(i)==null){di=nd;diPref=null;lsSet('pmb6-di',String(nd))}   // the level just above the hardest one cleared
     si=i;skyClose(true);initAudio();preloadSong(s);showSelect()}}
-  const x=add('button','xbtn','✕');x.setAttribute('aria-label',TX('關閉'));x.onclick=e=>{e.stopPropagation();c.hidden=true};
+  const x=add('button','xbtn');x.innerHTML=ico('x');x.setAttribute('aria-label',TX('關閉'));x.onclick=e=>{e.stopPropagation();c.hidden=true};
   c.hidden=false;
 }
 function skyOpen(from){
@@ -4789,8 +4796,8 @@ function bugShrink(src){   // a File, or the game canvas -> JPEG data URL small 
 function bugSay(t,warn){const s=$('#bugS');s.textContent=t;s.style.color=warn?'#ffb86b':''}
 function bugRender(){
   $('#bugK').innerHTML=BUGK.map(([k,n])=>'<button role="radio" aria-checked="'+(k===BUG.kind)+'" data-k="'+k+'">'+n+'</button>').join('');
-  $('#bugI').innerHTML=BUG.imgs.map((d,i)=>'<div class="th" style="background-image:url('+d+')"><button data-rm="'+i+'" aria-label="'+TX('移除第 {n} 張圖片',{n:i+1})+'">✕</button></div>').join('')
-    +(BUG.imgs.length<3?'<button class="add" id="bugAdd"'+(BUG.conv?' disabled>'+TX('處理圖片中⋯'):'>'+TX('＋ 加入圖片'))+'<br>'+BUG.imgs.length+' / 3</button>':'');
+  $('#bugI').innerHTML=BUG.imgs.map((d,i)=>'<div class="th" style="background-image:url('+d+')"><button data-rm="'+i+'" aria-label="'+TX('移除第 {n} 張圖片',{n:i+1})+'">'+ico('x')+'</button></div>').join('')
+    +(BUG.imgs.length<3?'<button class="add" id="bugAdd"'+(BUG.conv?' disabled>'+TX('處理圖片中⋯'):'>'+ico('plus')+TX('加入圖片'))+'<br>'+BUG.imgs.length+' / 3</button>':'');
   const m=bugMeta(),it=[ME?TX('暱稱 {name}',{name:esc(ME.name)}):TX('未設定暱稱'),TX('版本 {v}',{v:m.v})+(APP?TX('（App）'):TX('（網頁）')),TX('裝置 {dev}（含瀏覽器與系統版本）',{dev:bugDev()==='其他'?TX('其他'):bugDev()}),TX('畫面 {scr}、像素比 {dpr}、安全邊距 {sa}',{scr:m.scr,dpr:esc(m.dpr),sa:esc(m.sa.replace(/ 框(\d+)$/,(_,w)=>' '+TX('框{w}',{w:w})))}),
     TX('語言 {lang}',{lang:esc(m.lang||'—')}),TX('目前畫面 {st}',{st:TXO({home:'主畫面',menu:'選曲',ready:'準備開始',starting:'準備開始',play:'遊戲中',over:'結算',done:'結算'})[m.st]||esc(m.st||'—')}),TX('延遲補償 {lat}',{lat:m.lat})];
   if(m.song)it.push(TX('最近遊玩：{song}／{d}',{song:esc(SONGS[si]?SONGS[si].name:m.song),d:esc(DIFFS[di]?DIFFS[di].n:m.d)}));if(m.err)it.push(TX('最近錯誤訊息：{err}',{err:esc(m.err.slice(0,60))}));
