@@ -305,7 +305,7 @@
  },
  "theme.aurora": {
   "name": "Aurora",
-  "desc": "Green-blue aurora curtains flow across the night sky, with a rainbow bubble orb, Woven Light trail, starburst hit effect and a share-image frame."
+  "desc": "Green-blue aurora curtains flow across the night sky, with a rainbow bubble orb, Woven Light trail, starburst hit effect and a share frame."
  },
  "theme.city": {
   "name": "Neon City",
@@ -313,7 +313,7 @@
  },
  "theme.sakura": {
   "name": "Cherry Blossom Night",
-  "desc": "Cherry blossoms under the moon, with a double blossom orb, flower vine trail, bloom and fall hit effect and a share-image frame."
+  "desc": "Cherry blossoms under the moon, with a double blossom orb, flower vine trail, bloom and fall hit effect and a share frame."
  },
  "theme.sea": {
   "name": "Deep Sea",
@@ -368,7 +368,7 @@
   "desc": "An icy blue gradient."
  },
  "plate.pixel": {
-  "name": "Pixel",
+  "name": "Pixel Nameplate",
   "desc": "An 8-bit box frame."
  },
  "plate.beacon": {
@@ -529,23 +529,23 @@
  },
  "share.basic": {
   "name": "Basic Share Frame",
-  "desc": "The default score share card frame."
+  "desc": "The default score share frame."
  },
  "share.aurora": {
   "name": "Aurora Share Frame",
-  "desc": "Score share card frame."
+  "desc": "Score share frame."
  },
  "share.sakura": {
   "name": "Cherry Blossom Share Frame",
-  "desc": "Score share card frame."
+  "desc": "Score share frame."
  },
  "share.ink": {
   "name": "Ink Wash Share Frame",
-  "desc": "Score share card frame."
+  "desc": "Score share frame."
  },
  "share.gold": {
-  "name": "Gold",
-  "desc": "Score share card frame."
+  "name": "Gold Share Frame",
+  "desc": "Score share frame."
  },
  "title.chaser": {
   "name": "Light Chaser",
@@ -687,7 +687,7 @@
  },
  "bg.lv45": {
   "name": "Concert Hall",
-  "desc": "Velvet curtains, gold arches, a chandelier and stage spotlights, with the silhouettes of the audience seats along the bottom."
+  "desc": "Velvet curtains, a gold arch, chandeliers and stage spotlights, with the silhouettes of the audience seats along the bottom."
  },
  "bg.lv85": {
   "name": "Starry Concert Hall",
