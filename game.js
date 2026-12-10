@@ -3419,7 +3419,7 @@ function lvUpShow(s){
   const tn=lvTier(lvTo)!==lvTier(lvOld)?lvTierName()[lvTier(lvTo)]:'';
   $('#luN').textContent=tn?TX('徽章變成{c}',{c:tn}):'';
   $('#luG').innerHTML='<div class="gt">'+TX('獲得')+'</div><div class="lvg">'+shown.map(it=>{
-    const vis=it.cat==='title'?COS.titleHTML(it.id):it.cat==='avatar'?COS.avHTML(COS.avSpec(it.id,2),30)+'<b>'+esc(it.name)+'</b>':'<b>'+esc(it.name)+'</b>';
+    const nm=esc(String(it.name).replace(/^[^：:]*[：:]\s*/,'')),vis=it.cat==='title'?COS.titleHTML(it.id):it.cat==='avatar'?COS.avHTML(COS.avSpec(it.id,2),30)+'<b>'+nm+'</b>':'<b>'+nm+'</b>';   // the small label above already names the category
     return '<div><small>'+esc(lvCatLbl(it.cat))+'</small>'+vis+'</div>'}).join('')+'</div>'
     +(ME?'':'<p class="nt">'+TX('設定暱稱後，這些獎勵會自動補發給您')+'</p>');
   const eq=$('#luEq');eq.hidden=ME?!its.length:false;eq.disabled=false;eq.textContent=ME?TX('立即裝備'):TX('設定暱稱');

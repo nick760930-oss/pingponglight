@@ -741,7 +741,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .shIt .sw{display:block;width:100%;aspect-ratio:5/2;border-radius:var(--r-s);margin-bottom:4px;background:#0a0c1e;object-fit:cover}
 .shIt .ctr{display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:4px;padding:3px 4px;overflow:hidden}   /* the padding keeps a glowing title or plate edge inside the card's clip (U-18) */
 .shIt .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 6px;align-items:baseline;margin-top:0}   /* the global .row adds a top margin; a name and price that do not fit side by side stack inside the card (price on its own line, right-aligned) */
-.shIt .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25;min-width:0;max-width:100%;overflow-wrap:anywhere}   /* a long name takes a second line before it is cut (U-18) */
+.shIt .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:1.25;min-width:0;max-width:100%;overflow-wrap:break-word}   /* a long name takes a second line before it is cut (U-18) */
 #shSide button{word-break:keep-all}
 .shIt .pr{font-weight:700;white-space:nowrap;flex:0 0 auto;margin-left:auto;max-width:100%}
 .pr.own{color:#8fe388}.pr.eq{color:var(--accent)}.pr.pay{color:#ffd36b}.pr.ach{color:#c9b6ff}
