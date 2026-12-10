@@ -31,7 +31,7 @@
  "半程": {
   "name": "Halfway",
   "desc": "Clear 36 of the 71 songs.",
-  "reward": "Title “Halfway” + “Glow Nameplate”"
+  "reward": "Title “Halfway” + Nameplate “Glow”"
  },
  "追光人": {
   "name": "Light Chaser",
@@ -116,7 +116,7 @@
  "三光並行": {
   "name": "Triple Orbit",
   "desc": "Clear 10 songs on Expert.",
-  "reward": "Title “Triple Orbit” + “Aurora Share Frame”"
+  "reward": "Title “Triple Orbit” + Share Frame “Aurora”"
  },
  "五線全能": {
   "name": "Full Staff",
@@ -212,7 +212,7 @@
  "墨上聽潮": {
   "name": "Ink Tides",
   "desc": "Clear every song in the Romantic constellation on Hard or higher.",
-  "reward": "Limited Ink Wash theme set, all 5 items + “Ink Wash Nameplate” + “Ink Wash Share Frame” + Title “Ink Tides”"
+  "reward": "Limited Ink Wash theme set, all 5 items + Nameplate “Ink Wash” + Share Frame “Ink Wash” + Title “Ink Tides”"
  },
  "摘星者": {
   "name": "Star Catcher",
@@ -232,7 +232,7 @@
  "超新星": {
   "name": "Supernova",
   "desc": "Clear every song in any one regular constellation on Expert.",
-  "reward": "Title “Supernova” + Limited Orb “Star Core” + Limited Hit Effect “Supernova Burst”"
+  "reward": "Title “Supernova” + Limited Orb “Star Core” + Limited Hit Effect “Supernova”"
  },
  "炫技": {
   "name": "Virtuoso",

@@ -266,7 +266,7 @@ function cell(it){
   else if(cat==='avatar')vis='<div class="ctr">'+C.avHTML(C.avSpec(it.id,2),44)+'</div>';
   else if(cat==='title')vis='<div class="ctr">'+C.titleHTML(it.id)+'</div>';
   else if(cat==='emote')vis='<div class="ctr" style="font-size:12px;color:#cfd5f5;text-align:center;line-height:1.5"><span>'+C.emo(it.list.slice(0,3).join(' '))+'</span></div>';
-  else if(cat==='share')vis='<div class="ctr"><span style="'+esc(it.css)+';border-radius:8px;padding:6px 16px;font-size:12px;font-weight:700">'+esc(it.name)+'</span></div>';
+  else if(cat==='share')vis='<div class="ctr"><span style="'+esc(it.css)+';border-radius:8px;padding:6px 16px;font-size:12px;font-weight:700">'+esc(String(it.name).replace(/^[^：:]*[：:]\s*/,''))+'</span></div>';   // the card shows the frame's own name (the list already says 分享圖外框)
   else vis='';
   const lk=!isOwn(it)&&it.how!=='buy'?' lk':'';
   return '<button class="shIt'+(sel?' sel':'')+lk+'" data-id="'+it.id+'">'+vis+'<span class="row"><span class="nm">'+esc(it.name)+'</span><span class="pr '+sc+'">'+st+'</span></span>'+(cat==='title'&&!isOwn(it)?'<small>'+esc(it.desc)+'</small>':'')+'</button>'}

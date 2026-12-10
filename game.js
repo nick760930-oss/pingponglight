@@ -3399,10 +3399,7 @@ function lvResult(j,o){
 }
 
 /* ---- level-up: a card when the new levels bring rewards, otherwise a small notice ---- */
-const lvCatTxt=(it)=>{const n=it.name;switch(it.cat){
-  case'title':return TX('稱號「{n}」',{n});case'orb':return TX('光球「{n}」',{n});case'trail':return TX('尾跡「{n}」',{n});case'hit':return TX('打擊特效「{n}」',{n});
-  case'frame':return TX('框線「{n}」',{n});case'bg':return TX('背景「{n}」',{n});case'plate':return TX('名牌框「{n}」',{n});case'emote':return TX('表情「{n}」',{n});case'theme':return TX('限定主題「{n}」',{n});
-  default:return n}};
+const lvCatTxt=(it)=>it.cat==='title'?TX('稱號「{n}」',{n:it.name}):it.name;   // cosmetics are named 類別：名稱 already
 const lvShortTxt=it=>({'avatar.lv10':TX('銅框'),'avatar.lv30':TX('銀框'),'avatar.lv50':TX('金框'),'avatar.lv70':TX('白金框'),'avatar.lv90':TX('星輝框')})[it.id]||lvCatLbl(it.cat)||it.name;   // v70: a node with several rewards names each briefly (稱號＋銅框); the pictures show which, the collection has the full names
 const lvCatLbl=cat=>({title:TX('稱號'),orb:TX('光球'),trail:TX('尾跡'),hit:TX('打擊特效'),frame:TX('框線'),bg:TX('背景'),plate:TX('名牌框'),avatar:TX('頭像'),emote:TX('表情'),theme:TX('限定主題')}[cat]||'');
 // the items a card can equip: not emote packs, and not the parts of a theme that is in the same list (the theme sets them)

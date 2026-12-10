@@ -807,6 +807,7 @@ const DEFAULTS={orb:'orb.circle',trail:'trail.ribbon',hit:'hit.ring',frame:'fram
 const items=[],byId={};
 // the name and description shown to players come from the language files (cos.json; titles fall back to ach.json); the Chinese given to I() stays the source
 // and is what ids/how were made from, so this runs last, inside I(), after the caller has used the Chinese text
+const CATP={theme:'主題套組',bg:'背景',orb:'光球',trail:'尾跡',hit:'打擊特效',frame:'框線',avatar:'頭像',plate:'名牌框',share:'分享圖外框',emote:'表情'};
 function i18nItem(it){
   if(!I18)return;
   const o=I18.cos(it.id),h=String(it.how||''),a=it.cat==='title'&&h.indexOf('ach:')===0?I18.ach(h.slice(4)):undefined;
@@ -814,6 +815,7 @@ function i18nItem(it){
   if(nm)it.name=nm;if(ds)it.desc=ds;
   if(it.cat==='emote'&&o&&Array.isArray(o.list)){it.list=o.list.slice();it.desc=it.list.join(' ')}}
 function I(id,cat,name,desc,how,price,x){
+  if(CATP[cat])name=CATP[cat]+'：'+name;   // every cosmetic is shown as 類別：名稱 (the same as the App Store names), so no two items ever read alike
   const it=Object.assign({id,cat,name,desc:desc||'',price:price||0,how,pid:how==='buy'?PFX+id:null,vis:cat==='avatar'||cat==='plate'||cat==='title',parts:null,k:id.split('.')[1]},x||{});
   if(byId[id])throw new Error('duplicate item '+id);i18nItem(it);items.push(it);byId[id]=it;return it}
 const P30=30,P90=90;
@@ -821,7 +823,7 @@ const P30=30,P90=90;
 {const f=I('full','full','完整版','開放所有星座的全部曲目，依序通關即可解鎖。一次性購買，非訂閱制，無廣告。未來新增的曲目需另行購買，不包含於完整版內。','buy',50);f.pid=PFX+'full';f.k='full'}
 [['sponsor.30','請喝咖啡',30,'贊助者稱號「點燈人」'],['sponsor.90','買一張唱片',90,'稱號「點燈人」＋金冠頭像'],['sponsor.300','送一台鋼琴',300,'稱號「點燈人」＋金冠頭像＋名牌框「燈塔」']].forEach(([id,n,p,d])=>I(id,'sponsor',n,d,'buy',p,{consumable:true}));
 // ---- backgrounds ----
-const BGS=[['stars','星空','default','預設外觀：深色星空，色調隨曲目緩緩變化。'],['aurora','極光背景','buy','綠藍色極光於夜空中流動，雪嶺下有一片映照光芒的靜湖。'],['city','霓虹城市背景','buy','復古條紋夕陽、雙層天際線與閃爍的霓虹招牌，地面格線持續向前延伸。'],['sakura','櫻花夜背景','buy','月夜櫻花，花瓣緩緩飄落於地面。'],['sea','深海背景','buy','海面光束、魟魚、魚群、發光水母與珊瑚，氣泡緩緩上升。'],['lava','熔岩背景','buy','暗紅色岩漿與飄升的火星，以及冒煙的火山與發光的岩縫。'],['snow','雪原','buy','雪原夜空，雪頂山峰、結冰的湖泊、小木屋與飄雪。'],['grid','像素方格','buy','8-bit 像素星空、捲動的像素山脈與街機掃描線。'],['candy','夜光糖果','buy','深梅色夜晚、甜甜圈月亮、糖霜丘陵與飄落的糖粒。'],['nebula','星雲','buy','層層發光的氣體、暗色塵埃柱與新生恆星。'],['paper','墨夜山水','ach:墨上聽潮','墨色夜景與層疊遠山，一葉小舟。'],['gold','金色星座背景','ach:摘星者','緩緩轉動的黃道環與金色星座連線。'],['mysky','我的星圖','ach:七十一夜','以您的通關紀錄繪製的星空：已通關的曲目將化為星星。']];
+const BGS=[['stars','星空','default','預設外觀：深色星空，色調隨曲目緩緩變化。'],['aurora','極光','buy','綠藍色極光於夜空中流動，雪嶺下有一片映照光芒的靜湖。'],['city','霓虹城市','buy','復古條紋夕陽、雙層天際線與閃爍的霓虹招牌，地面格線持續向前延伸。'],['sakura','櫻花夜','buy','月夜櫻花，花瓣緩緩飄落於地面。'],['sea','深海','buy','海面光束、魟魚、魚群、發光水母與珊瑚，氣泡緩緩上升。'],['lava','熔岩','buy','暗紅色岩漿與飄升的火星，以及冒煙的火山與發光的岩縫。'],['snow','雪原','buy','雪原夜空，雪頂山峰、結冰的湖泊、小木屋與飄雪。'],['grid','像素方格','buy','8-bit 像素星空、捲動的像素山脈與街機掃描線。'],['candy','夜光糖果','buy','深梅色夜晚、甜甜圈月亮、糖霜丘陵與飄落的糖粒。'],['nebula','星雲','buy','層層發光的氣體、暗色塵埃柱與新生恆星。'],['paper','墨夜山水','ach:墨上聽潮','墨色夜景與層疊遠山，一葉小舟。'],['gold','金色星座','ach:摘星者','緩緩轉動的黃道環與金色星座連線。'],['mysky','我的星圖','ach:七十一夜','以您的通關紀錄繪製的星空：已通關的曲目將化為星星。']];
 BGS.forEach(([k,n,h,d])=>I('bg.'+k,'bg',n,d,h,h==='buy'?P30:0,k==='mysky'?{limited:true}:k==='nebula'?{also:'ach:五線全能'}:null));
 // ---- frames ----
 [['glow','冷光','default','預設外觀：兩條亮色擊球線。',{}],['neon','霓虹管','buy','粗亮的霓虹燈管，內含白色燈芯。',{c1:'#ff6f95'}],['gold','鎏金','buy','具流動反光的金屬框，四角鑲有星星。',{}],['ice','冰柱','buy','結霜的框線，上緣垂掛冰柱。',{}],['rainbow','彩虹流動','buy','彩虹色沿框線流動。',{}],['pixel','像素點線','buy','由方塊逐格組成的框線。',{c1:'#8fe388'}],['ink','墨線','ach:墨上聽潮','以毛筆繪製的墨線。',{}]]
@@ -848,7 +850,7 @@ TRAILS.forEach(([k,n,h,d,x])=>I('trail.'+k,'trail',n,d,h,h==='buy'?P30:0,x));
 const HITS=[['ring','光環','default','預設外觀：兩圈光環與一簇火花。',{}],['starburst','星芒','buy','十字光芒閃現並旋轉，一圈小星星環繞擊球點旋轉。',{also:'ach:拾星'}],['firework','煙火','buy','一次主爆炸，接著三次延遲小爆炸。',{c1:'#ff6f95',c2:'#ffd36b'}],['splash','水花','buy','一圈水滴、兩道漣漪與細霧。',{c1:'#5fe0ff'}],['petal','花開花落','buy','牆面先綻放一朵花，花瓣再逐片翻轉飄落。',{c1:'#ff9fd0',c2:'#ffe0f0'}],
  ['shatter','冰晶碎裂','buy','牆邊生成一叢冰晶，碎裂後碎片向下掉落。',{}],['pixel','像素爆破','buy','方形衝擊波逐格擴散，像素向四周飛散。',{c1:'#8fe388',c2:'#ff6f95'}],['flame','火焰噴發','buy','一道火舌向場內噴出後向上捲起，留下火星與煙霧。',{c1:'#ff8a3d',c2:'#ffd36b'}],['heart','愛心飄升','buy','大愛心彈出，小愛心向上飄升。',{c1:'#ff6fb5'}],
  ['wave','音波','buy','弧形音波逐圈推進，牆邊出現等化器。',{c1:'#7cf0ff',c2:'#8fe388'}],['bolt','落雷','buy','兩道帶分岔的雷電自牆面劈出。',{c1:'#b9a4ff',c2:'#7cf0ff'}],['notes','音符噴泉','buy','牆邊展開一段五線譜，音符逐一寫上後飄散。',{c1:'#ffd36b'}],
- ['inkdrop','墨滴','ach:墨上聽潮','墨點濺開，邊緣暈染出連擊色，接著以毛筆於一旁畫出一個圓（圓相）。',{}],['tick','完美刻度','ach:分毫不差','每次擊中時彈出 60 格刻度的錶盤，指針掃過一圈。',{c1:'#ffd36b',c2:'#ffffff',limited:true,legend:true}],['nova','超新星爆發','ach:超新星','星芒與煙火，再加上兩圈衝擊波。',{c1:'#c9b6ff',c2:'#7cf0ff',limited:true,legend:true}],
+ ['inkdrop','墨滴','ach:墨上聽潮','墨點濺開，邊緣暈染出連擊色，接著以毛筆於一旁畫出一個圓（圓相）。',{}],['tick','完美刻度','ach:分毫不差','每次擊中時彈出 60 格刻度的錶盤，指針掃過一圈。',{c1:'#ffd36b',c2:'#ffffff',limited:true,legend:true}],['nova','超新星','ach:超新星','星芒與煙火，再加上兩圈衝擊波。',{c1:'#c9b6ff',c2:'#7cf0ff',limited:true,legend:true}],
  ['companion','同行星芒','invite','青色與金色兩道星芒交錯閃過並反向旋轉。完成好友邀請後，邀請者與受邀者雙方皆可取得。',{c1:'#7cf0ff',c2:'#ffd36b'}]];
 HITS.forEach(([k,n,h,d,x])=>I('hit.'+k,'hit',n,d,h,h==='buy'?P30:0,x));
 // ---- theme bundles: five parts (bg, frame, orb, trail, hit) plus a share frame where the catalogue has one ----
@@ -871,14 +873,14 @@ THEMES.forEach(([k,n,h,d,T])=>{
   I('theme.'+k,'theme',n,d,h,h==='buy'?P90:0,{parts,T:Object.assign({bg:'stars',frame:'glow',orb:'circle',trail:'ribbon',hit:'ring',c1:'#7cf0ff',c2:'#8f6bff'},T),limited:!!T.limited,
     note:parts.length?TX('內含 {n} 件外觀',{n:parts.length}):''})});
 // ---- name plates (css = the plate itself; avatar and nickname sit inside) ----
-[['basic','基本名牌框','default','預設名牌框。','background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)'],
- ['glow','冷光名牌框','buy','淡藍色冷光。','background:rgba(124,240,255,.14);border:1px solid #3fd8ff;box-shadow:0 0 10px rgba(63,216,255,.5)',{also:'ach:半程'}],
+[['basic','基本','default','預設名牌框。','background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)'],
+ ['glow','冷光','buy','淡藍色冷光。','background:rgba(124,240,255,.14);border:1px solid #3fd8ff;box-shadow:0 0 10px rgba(63,216,255,.5)',{also:'ach:半程'}],
  ['neonflow','霓虹流光','buy','流動的霓虹漸層。','background:linear-gradient(90deg,#ff6f95,#8f6bff,#ff6f95);background-size:200% 100%;animation:cx-flow 3s linear infinite;color:#fff',{also:'ach:八方之冠'}],
- ['sakura','櫻花名牌框','buy','粉色櫻花。','background:linear-gradient(90deg,rgba(255,159,208,.3),rgba(255,209,232,.2));border:1px solid #ff9fd0'],
- ['ice','冰晶名牌框','buy','冰藍色漸層。','background:linear-gradient(180deg,#1b4a6b,#0b1a33);border:1px solid #bfefff'],
- ['pixel','像素名牌框','buy','8-bit 方框。','background:#111;border:2px solid #8fe388;border-radius:4px;font-family:monospace'],
+ ['sakura','櫻花','buy','粉色櫻花。','background:linear-gradient(90deg,rgba(255,159,208,.3),rgba(255,209,232,.2));border:1px solid #ff9fd0'],
+ ['ice','冰晶','buy','冰藍色漸層。','background:linear-gradient(180deg,#1b4a6b,#0b1a33);border:1px solid #bfefff'],
+ ['pixel','像素','buy','8-bit 方框。','background:#111;border:2px solid #8fe388;border-radius:4px;font-family:monospace'],
  ['beacon','燈塔','sponsor','金色名牌框，贊助者專屬。','background:linear-gradient(90deg,rgba(255,211,107,.35),rgba(255,143,209,.25));border:1px solid #ffd36b;box-shadow:0 0 12px rgba(255,211,107,.5)'],
- ['ink','水墨名牌框','ach:墨上聽潮','宣紙底色搭配黑框。','background:#ece5d6;color:#1a1a1a;border:1px solid #1a1a1a'],
+ ['ink','水墨','ach:墨上聽潮','宣紙底色搭配黑框。','background:#ece5d6;color:#1a1a1a;border:1px solid #1a1a1a'],
  ['orbit','星軌','ach:七十一夜','彩色星軌流經的外框。','background:rgba(10,12,30,.9);border:2px solid transparent;background-image:linear-gradient(#0a0c1e,#0a0c1e),conic-gradient(#7cf0ff,#c9b6ff,#ffd36b,#7cf0ff);background-origin:border-box;background-clip:padding-box,border-box',{limited:true}],
  ['immortal','不朽','ach:不朽樂章','框內的五線譜與音符持續流動。','',{cls:'immortal',limited:true,legend:true}]]
  .forEach(([k,n,h,d,css,x])=>I('plate.'+k,'plate',n,d,h,h==='buy'?P30:0,Object.assign({css},x||{})));
@@ -893,9 +895,9 @@ const AVSPEC={
 const CONS=[['古老旋律座','#8fe388'],['巴洛克座','#ffd36b'],['古典座','#7cf0ff'],['浪漫座','#ff9fd0'],['歌劇與名歌座','#ff6f95'],['晚浪漫與印象座','#c9b6ff'],['聖誕座','#bfefff'],['聖詩座','#ffe9a8'],['童謠民謠座','#ffb86b'],['霓虹座','#ff6fb5']];
 function consAv(c,i){let sd=i*977+13;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const n=4+i%3,pts=[];for(let j=0;j<n;j++){const ang=j/n*TAU+R()*.9,rr=14+R()*16;pts.push([50+Math.cos(ang)*rr,50+Math.sin(ang)*rr])}
  pts.sort((p,q)=>p[0]-q[0]);return{k:'cons',acc:c,bg:'#0b1030',pat:'nebula',acc2:'#1b2148',seed:i*7+3,rim:'ticks',pts:pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),big:i%n}}
-[['orb','光點頭像','default','預設頭像：光色代表您的生涯最高連擊階級（經伺服器驗證）。',null],
+[['orb','光點','default','預設頭像：光色代表您的生涯最高連擊階級（經伺服器驗證）。',null],
  ['comet','彗星','ach:千回百轉','累計通關 1,000 次。',AVSPEC.comet],['twin','雙星','ach:朋友圈','好友達到 10 位。',AVSPEC.twin],['moonnote','月與音符','ach:完美開場','隱藏成就「完美開場」。',AVSPEC.moonnote],
- ['planet','條紋行星頭像','buy','霓虹城市系列。',AVSPEC.planet],['jelly','水母','buy','深海系列。',AVSPEC.jelly],['sakura','櫻花頭像','buy','櫻花夜系列。',AVSPEC.sakura],['flame','火焰','buy','熔岩系列。',AVSPEC.flame],['crystal','冰晶頭像','buy','冰晶系列。',AVSPEC.crystal],['pixel','像素精靈頭像','buy','像素街機系列。',AVSPEC.pixel],['vinyl','黑膠唱片頭像','buy','單件販售。',AVSPEC.vinyl],['disco','迪斯可球頭像','buy','單件販售。',AVSPEC.disco],
+ ['planet','條紋行星','buy','霓虹城市系列。',AVSPEC.planet],['jelly','水母','buy','深海系列。',AVSPEC.jelly],['sakura','櫻花','buy','櫻花夜系列。',AVSPEC.sakura],['flame','火焰','buy','熔岩系列。',AVSPEC.flame],['crystal','冰晶','buy','冰晶系列。',AVSPEC.crystal],['pixel','像素精靈','buy','像素街機系列。',AVSPEC.pixel],['vinyl','黑膠唱片','buy','單件販售。',AVSPEC.vinyl],['disco','迪斯可球','buy','單件販售。',AVSPEC.disco],
  ['crown','星冠','ach:天籟','傳說頭像，外圈持續流光。',AVSPEC.crown,{limited:true,legend:true}],['reticle','準星','ach:絕對音準','傳說頭像，外圈持續流光。',AVSPEC.reticle,{limited:true,legend:true}],['laurel','桂冠','ach:不朽樂章','傳說頭像，外圈持續流光。',AVSPEC.laurel,{limited:true,legend:true}],
  ['gold','金冠','sponsor','贊助者專屬。',AVSPEC.gold]]
  .forEach(([k,n,h,d,a,x])=>I('avatar.'+k,'avatar',n,d,h,h==='buy'?P30:0,Object.assign({a},x||{})));
@@ -904,11 +906,11 @@ CONS.forEach(([n,c],i)=>I('avatar.cons'+i,'avatar',n.replace('座','')+'座徽�
 [['basic','基本包','default',['👍 好球','😮 太驚訝了','🤝 對局愉快','🔁 再一局']],['hot','熱血包','buy',['🔥 全力以赴','💪 請看我的表現','😤 歡迎挑戰','⚡ 太快了'],{also:'ach:初次交手'}],['cute','可愛包','buy',['🥰 很棒','🙈 失誤了','🎉 太好了','🍵 休息一下']],['music','音樂包','buy',['🎵 節奏感','🎹 好聽','🥁 跟上了','🎼 再來一首']]]
  .forEach(([k,n,h,l,x])=>I('emote.'+k,'emote',n,l.join('・'),h,h==='buy'?P30:0,Object.assign({list:l},x||{})));
 // ---- share-card frames ----
-[['basic','基本分享圖外框','default','background:linear-gradient(160deg,#1e2450,#0e1028);border:1px solid #3fd8ff;color:#e8ecff','#7cf0ff'],
- ['aurora','極光分享圖外框','buy','background:linear-gradient(160deg,#03221a,#032a3a);border:2px solid #8fe388;color:#e8ffe8','#8fe388',{also:'ach:三光並行'}],
- ['sakura','櫻花分享圖外框','buy','background:linear-gradient(160deg,#3b1838,#1a0c2a);border:2px solid #ff9fd0;color:#ffe8f4','#ff9fd0'],
- ['ink','水墨分享圖外框','ach:墨上聽潮','background:#ece5d6;border:3px double #1a1a1a;color:#1a1a1a','#a02020'],
- ['gold','金色分享圖外框','ach:摘星者','background:linear-gradient(160deg,#1a1306,#0a0710);border:3px solid #ffd36b;color:#ffe8a8;box-shadow:inset 0 0 20px rgba(255,211,107,.3)','#ffd36b']]
+[['basic','基本','default','background:linear-gradient(160deg,#1e2450,#0e1028);border:1px solid #3fd8ff;color:#e8ecff','#7cf0ff'],
+ ['aurora','極光','buy','background:linear-gradient(160deg,#03221a,#032a3a);border:2px solid #8fe388;color:#e8ffe8','#8fe388',{also:'ach:三光並行'}],
+ ['sakura','櫻花','buy','background:linear-gradient(160deg,#3b1838,#1a0c2a);border:2px solid #ff9fd0;color:#ffe8f4','#ff9fd0'],
+ ['ink','水墨','ach:墨上聽潮','background:#ece5d6;border:3px double #1a1a1a;color:#1a1a1a','#a02020'],
+ ['gold','金色','ach:摘星者','background:linear-gradient(160deg,#1a1306,#0a0710);border:3px solid #ffd36b;color:#ffe8a8;box-shadow:inset 0 0 20px rgba(255,211,107,.3)','#ffd36b']]
  .forEach(([k,n,h,css,c,x])=>I('share.'+k,'share',n,k==='basic'?'預設成績分享圖外框。':'成績分享圖外框。',h,h==='buy'?P30:0,Object.assign({css,sc:c},x||{})));
 // ---- titles: cannot be bought ----
 const TITLES=[["newstar","新星",1,"通關任 1 首（任何難度）"],["half","半程",2,"71 首中通關 36 首"],["chaser","追光人",2,"累計通關 50 首","追光人（已停發）"],["n71","七十一夜",3,"71 首全部通關"],["hundred","百回",2,"累計通關 100 次（同一首重複也算）"],["thousand","千回百轉",3,"累計通關 1,000 次"],["echo","迴聲",2,"同一首歌通關 20 次"],["steady","穩拍",2,"普通難度通關 20 首","穩拍（已停發）"],["headwind","逆風",2,"困難難度通關 10 首"],["gale","勁草",3,"困難難度通關 40 首","疾風勁草"],["tri1","三光初現",2,"專家難度（三顆球）通關第 1 首"],["tri10","三光並行",3,"專家難度通關 10 首"],["allstaff","五線全能",3,"5 個難度各通關 20 首"],["leapfrog","越級者",2,"首次通關某曲目時，即以困難以上難度完成","越級者（已停發）"],["traveler","星座旅人",2,"5 個星座全通關"],["inkwave","墨上聽潮",3,"浪漫座全部曲目在困難以上通關"],["stargazer","摘星者",3,"10 個星座的全部曲目都在普通以上難度通關"],["firstvoice","初聲",2,"入門難度 71 首全通關 → 獎勵星座「初聲・盾牌座」浮現，解鎖 5 首獎勵曲"],["folk","鄉謠",2,"簡單難度 71 首全通關 → 獎勵星座「鄉謠・天秤座」浮現，解鎖 5 首獎勵曲"],["classic","名曲",3,"普通難度 71 首全通關 → 獎勵星座「名曲・仙王座」浮現，解鎖 5 首獎勵曲"],["swift","疾風",3,"困難難度 71 首全通關 → 獎勵星座「疾風・天箭座」浮現，解鎖 5 首獎勵曲"],["virtuoso","炫技",4,"專家難度 71 首全通關 → 獎勵星座「炫技・后髮座」浮現，解鎖 3 首獎勵曲"],["zenith","至高",4,"專家難度 71 首全部拿到 S → 獎勵星座「至高・小犬座」浮現，解鎖 2 首獎勵曲"],["gleaner","拾遺",4,"通關全部 25 首獎勵曲（用各自的難度）"],["heaven","天籟",4,"10 個正式星座全部完成，且 6 個獎勵星座全部浮現，金色「音符座」浮現"],["pick","拾星",2,"累計 10 個 S（各難度分開算）"],["starsleeve","繁星滿袖",2,"累計 30 個 S"],["starry","滿天星斗",3,"累計 100 個 S"],["zeroerr","一曲無瑕",2,"任何難度任 1 首精準度 100%","零誤差"],["sharpshooter","百發百中",3,"一首歌裡連續 100 個「完美」"],["exact","分毫不差",3,"困難以上任 1 首精準度 100%"],["perfectpitch","絕對音準",4,"困難以上 10 首精準度 100%（各難度分開算）"],["immortal","不朽樂章",4,"71 首全部在困難以上拿到 S"],["rainbow","彩虹橋",2,"一首歌裡連擊達到 100（光球變成彩虹）"],["longbow","長虹",3,"一首歌裡連擊達到 200"],["hair","御虹者",4,"單曲連擊達到 400。","千鈞一線"],["fcmaster","全連擊大師",3,"困難以上全連擊 10 首（各難度分開算）"],["tripure","三光無缺",4,"專家難度全連擊 10 首"],["goldmoment","金色時刻",3,"星星時間內連擊突破 100"],["tenk","萬擊",2,"累計擊中 10,000 次"],["lightyear","十萬光年",3,"累計擊中 100,000 次"],["debut","初露鋒芒",2,"對戰獲勝 10 場（至少勝過 3 位不同對手）"],["regular","擂台常駐",2,"完成 50 場對戰（不論勝負）"],["triumph","凱旋曲",3,"對戰獲勝 50 場（至少勝過 10 位不同對手）"],["veteran","身經百戰",3,"完成 200 場對戰（不論勝負）","百戰"],["champion","常勝樂章",4,"對戰獲勝 200 場（至少勝過 20 位不同對手）"],["octacrown","八方之冠",3,"開局 8 人的房間拿到第 1 名（至少 6 位有效對手）"],["bestfield","全場最佳",3,"開局 8 人的房間以全連擊拿到第 1 名（至少 6 位有效對手）"],["finale","終章逆轉",2,"對戰最後 10% 由最後一名逆轉為第一名。","最終樂章（已停發）"],["kindred","知音",2,"對戰結束時與對手的精準度完全相同。","知音（已停發）"],["buddy","好夥伴",2,"和好友對戰 20 場"],["conductor","指揮家",2,"在私人房當房主開局 30 場"],["guide","引路人",2,"您邀請的好友完成首次通關。","引路人（已停發）"],["ensemble","合奏團",3,"和好友組 4 人以上的房間完成 10 場（房內至少 2 位好友）"],["octet","八音和鳴",3,"和 7 位好友坐滿 8 人房完成 1 場"],["collector","珍藏家",3,"用成就拿到 25 件外觀"],["hoard","秘藏",3,"擁有 5 件標「限定」的成就獎勵外觀（星座徽章頭像不算）"],["myriad","萬象",4,"擁有全部成就限定外觀"],["lifeline","一線生機",2,"「差一點就倒下了」：生命值低於 10% 時通關。","一線生機（已停發）"],["persist","屢敗屢戰",2,"「失敗是成功的…」：同一首曲目失敗 5 次後通關。","屢敗屢戰（已停發）"],["undying","絕處逢生",3,"提示：「還沒結束」→ 生命值曾經僅剩 1 點，最後還是拿到 A 以上","不滅"],["disciple","入室弟子",2,"普通難度通關 20 首","穩拍"],["fivestrings","五弦俱全",2,"同一首歌 5 個難度全部通關"],["supernova","超新星",4,"任 1 個正式星座的全部曲目都在專家難度通關"],["tenfull","十全",2,"全連擊累計 10 首（各難度分開算）"],["meteorshower","流星雨",3,"全連擊累計 30 首（各難度分開算）"],["bond","結緣人",2,"好友達到 10 位","朋友圈"],["threader","穿星者",3,"累計星弧成功 100 次","穿星者 III"]];
@@ -927,29 +929,29 @@ I('title.lamplighter','title','點燈人','任一贊助包；替這片星空點�
  EM(95,'emote.lv95','謝幕包',['🙇 謝謝大家','👏 感謝有您','🎵 完美落幕','✨ 下次見']);
  [[10,'見習樂手',1],[20,'樂團團員',1],[30,'聲部首席',2],[40,'樂團首席',2],[50,'獨奏家',3],[60,'協奏名家',3],[70,'宮廷樂長',3],[80,'樂壇巨匠',4],[90,'傳世名家',4],[100,'星光樂聖',5]]
   .forEach(([n,nm,tier])=>LV(n,'title.'+nm,'title',nm,D(n),{tier}));
- AV(10,'bronze','頭像框・銅','銅色雙圈外框。',{k:'orb',acc:'#d9965a',bg:'#2a1708',pat:'stars',rim:'double'});
- AV(30,'silver','頭像框・銀','銀色刻度外框。',{k:'orb',acc:'#d5deee',bg:'#161c2a',pat:'stars',rim:'ticks'});
- AV(50,'gold','頭像框・金','金色漸層外框，四角鑲星。',{k:'orb',acc:'#ffd36b',acc2:'#ff9f3d',bg:'#2a1c05',pat:'sparkle',rim:'gold'});
- AV(70,'platinum','頭像框・白金','白金漸層外框，下方有放射狀光芒。',{k:'orb',acc:'#e8f4ff',acc2:'#8fb8ff',bg:'#10243a',pat:'rays',rim:'grad'});
- AV(90,'starlight','頭像框・星輝','星輝外框，持續流光。',{k:'orb',acc:'#c9b6ff',acc2:'#7cf0ff',bg:'#1a1040',pat:'sparkle',rim:'gold',lux:1});
+ AV(10,'bronze','銅框','銅色雙圈外框。',{k:'orb',acc:'#d9965a',bg:'#2a1708',pat:'stars',rim:'double'});
+ AV(30,'silver','銀框','銀色刻度外框。',{k:'orb',acc:'#d5deee',bg:'#161c2a',pat:'stars',rim:'ticks'});
+ AV(50,'gold','金框','金色漸層外框，四角鑲星。',{k:'orb',acc:'#ffd36b',acc2:'#ff9f3d',bg:'#2a1c05',pat:'sparkle',rim:'gold'});
+ AV(70,'platinum','白金框','白金漸層外框，下方有放射狀光芒。',{k:'orb',acc:'#e8f4ff',acc2:'#8fb8ff',bg:'#10243a',pat:'rays',rim:'grad'});
+ AV(90,'starlight','星輝框','星輝外框，持續流光。',{k:'orb',acc:'#c9b6ff',acc2:'#7cf0ff',bg:'#1a1040',pat:'sparkle',rim:'gold',lux:1});
  LV(15,'orb.lv15','orb','音符','粗體八分音符，隨節拍輕輕彈跳，兩側發出聲波。',{k:'solonote',c1:'#ffd36b',c2:'#fff1c2'});
  LV(50,'orb.lv50','orb','節拍器','節拍器擺錘隨節拍左右擺動，擺至兩端時閃光。',{k:'metronome',c1:'#7cf0ff',c2:'#3a6bff'});
  LV(25,'trail.lv25','trail','音符串','一串音符沿路徑排列，輪流上下晃動。',{k:'notestring',c1:'#ffd36b',c2:'#ff8fd1'});
  LV(65,'trail.lv65','trail','流星譜','金色流星拖曳出一段展開的五線譜，譜上星光閃爍。',{k:'meteorscore',c1:'#ffd36b',c2:'#ffffff'});
  LV(35,'hit.lv35','hit','和弦','三個音符於五線譜上疊成和弦，並伴隨一圈光環。',{k:'chord',c1:'#c9b6ff',c2:'#7cf0ff'});
  LV(75,'hit.lv75','hit','定音鼓','敲響定音鼓，鼓面震動，音波逐圈擴散。',{k:'timpani',c1:'#ffb86b',c2:'#ffe3b0'});
- LV(20,'plate.lv20','plate','五線譜名牌框','淡紫色五線譜底紋名牌。',{css:'background-color:rgba(10,12,30,.92);background-image:repeating-linear-gradient(180deg,transparent 0,transparent 4px,rgba(201,182,255,.5) 4px,rgba(201,182,255,.5) 5px);border:1px solid #c9b6ff'});
+ LV(20,'plate.lv20','plate','五線譜','淡紫色五線譜底紋名牌。',{css:'background-color:rgba(10,12,30,.92);background-image:repeating-linear-gradient(180deg,transparent 0,transparent 4px,rgba(201,182,255,.5) 4px,rgba(201,182,255,.5) 5px);border:1px solid #c9b6ff'});
  LV(40,'plate.lv40','plate','譜架','深木色譜架，上緣有一道金屬橫桿。',{css:'background:linear-gradient(180deg,#3a2616,#24160c);border:1px solid #8a6a3a;border-top:3px solid #c9a35a;box-shadow:0 2px 0 #5a4020'});
  LV(60,'plate.lv60','plate','金色譜表','金色五線譜底紋，外框帶有微光。',{css:'background-color:rgba(26,18,4,.94);background-image:repeating-linear-gradient(180deg,transparent 0,transparent 4px,rgba(255,211,107,.55) 4px,rgba(255,211,107,.55) 5px);border:1px solid #ffd36b;box-shadow:0 0 10px rgba(255,211,107,.45);color:#fff3c4'});
  LV(80,'plate.lv80','plate','樂聖手稿','泛黃羊皮紙搭配墨色雙線框，宛如樂聖手稿。',{css:'background:linear-gradient(90deg,#d9c79a,#efe2bd 30%,#e6d6a8 70%,#cdb988);color:#3a2a10;border:3px double #7a5a2a'});
  LV(45,'bg.lv45','bg','音樂廳','紅色絨布幕、金色拱門、吊燈與舞台聚光燈，底部為觀眾席剪影。',{k:'hall'});
  LV(85,'bg.lv85','bg','星空音樂廳','音樂廳屋頂向夜空敞開，音符從舞台逐一飄向星空。',{k:'starhall'});
  const T100={c1:'#ffd36b',c2:'#c9b6ff'};
- LV(100,'bg.lv100','bg','樂聖之夜・背景','金色五線譜於紫色星夜中流動，譜上音符明滅閃爍。',Object.assign({k:'lv100'},T100));
- LV(100,'frame.lv100','frame','樂聖之夜・外框','金色外線搭配紫色細內線，四角鑲有星星，上緣有一個音符。',Object.assign({k:'lv100'},T100));
- LV(100,'orb.lv100','orb','樂聖之夜・光球','刻有八分音符的金色圓盤，三個小音符環繞旋轉。',Object.assign({k:'lv100'},T100));
- LV(100,'trail.lv100','trail','樂聖之夜・尾跡','金紫色寬帶，一串音符沿帶排列。',Object.assign({k:'lv100'},T100));
- LV(100,'hit.lv100','hit','樂聖之夜・擊中','和弦浮現、星芒閃爍，再加上一圈金環。',Object.assign({k:'lv100'},T100));
+ LV(100,'bg.lv100','bg','樂聖之夜','金色五線譜於紫色星夜中流動，譜上音符明滅閃爍。',Object.assign({k:'lv100'},T100));
+ LV(100,'frame.lv100','frame','樂聖之夜','金色外線搭配紫色細內線，四角鑲有星星，上緣有一個音符。',Object.assign({k:'lv100'},T100));
+ LV(100,'orb.lv100','orb','樂聖之夜','刻有八分音符的金色圓盤，三個小音符環繞旋轉。',Object.assign({k:'lv100'},T100));
+ LV(100,'trail.lv100','trail','樂聖之夜','金紫色寬帶，一串音符沿帶排列。',Object.assign({k:'lv100'},T100));
+ LV(100,'hit.lv100','hit','樂聖之夜','和弦浮現、星芒閃爍，再加上一圈金環。',Object.assign({k:'lv100'},T100));
  LV(100,'theme.lv100','theme','樂聖之夜','金色五線譜於紫色星夜中流動，搭配音符光球、音符串尾跡、和弦與星芒特效。',{parts:['bg.lv100','frame.lv100','orb.lv100','trail.lv100','hit.lv100'],T:Object.assign({bg:'lv100',frame:'lv100',orb:'lv100',trail:'lv100',hit:'lv100'},T100),limited:false,note:''});}
 // ---------- preview scene (same engine as the catalogue) ----------
 const DEF={bg:'stars',frame:'glow',orb:'circle',trail:'ribbon',hit:'ring',c1:'#7cf0ff',c2:'#8f6bff'};
