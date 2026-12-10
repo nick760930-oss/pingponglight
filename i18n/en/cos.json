@@ -20,23 +20,23 @@
   "desc": "Default look: a dark night sky whose tint shifts slowly with the song."
  },
  "bg.aurora": {
-  "name": "Aurora",
+  "name": "Aurora Background",
   "desc": "Green-blue aurora curtains flow across the night sky, with a still lake reflecting the light below snowy ridges."
  },
  "bg.city": {
-  "name": "Neon City",
+  "name": "Neon City Background",
   "desc": "A retro striped sunset, two layers of skyline and flickering neon signs, with the ground grid continuously moving forward."
  },
  "bg.sakura": {
-  "name": "Cherry Blossom Night",
+  "name": "Cherry Blossom Night Background",
   "desc": "Cherry blossoms under the moon; petals drift down and settle on the ground."
  },
  "bg.sea": {
-  "name": "Deep Sea",
+  "name": "Deep Sea Background",
   "desc": "Light beams from the surface, stingrays, schools of fish, glowing jellyfish and coral, with bubbles slowly rising."
  },
  "bg.lava": {
-  "name": "Lava",
+  "name": "Lava Background",
   "desc": "Dark red magma and rising embers, a smoking volcano and glowing cracks in the rock."
  },
  "bg.snow": {
@@ -60,7 +60,7 @@
   "desc": "An ink-wash night scene with layered distant mountains and a little boat."
  },
  "bg.gold": {
-  "name": "Golden Constellation",
+  "name": "Golden Constellation Background",
   "desc": "A slowly turning zodiac ring and golden constellation lines."
  },
  "bg.mysky": {
@@ -188,7 +188,7 @@
   "desc": "Default look; changes color with your combo."
  },
  "trail.braid": {
-  "name": "Triple Braid",
+  "name": "Woven Light",
   "desc": "Three fine strands twisting around each other."
  },
  "trail.spark": {
@@ -296,7 +296,7 @@
   "desc": "Each hit brings up a 60-tick dial with a needle sweeping around it."
  },
  "hit.nova": {
-  "name": "Supernova",
+  "name": "Supernova Burst",
   "desc": "A starburst and fireworks, followed by two shockwave rings."
  },
  "theme.stars": {
@@ -305,7 +305,7 @@
  },
  "theme.aurora": {
   "name": "Aurora",
-  "desc": "Green-blue aurora curtains flow across the night sky, with a rainbow bubble orb, triple braid trail, starburst hit effect and a share-image frame."
+  "desc": "Green-blue aurora curtains flow across the night sky, with a rainbow bubble orb, Woven Light trail, starburst hit effect and a share-image frame."
  },
  "theme.city": {
   "name": "Neon City",
@@ -333,7 +333,7 @@
  },
  "theme.candy": {
   "name": "Candy",
-  "desc": "A deep plum night and candy hills, with a rainbow frame, heartbeat orb and triple braid trail."
+  "desc": "A deep plum night and candy hills, with a rainbow frame, heartbeat orb and Woven Light trail."
  },
  "theme.galaxy": {
   "name": "Galaxy Symphony",
@@ -348,11 +348,11 @@
   "desc": "Golden constellation lines, a gold frame, faceted star orb, comet tail and starburst hit effect."
  },
  "plate.basic": {
-  "name": "Basic",
+  "name": "Basic Nameplate",
   "desc": "The default nameplate."
  },
  "plate.glow": {
-  "name": "Glow",
+  "name": "Glow Nameplate",
   "desc": "A soft blue glow."
  },
  "plate.neonflow": {
@@ -360,11 +360,11 @@
   "desc": "A flowing neon gradient."
  },
  "plate.sakura": {
-  "name": "Cherry Blossom",
+  "name": "Cherry Blossom Nameplate",
   "desc": "Pink cherry blossoms."
  },
  "plate.ice": {
-  "name": "Ice Crystal",
+  "name": "Ice Crystal Nameplate",
   "desc": "An icy blue gradient."
  },
  "plate.pixel": {
@@ -376,7 +376,7 @@
   "desc": "A golden nameplate for supporters."
  },
  "plate.ink": {
-  "name": "Ink Wash",
+  "name": "Ink Wash Nameplate",
   "desc": "Rice-paper background with a black border."
  },
  "plate.orbit": {
@@ -388,7 +388,7 @@
   "desc": "Staff lines and notes flow continuously inside the frame."
  },
  "avatar.orb": {
-  "name": "Light Dot",
+  "name": "Light Dot Avatar",
   "desc": "The default avatar: its glow color is your career-best combo tier (verified by the server)."
  },
  "avatar.comet": {
@@ -404,7 +404,7 @@
   "desc": "Hidden achievement “Perfect Opening”."
  },
  "avatar.planet": {
-  "name": "Banded Planet",
+  "name": "Banded Planet Avatar",
   "desc": "Neon City series."
  },
  "avatar.jelly": {
@@ -412,7 +412,7 @@
   "desc": "Deep Sea series."
  },
  "avatar.sakura": {
-  "name": "Cherry Blossom",
+  "name": "Cherry Blossom Avatar",
   "desc": "Cherry Blossom Night series."
  },
  "avatar.flame": {
@@ -420,19 +420,19 @@
   "desc": "Lava series."
  },
  "avatar.crystal": {
-  "name": "Ice Crystal",
+  "name": "Ice Crystal Avatar",
   "desc": "Ice Crystal series."
  },
  "avatar.pixel": {
-  "name": "Pixel Sprite",
+  "name": "Pixel Sprite Avatar",
   "desc": "Pixel Arcade series."
  },
  "avatar.vinyl": {
-  "name": "Vinyl Record",
+  "name": "Vinyl Record Avatar",
   "desc": "Sold separately."
  },
  "avatar.disco": {
-  "name": "Disco Ball",
+  "name": "Disco Ball Avatar",
   "desc": "Sold separately."
  },
  "avatar.crown": {
@@ -528,19 +528,19 @@
   ]
  },
  "share.basic": {
-  "name": "Basic",
+  "name": "Basic Share Frame",
   "desc": "The default score share card frame."
  },
  "share.aurora": {
-  "name": "Aurora",
+  "name": "Aurora Share Frame",
   "desc": "Score share card frame."
  },
  "share.sakura": {
-  "name": "Cherry Blossom",
+  "name": "Cherry Blossom Share Frame",
   "desc": "Score share card frame."
  },
  "share.ink": {
-  "name": "Ink Wash",
+  "name": "Ink Wash Share Frame",
   "desc": "Score share card frame."
  },
  "share.gold": {
@@ -670,7 +670,7 @@
   "desc": "A timpani is struck: the head trembles and sound waves spread out ring after ring."
  },
  "plate.lv20": {
-  "name": "Staff",
+  "name": "Staff Nameplate",
   "desc": "A nameplate with a pale violet staff pattern."
  },
  "plate.lv40": {

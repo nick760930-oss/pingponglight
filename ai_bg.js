@@ -1,6 +1,6 @@
 /* PingPongLight AI backgrounds (ai_bg.js)
    AI-painted base image (ai_<id>.webp, same folder) + code motion derived from the painting.
-   Replaces PPLC.draw.BG[id] for: stars aurora sea sakura lava snow candy nebula paper mysky. city / gold / grid keep the code versions.
+   Replaces PPLC.draw.BG[id] for: stars aurora sea sakura lava snow candy nebula paper mysky hall starhall. city / gold / grid keep the code versions.
    Until an image has loaded, the original code background is drawn. window.PPLAIBG.ver increases on every image load:
    add it to the background cache key so a still (reduced-effects) background is repainted once the image arrives. */
 (function(){'use strict';const P=window.PPLC;if(!P||!P.draw||!P.draw.BG)return;
@@ -33,6 +33,9 @@ function aiAnchor(im,w,h,A){const sw=300,sh=Math.round(sw*h/w),d=aiPixels(im,sw,
  for(let y=Math.floor(ry0*sh);y<ry1*sh;y++)for(let x=Math.floor(rx0*sw);x<rx1*sw;x++){const p=(y*sw+x)*4,s=A.score(d[p],d[p+1],d[p+2]);if(s>best){best=s;bx=x/sw*w;by=y/sh*h}}return[bx,by]}
 // ---- particle painters (all batched, tiny, dim, slow) ----
 const AIP={
+ dust(x,w,h,t){const T=t*.5;x.save();x.globalCompositeOperation='lighter';for(let i=0;i<18;i++){const f=(T*(.02+(i%4)*.006)+i*.173)%1,px=w*(.3+((i*37)%40)/100)+Math.sin(T*.7+i*1.9)*5,py=h*(.12+f*.62);x.fillStyle=`rgba(255,230,190,${.25*Math.sin(Math.PI*f)})`;x.fillRect(px,py,.8,.8)}x.restore()},
+ notes(x,w,h,t){const T=t*.5;x.save();x.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const u=(T*.06+i*.113)%1,px=w*(.42+((i*29)%30)/100)+Math.sin(T*1.1+i*2)*6,py=h*(.8-u*.72),s=2.6*(1-u*.55),a=.55*Math.sin(Math.PI*u)*(1-u*.4);if(a<=0)continue;
+  x.fillStyle=x.strokeStyle=i%2?`rgba(255,226,150,${a})`:`rgba(200,212,255,${a})`;x.lineWidth=.6;x.beginPath();x.ellipse(px,py,s*.55,s*.4,-.4,0,TAU);x.fill();x.beginPath();x.moveTo(px+s*.5,py);x.lineTo(px+s*.5,py-s*1.9);x.lineTo(px+s*1.1,py-s*1.4);x.stroke()}x.restore()},
  twinkle(x,w,h,t,L,o){if(!L.tw)return;x.save();x.globalCompositeOperation='lighter';for(let i=0;i<L.tw.length;i++){const[px,py,b]=L.tw[i],k=.5+.5*Math.sin(t*(.6+(i%5)*.17)+i*2.3);x.fillStyle=`rgba(255,250,235,${(o.twA||.3)*k*b})`;x.fillRect(px-.45,py-.45,.9,.9)}x.restore()},
  snow(x,w,h,t){const T=t*.5;x.fillStyle='rgba(235,244,255,.3)';x.beginPath();for(let i=0;i<26;i++){const px=(i*47+Math.sin(T*.6+i)*7+T*3)%w,py=(i*31+T*(5+i%3*2.5))%h;x.rect(px,py,.7,.7)}x.fill();
   x.fillStyle='rgba(235,244,255,.5)';x.beginPath();for(let i=0;i<9;i++){const px=(i*83+Math.sin(T*.5+i*2)*9+T*4)%w,py=(i*53+T*13)%h;x.rect(px,py,1,1)}x.fill()},
@@ -77,6 +80,8 @@ aiDef('nebula',{lift:0.25,glow:{thr:.5,gain:1},breath:[.4,.15,.4],twinkle:{min:1
 aiDef('paper',{shade:['#1c2232',.55],glow:{thr:.6,region:[.5,0,1,.5]},breath:[.4,.1,.4],fx:['mist'],notes:['月光暈輕微呼吸；幾道淡霧慢慢橫向飄過。']});
 aiDef('mysky',{lift:0.3,twinkle:{min:140,peak:30,n:40},fx:['twinkle','meteor'],notes:['只有星空底圖；玩家的星座仍由程式依存檔畫在上面（這份試做沒畫）；星點閃爍，約每 26 秒一顆很淡的流星。']});
 
+aiDef('hall',{lift:0.3,glow:{thr:.42,test:warm,gain:1.3},breath:[.55,.12,.7],fx:['dust'],notes:['吊燈與舞台聚光（從畫裡抓出偏暖的亮部）輕微呼吸；聚光燈下有細小塵埃緩緩飄動。']});
+aiDef('starhall',{lift:0.3,glow:{thr:.55,region:[0,0,1,.4]},breath:[.4,.12,.5],twinkle:{region:[.1,0,.9,.35],min:140,peak:30,n:35},fx:['twinkle','notes','meteor'],notes:['月光輕微呼吸；夜空星點閃爍；音符從舞台逐一飄向星空；約每 26 秒一顆很淡的流星。']});
 // ===== AI base + stronger code motion (aurora, sea) =====
 // Idea: split the painting per pixel into "base" + "moving layer" (base = p*(1-k*m), layer = p*k*m, so base+layer = original).
 // The moving layer is then redrawn every frame with a small warp (sampled from shifted source positions, so no gaps/overlaps).
@@ -178,7 +183,7 @@ function cropFor(im,a){const W0=im.naturalWidth,H0=im.naturalHeight,ia=W0/H0;let
  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw));c.height=Math.max(1,Math.round(sh));c.getContext('2d').drawImage(im,x0,y0,sw,sh,0,0,c.width,c.height);
  c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;API.crop={W0,H0,x0,y0,sw,sh};return c}
 // install: each background keeps its own layers per canvas size
-for(const id of ['stars','aurora','sea','sakura','lava','snow','candy','nebula','paper','mysky']){
+for(const id of ['stars','aurora','sea','sakura','lava','snow','candy','nebula','paper','mysky','hall','starhall']){
  const rl=RL['ai2_'+id]||RL['ai_'+id],orig=P.draw.BG[id];if(!rl)continue;API.ids.push(id);const LS=new Map();   // layers per canvas size: the game screen and the shop preview draw the same background at different sizes every frame
  P.draw.BG[id]=function(c,w,h,t){const im=AIIMG[id];if(!im.complete||!im.naturalWidth){if(orig)orig(c,w,h,t);return}
   const cw=c.canvas.width,ch=c.canvas.height,k2=cw+'x'+ch;
