@@ -1086,7 +1086,7 @@ function showResult(ok,msg){
   $('#end').classList.toggle('fail',!ok);$('#end').classList.toggle('tutdone',mode==='tut'||ff);   // the tutorial's end card is only a title, one line and the buttons (index.html: #end.tutdone)
   const done=Math.min(resolved,tg.length)-runFrom,tutCh=mode==='tut'&&CHA&&CHW&&!chBlock(songIdx(CHA.k))?CHA:null;   // tutCh: the tutorial was started by a challenge link: its end card names that song and level instead of the recommendation
   $('#rbest').innerHTML=newBest?'<span class="badge">'+TX('新紀錄')+'</span>':'';
-  $('#rnew').innerHTML=mode==='tut'?'<div class="sub">'+TX('每個星座先開放第 1 首，通關一首即開放下一首。免費版開放到每個星座的前 30%，取得完整版後可依序開放其餘曲目。')+'</div><div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:SONGS[tutCh?songIdx(tutCh.k):recSong()].name}))+'<small>'+DIFFS[tutCh?tutCh.d:3].n+'</small></div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
+  $('#rnew').innerHTML=mode==='tut'?'<div class="sub">'+TX('每個星座先開放第 1 首，通關一首即開放下一首。免費版開放至每個星座的前 30%，取得完整版後可依序開放其餘曲目。')+'</div><div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:SONGS[tutCh?songIdx(tutCh.k):recSong()].name}))+'<small>'+DIFFS[tutCh?tutCh.d:3].n+'</small></div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
   const cell=(l,v,c)=>'<div><i style="color:'+c+'">'+l+'</i><b>'+v+'</b></div>';
   $('#rjg').innerHTML=cell(TX('完美'),tierCount[0],'#ffd36b')+cell(TX('極佳'),tierCount[1],'#7cf0ff')+cell(TX('良好'),tierCount[2],'#8fe388')+cell(TX('尚可'),tierCount[3],'#9aa3c7')+cell(TX('失誤'),missCount,'#ff7a93');
   $('#rst').innerHTML='<span>'+TX('最高連擊')+'<b>'+maxCombo+'</b></span><span>'+TX('精準度')+'<b>'+pct(bp)+'</b></span><span>'+TX('完成度')+'<b>'+done+' / '+N+'</b></span>';
@@ -1136,7 +1136,7 @@ function recRender(){
   if(!L.length||!tutDone()){b.hidden=true;return}
   const i=L[(Math.imul(day,2654435761)>>>0)%L.length];b.dataset.i=String(i);b.textContent=TX('今日推薦曲目：《{song}》',{song:SONGS[i].name});b.hidden=false;
 }
-function showHome(){LVRET=false;NAVRET=null;SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);if(RSEL&&RSEL.on)mpSelOff();docClose();mode='normal';setMedia(false);hudShow(false);st='home';cutAll();balls=[];tg=[];resolved=0;hud();$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');$('#frv').classList.add('hidden');$('#shop').classList.add('hidden');$('#home').classList.remove('hidden');recRender();lvPlateRender();lvLoad();audioStatus();frBadge();layout();if(CHP)setTimeout(chOpen,0)}
+function showHome(){ivClose();LVRET=false;NAVRET=null;SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);if(RSEL&&RSEL.on)mpSelOff();docClose();mode='normal';setMedia(false);hudShow(false);st='home';cutAll();balls=[];tg=[];resolved=0;hud();$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');$('#frv').classList.add('hidden');$('#shop').classList.add('hidden');$('#home').classList.remove('hidden');recRender();lvPlateRender();lvLoad();audioStatus();frBadge();layout();if(CHP)setTimeout(chOpen,0)}
 function showSelect(){SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);mode='normal';setMedia(false);hudShow(false);st='menu';cutAll();balls=[];buildChips();$('#home').classList.add('hidden');$('#end').classList.add('hidden');$('#lbv').classList.add('hidden');$('#menu').classList.remove('hidden');lvLoad();selScroll()}
 
 /* ================= update ================= */
@@ -1619,16 +1619,16 @@ function drawAttract(x){
 const TUT_ITEMS=['shield','star','big','small'];
 function tutTexts(k){
   const UD=TX('觸碰光球上方時，光球將向下反彈；觸碰下方時，光球將向上反彈。');
-  return k===10?{t:TX('左右兩側的亮線為擊球線。光球觸及擊球線的瞬間，請點擊光球。'),s:TX('上下兩側為牆面，光球觸及後將會反彈。'),btn:1}
+  return k===10?{t:TX('左右兩側的亮線為擊球線。光球觸及擊球線的瞬間，請點擊光球。'),s:TX('上下兩側為牆面，光球觸及後將反彈。'),btn:1}
     :k===0?{t:TX('光球觸及亮起的擊球線時，外圈將收縮至光球上，該瞬間即為節拍。'),s:TX('現在，請點擊光球。')}
     :k===1?{t:UD,s:TX('本拍請觸碰光球上方。'),need:'up'}
     :k===2?{t:UD,s:TX('本拍請觸碰光球下方。'),need:'down'}
     :k===3?{t:TX('判定越精準、球速越快、連擊越長，得分越高。'),s:'',btn:1}
-    :k===4?{t:TX('光球撞擊隕石時將依物理規律反彈，但仍會準時觸及擊球線。'),s:TX('距離節拍過近時，光球將直接穿過隕石。'),btn:1}
+    :k===4?{t:TX('光球撞擊隕石時將依物理規律反彈，但仍將準時觸及擊球線。'),s:TX('距離節拍過近時，光球將直接穿過隕石。'),btn:1}
     :k===5?{t:TX('護盾：光球穿過即可取得，可抵銷一次失誤，並可累積。'),s:TX('持有護盾時，光球外圍將顯示一圈光環。'),btn:1}
     :k===6?{t:TX('星星：光球穿過即可取得，其後 8 秒內得分加倍。'),s:'',btn:1}
     :k===7?{t:TX('放大：光球穿過即可取得，其後 9 秒內點擊範圍擴大，較易觸碰。'),s:'',btn:1}
-    :k===8?{t:TX('縮小：光球穿過即可取得，其後 9 秒內點擊範圍縮小，觸碰須更加精準。'),s:TX('入門與簡單難度不會出現縮小道具。'),btn:1}
+    :k===8?{t:TX('縮小：光球穿過即可取得，其後 9 秒內點擊範圍縮小，觸碰須更加精準。'),s:TX('入門與簡單難度不出現縮小道具。'),btn:1}
     :{t:TX('失誤將扣除生命值，生命值歸零即挑戰失敗；擊中可回復生命值。'),s:TX('入門至普通：完美 +2、極佳 +1、良好 +1；困難：良好不回復；專家：僅完美 +1。難度越高，失誤扣除的生命值越多。教學期間不扣除生命值。'),btn:1};
 }
 function tutStart(k,b,o){
@@ -1785,7 +1785,7 @@ function drawTutHold(x){
         let py=dn?Math.max(ay+Ro+12,b.y+BR+16.5):Math.min(ay-Ro-12,b.y-BR-16.5);
         if(py-12<FR.y+2||py+12>FR.y+FR.h-2){const sx=b.x>FR.x+FR.w/2?-1:1;return tutPill(x,b.x+sx*(Math.max(Ro,BR)+4+w/2),clamp(ay,FR.y+14,FR.y+FR.h-14),txt,hot)}
         return tutPill(x,b.x,py,txt,hot)};
-      h.pl=[lab(TX('點這裡↓'),up,false),lab(TX('點這裡↑'),!up,true)];h.halo=[b.x,ty,mr+2.5];for(const p of h.pl){box.x0=Math.min(box.x0,p[0]-6);box.y0=Math.min(box.y0,p[1]-6);box.x1=Math.max(box.x1,p[2]+6);box.y1=Math.max(box.y1,p[3]+6)}}   // the explanation box keeps clear of the labels too
+      h.pl=[lab(TX('觸碰此處↓'),up,false),lab(TX('觸碰此處↑'),!up,true)];h.halo=[b.x,ty,mr+2.5];for(const p of h.pl){box.x0=Math.min(box.x0,p[0]-6);box.y0=Math.min(box.y0,p[1]-6);box.x1=Math.max(box.x1,p[2]+6);box.y1=Math.max(box.y1,p[3]+6)}}   // the explanation box keeps clear of the labels too
 
   }
   if(h.tp){const k=(now-h.tp.t)/450;if(k<1){x.strokeStyle='rgba(255,140,140,'+(.9*(1-k))+')';x.lineWidth=3;x.beginPath();x.arc(h.tp.x,h.tp.y,8+k*26,0,6.2832);x.stroke()}}
@@ -1821,8 +1821,8 @@ function drawTutHold(x){
   if(sl.length)ly+=4;
   x.font=(T.need?'800 ':'400 ')+(T.need?15:14)*fs+'px '+FF;x.fillStyle=T.need?'#ffd36b':'#aab4e0';
   for(const l of sl){x.fillText(l,bx+pad,ly);ly+=20*fs}
-  if(err){x.font='800 15px '+FF;const ew=x.measureText(TX('再試一次')).width+28,ex=bx+bw/2,ey=Math.max(16,by-20);   // a red tag on the box's top edge
-    rr(x,ex-ew/2,ey-14,ew,28,14);x.fillStyle='#ff6b6b';x.fill();x.fillStyle='#2a0505';x.textAlign='center';x.textBaseline='middle';x.fillText(TX('再試一次'),ex,ey+.5);x.textAlign='left';x.textBaseline='alphabetic'}
+  if(err){x.font='800 15px '+FF;const ew=x.measureText(TX('請再試一次')).width+28,ex=bx+bw/2,ey=Math.max(16,by-20);   // a red tag on the box's top edge
+    rr(x,ex-ew/2,ey-14,ew,28,14);x.fillStyle='#ff6b6b';x.fill();x.fillStyle='#2a0505';x.textAlign='center';x.textBaseline='middle';x.fillText(TX('請再試一次'),ex,ey+.5);x.textAlign='left';x.textBaseline='alphabetic'}
   if(T.btn){const bwd=Math.min(130,mw),bxx=bx+bw-pad-bwd,byy=by+bh-pad-38+4;h.btn={x:bxx,y:byy,w:bwd,h:38};
     rr(x,bxx,byy,bwd,38,19);x.fillStyle='#ffd36b';x.fill();x.fillStyle='#241a00';x.font='800 16px '+FF;x.textAlign='center';x.textBaseline='middle';x.fillText(TX('確定'),bxx+bwd/2,byy+19.5)}
   else h.btn=null;
@@ -2918,7 +2918,7 @@ let FCP=false;
 function fcShow(s){
   if(!FCP||lsGet('ppl-first-clear'))return;FCP=false;lsSet('ppl-first-clear','1');
   const up=!!(s&&s.from&&s.lv>s.from.lv),nx=mode==='normal'&&si+1<SONGS.length&&unlocked(si+1);
-  $('#fcK').textContent=TX('首次通關');$('#fcB').textContent=up?TX('升到 {lv}',{lv:lvTxt(s.lv)}):TX('恭喜完成第一次通關。');$('#fcB').hidden=false;$('#fcB').classList.toggle('msg',!up);   // without level data the card still says something (U-26)
+  $('#fcK').textContent=TX('首次通關');$('#fcB').textContent=up?TX('升到 {lv}',{lv:lvTxt(s.lv)}):TX('恭喜完成首次通關。');$('#fcB').hidden=false;$('#fcB').classList.toggle('msg',!up);   // without level data the card still says something (U-26)
   $('#fcGo').textContent=nx?TX('前往下一關'):TX('確定');$('#fcl').classList.remove('hidden');
 }
 $('#fcGo').onclick=()=>{$('#fcl').classList.add('hidden');lvUpClose();
@@ -4583,7 +4583,7 @@ function skyCardShow(i,cname){
     DORD.forEach(k=>{const df=DIFFS[k],tr=add('tr','',null,tb),p=v.per[k];add('td','',df.n,tr);const td=add('td','',p?p.r+' · '+p.s.toLocaleString():v.old&&!k?TX('已通關'):TX('未通關'),tr);td.style.color=p?(p.r==='SSS'?'':RANK_COL[p.r]):v.old&&!k?'#cfe6ff':'#8a93c0';if(p&&p.r==='SSS')td.className='rsss'});
   }else if(fullLocked(i)){
     add('p','',TX('這首是完整版曲目。')).style.margin='10px 0';
-    const row=add('div','row');add('button','pri',TX('取得完整版'),row).onclick=()=>{skyClose(true);openFullShop(()=>skyOpen('home'))};   // back from the shop returns to the sky
+    const row=add('div','row');add('button','pri',TX('取得完整版'),row).onclick=()=>{const S=window.PPLSHOP;if(!APP&&S&&S.mode&&S.mode()==='web'){openFullShop();return}skyClose(true);openFullShop(()=>skyOpen('home'))};   // the web version only explains (stays on the sky); the app returns to the sky from the shop   // back from the shop returns to the sky
   }else{
     const c=CON_OF[i],need=c[1]+1-conCleared(c[0]);
     add('p','',TX('在「{con}」再通過 {n} 首曲目後開放。',{con:CONS[c[0]].name,n:need})).style.margin='10px 0';
@@ -4847,7 +4847,7 @@ function navTap(sel,fn){
   el.addEventListener('touchend',e=>{if(!down)return;down=false;const t=e.changedTouches[0],r=el.getBoundingClientRect();
     if(!t||t.clientX<r.left-8||t.clientX>r.right+8||t.clientY<r.top-8||t.clientY>r.bottom+8)return;e.preventDefault();fn()},{passive:false});
 }
-navTap('#frX',frClose);navTap('#lbX',lbClose);navTap('#bBack',()=>{if(RSEL&&RSEL.on){duelLeave();duelOpen()}else showHome()});   // leaving a room returns to the online lobbynavTap('#bSetC',closeSet);
+navTap('#frX',frClose);navTap('#lbX',lbClose);navTap('#bBack',()=>{if(RSEL&&RSEL.on){duelLeave();duelOpen()}else showHome()});navTap('#bSetC',closeSet);   // leaving a room returns to the online lobby
 navTap('#dX',()=>{if(DU.ws){duelLeave()}else{mpRestore();$('#duel').classList.add('hidden');showHome()}});
 addEventListener('resize',layout);
 if(window.visualViewport)visualViewport.addEventListener('resize',layout);
