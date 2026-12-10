@@ -827,6 +827,7 @@ button:where(:not(.tog,.vial,.xbtn,.skyHint))::after{content:"";position:absolut
 @keyframes achIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.achNote{animation:none}}
 @media (max-height:430px){.shPv{gap:4px;padding:6px}.shPv canvas.big,.shPv .big{aspect-ratio:19/7}.shPv .btns{flex-direction:row;flex-wrap:wrap;gap:4px;padding-top:2px}.shPv .btns button{flex:1 1 auto;width:auto;min-height:30px}.shPv .kp{min-height:26px}}   /* a phone on its side (852x393): the whole info panel of a theme, its switch and both buttons, fits without scrolling (the two buttons share a row) */
+@media (max-height:430px) and (max-width:700px){.shPv canvas.big,.shPv .big{aspect-ratio:19/5}.shPv .d{line-height:1.3}}   /* iPhone SE on its side (667x375): English theme text is longer, so the preview gets shorter */
 @media (max-height:400px){.shBody{gap:8px}.shPv .d{font-size:var(--f-xs);line-height:1.4}.shPv .btns button{min-height:var(--bh-s)}}
 
 /* ---- level and light (game.js, "level and light"): light has its own colour; the badge changes colour every 10 levels ---- */

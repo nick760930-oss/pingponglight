@@ -120,7 +120,7 @@ function initAudio(force){
   if(AC){unlockAudio();return}
   try{
     AC=new(window.AudioContext||window.webkitAudioContext)();
-    master=AC.createGain();master.gain.value=bugOn()?0:MASTER_G;   // stays quiet while the report form is open
+    master=AC.createGain();master.gain.value=MASTER_G;   // the music keeps playing while the report form is open (1.1)
     const comp=AC.createDynamicsCompressor();
     comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.25;
     const lim=AC.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;
@@ -583,9 +583,9 @@ let diPref=null;   // the player's own difficulty, kept while a reward song hold
 function diSync(){const f=fixDi(si);if(f!=null){if(diPref==null)diPref=di;di=f}else if(diPref!=null){di=diPref;diPref=null}}
 // the full-version lock: outside the free test period, each regular constellation plays only its first 30% (rounded up) until the full version is owned (shop.js: PPLSHOP.mode / ownsFull, read at call time)
 const fullLocked=i=>{const S=window.PPLSHOP;if(!S||isRw(i)||!CON_OF[i]||!S.lockOn()||S.ownsFull()||cleared(i))return false;const c=CON_OF[i];return c[1]>=openN(c[0])};   // a cleared song is never held back by the full-version lock (cleared(i) above)
-const openFullShop=()=>{if(RSEL.on){toast(TX('這首是完整版曲目，離開房間後可以在商城取得完整版'));return}   // in a room: stay in it (leaving the screen without duelLeave would keep the connection open)
+const openFullShop=back=>{if(RSEL.on){toast(TX('這首是完整版曲目，離開房間後可以在商城取得完整版'));return}   // in a room: stay in it (leaving the screen without duelLeave would keep the connection open)
   if(window.PPLSHOP){if(!APP&&window.PPLSHOP.mode&&window.PPLSHOP.mode()==='web'){toast(TX('這首是完整版曲目。完整版請在 iOS App 內取得；網頁版僅開放每個星座前 30% 的曲目，可免費遊玩。'));return}   // the web version has no shop: say so here instead of leaving the song page (U-17)
-    const fromMenu=!$('#menu').classList.contains('hidden');showHome();window.PPLSHOP.openCat('full');if(fromMenu)NAVRET=()=>showSelect()}};   // back from the shop returns to the song list, not the home screen
+    const fromMenu=!$('#menu').classList.contains('hidden');showHome();window.PPLSHOP.openCat('full');if(typeof back==='function')NAVRET=back;else if(fromMenu)NAVRET=()=>showSelect()}};   // back from the shop returns to the song list, not the home screen
 const unlocked=i=>{if(isRw(i))return rwOpen(CONS[CON_OF[i][0]]);if(cleared(i))return true;if(fullLocked(i))return false;if(!LOCKS)return true;const c=CON_OF[i];return !c||c[1]<1+conCleared(c[0])};   // a cleared song is always open (also without the full version: the full-version lock only holds back songs not yet cleared); only the first song of each constellation is open at the start; each song cleared there opens one more
 const TIERS=[
   {n:TX('完美'),hue:48,m:3,ring:3,part:28,shake:5,vol:.4},
@@ -1618,18 +1618,18 @@ function drawAttract(x){
    A touch that answers stop 1/2/3 is settled as a PERFECT hit at once, with the touch's up/down offset (the ball is already on the line). Before such a stop a touch is ignored (tutSoon). */
 const TUT_ITEMS=['shield','star','big','small'];
 function tutTexts(k){
-  const UD=TX('觸碰光球上方，光球往下彈；觸碰下方，光球往上彈。');
-  return k===10?{t:TX('左右兩條亮線是擊球線。光球碰到擊球線的那一刻，請點光球。'),s:TX('上下兩邊是牆，光球碰到會反彈。'),btn:1}
-    :k===0?{t:TX('光球碰到亮起的擊球線時，外圈會縮到光球上，那一瞬間就是節拍。'),s:TX('現在，請點光球')}
-    :k===1?{t:UD,s:TX('這一拍，請觸碰光球上方'),need:'up'}
-    :k===2?{t:UD,s:TX('這一拍，請觸碰光球下方'),need:'down'}
-    :k===3?{t:TX('判定越準、球速越快、連擊越長，得分越高。'),s:'',btn:1}
-    :k===4?{t:TX('光球撞到隕石會照物理反彈，但仍會準時碰到擊球線。'),s:TX('距離節拍太近時，光球會直接穿過隕石'),btn:1}
-    :k===5?{t:TX('護盾：光球穿過就能取得，可抵銷一次失誤，而且可以累積。'),s:TX('持有護盾時，光球外圍會有一圈光環'),btn:1}
-    :k===6?{t:TX('星星：光球穿過就能取得，之後 8 秒內得分加倍。'),s:'',btn:1}
-    :k===7?{t:TX('放大：光球穿過就能取得，之後 9 秒內點擊範圍變大，更容易觸碰。'),s:'',btn:1}
-    :k===8?{t:TX('縮小：光球穿過就能取得，之後 9 秒內點擊範圍變小，觸碰需更精準。'),s:TX('入門與簡單難度不會出現'),btn:1}
-    :{t:TX('失誤會扣生命值，歸零就挑戰失敗；擊中可以回復生命值。'),s:TX('入門～普通：完美 +2、極佳 +1、良好 +1；困難：良好不回復；專家：僅有完美 +1。難度越高，失誤扣得越多。教學中不扣生命值。'),btn:1};
+  const UD=TX('觸碰光球上方時，光球將向下反彈；觸碰下方時，光球將向上反彈。');
+  return k===10?{t:TX('左右兩側的亮線為擊球線。光球觸及擊球線的瞬間，請點擊光球。'),s:TX('上下兩側為牆面，光球觸及後將會反彈。'),btn:1}
+    :k===0?{t:TX('光球觸及亮起的擊球線時，外圈將收縮至光球上，該瞬間即為節拍。'),s:TX('現在，請點擊光球。')}
+    :k===1?{t:UD,s:TX('本拍請觸碰光球上方。'),need:'up'}
+    :k===2?{t:UD,s:TX('本拍請觸碰光球下方。'),need:'down'}
+    :k===3?{t:TX('判定越精準、球速越快、連擊越長，得分越高。'),s:'',btn:1}
+    :k===4?{t:TX('光球撞擊隕石時將依物理規律反彈，但仍會準時觸及擊球線。'),s:TX('距離節拍過近時，光球將直接穿過隕石。'),btn:1}
+    :k===5?{t:TX('護盾：光球穿過即可取得，可抵銷一次失誤，並可累積。'),s:TX('持有護盾時，光球外圍將顯示一圈光環。'),btn:1}
+    :k===6?{t:TX('星星：光球穿過即可取得，其後 8 秒內得分加倍。'),s:'',btn:1}
+    :k===7?{t:TX('放大：光球穿過即可取得，其後 9 秒內點擊範圍擴大，較易觸碰。'),s:'',btn:1}
+    :k===8?{t:TX('縮小：光球穿過即可取得，其後 9 秒內點擊範圍縮小，觸碰須更加精準。'),s:TX('入門與簡單難度不會出現縮小道具。'),btn:1}
+    :{t:TX('失誤將扣除生命值，生命值歸零即挑戰失敗；擊中可回復生命值。'),s:TX('入門至普通：完美 +2、極佳 +1、良好 +1；困難：良好不回復；專家：僅完美 +1。難度越高，失誤扣除的生命值越多。教學期間不扣除生命值。'),btn:1};
 }
 function tutStart(k,b,o){
   tutDn[k]=1;tutN++;tutLast=resolved;if(k===9)tutMiss=false;
@@ -1740,7 +1740,7 @@ function tutK10Pills(x,box){const h=tutHold;h.wp=[];h.lp=[];
         const up=box[1]-6-12,dn=box[1]+box[3]+6+12;
         if(up>=FR.y+14)py=up;else if(dn<=FR.y+FR.h-14)py=dn}
       h.lp.push(tutPill(x,px,py,t,2))}}
-  {const t=TX('牆（會反彈）'),w=x.measureText(t).width+18;
+  {const t=TX('牆面（反彈）'),w=x.measureText(t).width+18;
     for(const py of [FR.y+20,FR.y+FR.h-20]){
       let px=FR.x+FR.w/2;
       if(hit(0,[px-w/2-4,py-14,px+w/2+4,py+14])){
@@ -1854,7 +1854,7 @@ function draw(){
     ctx.fillStyle='#e8ecff';ctx.fillText(cdTx,FR.x+FR.w/2,cdT+(ldTx?19:22),cdW-16);
     if(ldTx){ctx.fillStyle='#a9b2dc';ctx.font='400 11px '+FF;ctx.fillText(ldTx,FR.x+FR.w/2,cdT+33,cdW-16)}}
   else if(st==='ready'&&instLoad.busy){ctx.fillStyle='#e8ecff';ctx.font='700 19px '+FF;ctx.fillText(TX('載入樂器音色⋯ {pct}%',{pct:(instLoad.total?Math.round(instLoad.n/instLoad.total*100):0)}),scx,FR.y+FR.h/2+BR*6,smw)}
-  else if(st==='ready'){ctx.fillStyle='#e8ecff';ctx.font='700 19px '+FF;ctx.fillText(TX('點擊畫面開始（含 3 拍預備）'),scx,FR.y+FR.h/2+BR*6,smw);ctx.fillStyle='#8a93c0';ctx.font='400 13px '+FF;ctx.fillText(TX('光球在節拍碰到亮起的擊球線時，請點光球。'),scx,FR.y+FR.h/2+BR*6+24,smw)}
+  else if(st==='ready'){ctx.fillStyle='#e8ecff';ctx.font='700 19px '+FF;ctx.fillText(TX('點擊畫面開始（含 3 拍預備）'),scx,FR.y+FR.h/2+BR*6,smw);ctx.fillStyle='#8a93c0';ctx.font='400 13px '+FF;ctx.fillText(TX('光球將於節拍時觸及亮起的擊球線，請於該瞬間點擊光球。'),scx,FR.y+FR.h/2+BR*6+24,smw)}
   if(st==='play'&&G()<LEADIN&&!paused){const n=Math.ceil((LEADIN-G())/.5);if(n<=3&&n>=1){ctx.fillStyle='rgba(232,236,255,.55)';ctx.font='800 '+Math.round(Math.min(FR.h*.3,90))+'px '+FF;ctx.fillText(String(n),scx,FR.y+FR.h*.62)}}
   if(st==='play'&&AC&&AC.state!=='running'&&!paused){ctx.fillStyle='#ffb86b';ctx.font='700 15px '+FF;ctx.fillText(TX('聲音未啟用：請點擊畫面，並確認裝置未開啟靜音。'),FR.x+FR.w/2,FR.y+FR.h-12,Math.max(120,Math.min(smw,FR.w-16)))}   // inside the field, not the whole screen: in a race the standings sit beside it (U-24)
   if(mode==='duel'&&(st==='play'||st==='over'||st==='done'))drawDuel(ctx);
@@ -2743,7 +2743,7 @@ async function roomInviteOpen(){
     h+='<div class="qb"><button class="sm" data-shl="1">'+TX('分享邀請連結')+'</button></div>';   // for someone who is not a friend yet: the room's link (with my invitation code when I have one)
     q.innerHTML=h;
   };
-  draw();q.onclick=async e=>{if(e.target.closest('[data-shl]')){shareLink(SITE+'?room='+DU.code+(INV.d?'&inv='+INV.d.code:''));return}const b=e.target.closest('button[data-iv]');if(!b||b.disabled)return;const id=+b.dataset.iv,f=FD.list&&FD.list.friends.find(x=>x.id===id);
+  draw();q.onclick=async e=>{if(e.target.closest('[data-shl]')){shareLink(SITE+'?room='+DU.code+((INV.d&&INV.d.code)||ivClean(lsGet('ppl-inv-code'))?'&inv='+((INV.d&&INV.d.code)||ivClean(lsGet('ppl-inv-code'))):''));return}const b=e.target.closest('button[data-iv]');if(!b||b.disabled)return;const id=+b.dataset.iv,f=FD.list&&FD.list.friends.find(x=>x.id===id);
     b.disabled=true;b.textContent=TX('傳送中⋯');const C=DU.cfg;
     const ask=!!(f&&f.push===1),j=await api('/fr/invite',Object.assign({pk:pkey(),id,room:DU.code,song:C.song||SONGS[si].key,d:C.di|0,v:2},ask?{push:true}:{}));
     if(j.ok&&j.delivered){if(DU.invited.code!==DU.code)DU.invited={code:DU.code,ids:{}};DU.invited.ids[id]=1;toast(TX('已邀請 {name}',{name:f?f.name:TX('好友@@person')}))}
@@ -3098,7 +3098,8 @@ function ivClose(){$('#ivDlg').classList.add('hidden')}
 $('#frInv').onclick=ivOpen;$('#ivX').onclick=ivClose;$('#ivDlg').addEventListener('click',e=>{if(e.target.id==='ivDlg')ivClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ivOn()&&$('#docv').classList.contains('hidden'))ivClose()});
 async function shareLink(url){   // the system share sheet (the app, or a browser that has one); otherwise the link is copied
-  try{if(APP){await capCall('Share','share',{title:'PingPongLight',url});return}
+  if(APP){try{await capCall('Share','share',{title:'PingPongLight',url})}catch(e){}return}   // cancelling the sheet rejects: nothing more to do
+  try{
     if(navigator.share){await navigator.share({title:'PingPongLight',url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);toast(TX('已複製邀請連結'))}catch(e){toast(url)}}
 
@@ -3488,7 +3489,7 @@ function lvLightTick(lt,h){   // every second: only the numbers and the vial lev
 function lvLightHTML(s,L){
   if(!s||!L)return '<span class="off">'+TX('離線中，暫時無法顯示等級')+'</span>';
   const pct=Math.min(100,L.nat/L.cap*100);
-  return '<button class="vial'+(L.full?' full':'')+'"'+(lvCanBuy()?' data-xb="1"':' tabindex="-1"')+' aria-label="'+TX('光能')+'"><i class="vf" style="height:'+pct.toFixed(0)+'%"></i></button>'
+  return (lvCanBuy()?'<button class="vial'+(L.full?' full':'')+'" data-xb="1" aria-label="'+TX('光能')+'"><i class="vf" style="height:'+pct.toFixed(0)+'%"></i></button>':'<span class="vial'+(L.full?' full':'')+'" role="img" aria-label="'+TX('光能')+'"><i class="vf" style="height:'+pct.toFixed(0)+'%"></i></span>')   // the web version cannot buy light: the vial is only a picture
     +'<span class="tx"><b class="lgt">'+LI+L.total+' <em>'+TX('可用光能')+'</em></b>'   // v69: the big number is all the light that can be spent; where it comes from is the line below (no "+90" beside it)
     +'<span class="lsub"><i>'+(L.paid+L.sub>0?TX('{a} / {b}（{c}）',{a:L.nat,b:L.cap,c:L.paid+L.sub}):L.nat+' / '+L.cap)+'</i>'+(L.full?'':'<i>'+TX('{t} 後回復 1 點',{t:mmss(L.next/1000)})+'</i>')   // natural / cap, then (bought + pass) only when there is any; natural light is spent first
     +'<span>'+TX('今日光能用量 {x} / {y}',{x:L.spent,y:L.dayCap})+(LV.off?' · <span class="off">'+TX('離線')+'</span>':'')+'</span></span></span>'
@@ -4035,7 +4036,7 @@ function frOpen(){
   if(FD.pend){$('#frIn').value=fcode(FD.pend);FD.pend='';$('#frMsg').textContent=TX('已帶入好友碼，請按「送出」。')}
   frLoad();clearInterval(FD.poll);FD.poll=setInterval(()=>{if(frIsOpen()&&!document.hidden)frLoad()},15000);
 }
-function frClose(){clearInterval(FD.poll);dmClose();showHome()}
+function frClose(){clearInterval(FD.poll);dmClose();ivClose();showHome()}
 async function frLoad(){
   const j=await api('/fr/list',{pk:pkey()});
   if(j.error){if(frIsOpen()&&!FD.list)$('#frList').innerHTML='<div class="lbmsg">'+(j.error==='noname'?TX('請先設定暱稱。'):TX('目前無法連線至伺服器，請稍後再試。'))+'</div>';return false}
@@ -4582,7 +4583,7 @@ function skyCardShow(i,cname){
     DORD.forEach(k=>{const df=DIFFS[k],tr=add('tr','',null,tb),p=v.per[k];add('td','',df.n,tr);const td=add('td','',p?p.r+' · '+p.s.toLocaleString():v.old&&!k?TX('已通關'):TX('未通關'),tr);td.style.color=p?(p.r==='SSS'?'':RANK_COL[p.r]):v.old&&!k?'#cfe6ff':'#8a93c0';if(p&&p.r==='SSS')td.className='rsss'});
   }else if(fullLocked(i)){
     add('p','',TX('這首是完整版曲目。')).style.margin='10px 0';
-    const row=add('div','row');add('button','pri',TX('取得完整版'),row).onclick=()=>{skyClose(true);openFullShop()};
+    const row=add('div','row');add('button','pri',TX('取得完整版'),row).onclick=()=>{skyClose(true);openFullShop(()=>skyOpen('home'))};   // back from the shop returns to the sky
   }else{
     const c=CON_OF[i],need=c[1]+1-conCleared(c[0]);
     add('p','',TX('在「{con}」再通過 {n} 首曲目後開放。',{con:CONS[c[0]].name,n:need})).style.margin='10px 0';
@@ -4846,7 +4847,7 @@ function navTap(sel,fn){
   el.addEventListener('touchend',e=>{if(!down)return;down=false;const t=e.changedTouches[0],r=el.getBoundingClientRect();
     if(!t||t.clientX<r.left-8||t.clientX>r.right+8||t.clientY<r.top-8||t.clientY>r.bottom+8)return;e.preventDefault();fn()},{passive:false});
 }
-navTap('#frX',frClose);navTap('#lbX',lbClose);navTap('#bBack',()=>{if(RSEL&&RSEL.on)duelLeave();else showHome()});navTap('#bSetC',closeSet);
+navTap('#frX',frClose);navTap('#lbX',lbClose);navTap('#bBack',()=>{if(RSEL&&RSEL.on){duelLeave();duelOpen()}else showHome()});   // leaving a room returns to the online lobbynavTap('#bSetC',closeSet);
 navTap('#dX',()=>{if(DU.ws){duelLeave()}else{mpRestore();$('#duel').classList.add('hidden');showHome()}});
 addEventListener('resize',layout);
 if(window.visualViewport)visualViewport.addEventListener('resize',layout);

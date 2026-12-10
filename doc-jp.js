@@ -1,0 +1,2 @@
+// The Japanese law notice in a document page is only for readers in Japan: elsewhere the marked parts are removed (the game's own viewer does the same).
+(function(){try{var L=[navigator.language].concat(navigator.languages?Array.prototype.slice.call(navigator.languages):[]),jp=/^ja/i.test(document.documentElement.lang||'')||L.some(function(l){return /(^ja($|-))|-JP$/i.test(String(l||''))});if(!jp)Array.prototype.forEach.call(document.querySelectorAll('[data-jp]'),function(e){e.remove()})}catch(e){}})();

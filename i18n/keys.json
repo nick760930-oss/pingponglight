@@ -59,7 +59,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1260"
+    "index.html:1261"
    ]
   },
   {
@@ -67,7 +67,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1260"
+    "index.html:1261"
    ]
   },
   {
@@ -75,7 +75,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1260"
+    "index.html:1261"
    ]
   },
   {
@@ -83,7 +83,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1260"
+    "index.html:1261"
    ]
   },
   {
@@ -91,7 +91,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1260"
+    "index.html:1261"
    ]
   },
   {
@@ -234,7 +234,7 @@
    "id": "新手教學",
    "at": [
     "game.js:676",
-    "index.html:1179"
+    "index.html:1180"
    ]
   },
   {
@@ -276,8 +276,8 @@
    "at": [
     "game.js:736",
     "cosmetics.js:969",
-    "index.html:1154",
-    "index.html:1168"
+    "index.html:1155",
+    "index.html:1169"
    ]
   },
   {
@@ -296,8 +296,8 @@
    "id": "離開",
    "at": [
     "game.js:756",
-    "index.html:1253",
-    "index.html:1298"
+    "index.html:1254",
+    "index.html:1299"
    ]
   },
   {
@@ -317,8 +317,8 @@
    "at": [
     "game.js:804",
     "game.js:2732",
-    "game.js:3613",
-    "game.js:3683"
+    "game.js:3614",
+    "game.js:3684"
    ]
   },
   {
@@ -403,7 +403,7 @@
    "id": "通關",
    "at": [
     "game.js:1080",
-    "game.js:3188"
+    "game.js:3189"
    ]
   },
   {
@@ -465,15 +465,15 @@
    "id": "最高連擊",
    "at": [
     "game.js:1092",
-    "game.js:3187",
-    "index.html:1356"
+    "game.js:3188",
+    "index.html:1357"
    ]
   },
   {
    "id": "精準度",
    "at": [
     "game.js:1092",
-    "index.html:1356"
+    "index.html:1357"
    ]
   },
   {
@@ -523,15 +523,15 @@
    "at": [
     "game.js:1103",
     "game.js:2295",
-    "game.js:3802",
-    "index.html:1206"
+    "game.js:3803",
+    "index.html:1207"
    ]
   },
   {
    "id": "下一關",
    "at": [
     "game.js:1103",
-    "index.html:1249"
+    "index.html:1250"
    ]
   },
   {
@@ -552,21 +552,21 @@
    "id": "再挑戰一次",
    "at": [
     "game.js:1109",
-    "index.html:1249"
+    "index.html:1250"
    ]
   },
   {
    "id": "返回主畫面",
    "at": [
     "game.js:1109",
-    "index.html:1286"
+    "index.html:1287"
    ]
   },
   {
    "id": "關卡選擇",
    "at": [
     "game.js:1109",
-    "index.html:1249"
+    "index.html:1250"
    ]
   },
   {
@@ -574,7 +574,7 @@
    "at": [
     "game.js:1116",
     "game.js:2945",
-    "game.js:3627"
+    "game.js:3628"
    ]
   },
   {
@@ -583,7 +583,7 @@
     "game.js:1116",
     "game.js:2945",
     "game.js:3068",
-    "game.js:3426"
+    "game.js:3427"
    ]
   },
   {
@@ -642,109 +642,109 @@
    ]
   },
   {
-   "id": "觸碰光球上方，光球往下彈；觸碰下方，光球往上彈。",
+   "id": "觸碰光球上方時，光球將向下反彈；觸碰下方時，光球將向上反彈。",
    "at": [
     "game.js:1621"
    ]
   },
   {
-   "id": "左右兩條亮線是擊球線。光球碰到擊球線的那一刻，請點光球。",
+   "id": "左右兩側的亮線為擊球線。光球觸及擊球線的瞬間，請點擊光球。",
    "at": [
     "game.js:1622"
    ]
   },
   {
-   "id": "上下兩邊是牆，光球碰到會反彈。",
+   "id": "上下兩側為牆面，光球觸及後將會反彈。",
    "at": [
     "game.js:1622"
    ]
   },
   {
-   "id": "光球碰到亮起的擊球線時，外圈會縮到光球上，那一瞬間就是節拍。",
+   "id": "光球觸及亮起的擊球線時，外圈將收縮至光球上，該瞬間即為節拍。",
    "at": [
     "game.js:1623"
    ]
   },
   {
-   "id": "現在，請點光球",
+   "id": "現在，請點擊光球。",
    "at": [
     "game.js:1623"
    ]
   },
   {
-   "id": "這一拍，請觸碰光球上方",
+   "id": "本拍請觸碰光球上方。",
    "at": [
     "game.js:1624"
    ]
   },
   {
-   "id": "這一拍，請觸碰光球下方",
+   "id": "本拍請觸碰光球下方。",
    "at": [
     "game.js:1625"
    ]
   },
   {
-   "id": "判定越準、球速越快、連擊越長，得分越高。",
+   "id": "判定越精準、球速越快、連擊越長，得分越高。",
    "at": [
     "game.js:1626"
    ]
   },
   {
-   "id": "光球撞到隕石會照物理反彈，但仍會準時碰到擊球線。",
+   "id": "光球撞擊隕石時將依物理規律反彈，但仍會準時觸及擊球線。",
    "at": [
     "game.js:1627"
    ]
   },
   {
-   "id": "距離節拍太近時，光球會直接穿過隕石",
+   "id": "距離節拍過近時，光球將直接穿過隕石。",
    "at": [
     "game.js:1627"
    ]
   },
   {
-   "id": "護盾：光球穿過就能取得，可抵銷一次失誤，而且可以累積。",
+   "id": "護盾：光球穿過即可取得，可抵銷一次失誤，並可累積。",
    "at": [
     "game.js:1628"
    ]
   },
   {
-   "id": "持有護盾時，光球外圍會有一圈光環",
+   "id": "持有護盾時，光球外圍將顯示一圈光環。",
    "at": [
     "game.js:1628"
    ]
   },
   {
-   "id": "星星：光球穿過就能取得，之後 8 秒內得分加倍。",
+   "id": "星星：光球穿過即可取得，其後 8 秒內得分加倍。",
    "at": [
     "game.js:1629"
    ]
   },
   {
-   "id": "放大：光球穿過就能取得，之後 9 秒內點擊範圍變大，更容易觸碰。",
+   "id": "放大：光球穿過即可取得，其後 9 秒內點擊範圍擴大，較易觸碰。",
    "at": [
     "game.js:1630"
    ]
   },
   {
-   "id": "縮小：光球穿過就能取得，之後 9 秒內點擊範圍變小，觸碰需更精準。",
+   "id": "縮小：光球穿過即可取得，其後 9 秒內點擊範圍縮小，觸碰須更加精準。",
    "at": [
     "game.js:1631"
    ]
   },
   {
-   "id": "入門與簡單難度不會出現",
+   "id": "入門與簡單難度不會出現縮小道具。",
    "at": [
     "game.js:1631"
    ]
   },
   {
-   "id": "失誤會扣生命值，歸零就挑戰失敗；擊中可以回復生命值。",
+   "id": "失誤將扣除生命值，生命值歸零即挑戰失敗；擊中可回復生命值。",
    "at": [
     "game.js:1632"
    ]
   },
   {
-   "id": "入門～普通：完美 +2、極佳 +1、良好 +1；困難：良好不回復；專家：僅有完美 +1。難度越高，失誤扣得越多。教學中不扣生命值。",
+   "id": "入門至普通：完美 +2、極佳 +1、良好 +1；困難：良好不回復；專家：僅完美 +1。難度越高，失誤扣除的生命值越多。教學期間不扣除生命值。",
    "at": [
     "game.js:1632"
    ]
@@ -757,7 +757,7 @@
    ]
   },
   {
-   "id": "牆（會反彈）",
+   "id": "牆面（反彈）",
    "at": [
     "game.js:1743"
    ]
@@ -780,7 +780,7 @@
     "game.js:1827",
     "game.js:2922",
     "game.js:3078",
-    "game.js:3860"
+    "game.js:3861"
    ]
   },
   {
@@ -803,7 +803,7 @@
    ]
   },
   {
-   "id": "光球在節拍碰到亮起的擊球線時，請點光球。",
+   "id": "光球將於節拍時觸及亮起的擊球線，請於該瞬間點擊光球。",
    "at": [
     "game.js:1857"
    ]
@@ -834,7 +834,7 @@
    "at": [
     "game.js:1946",
     "game.js:1948",
-    "index.html:1155"
+    "index.html:1156"
    ]
   },
   {
@@ -871,7 +871,7 @@
    "id": "重新整理",
    "at": [
     "game.js:1977",
-    "index.html:1277"
+    "index.html:1278"
    ]
   },
   {
@@ -879,7 +879,7 @@
    "at": [
     "game.js:1995",
     "game.js:2849",
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
@@ -910,7 +910,7 @@
    "id": "開始配對",
    "at": [
     "game.js:2009",
-    "index.html:1273"
+    "index.html:1274"
    ]
   },
   {
@@ -959,7 +959,7 @@
    "id": "選曲中",
    "at": [
     "game.js:2031",
-    "game.js:4063"
+    "game.js:4064"
    ]
   },
   {
@@ -972,7 +972,7 @@
    "id": "查詢太頻繁，稍後會自動更新。",
    "at": [
     "game.js:2033",
-    "game.js:3728"
+    "game.js:3729"
    ]
   },
   {
@@ -1033,7 +1033,7 @@
    "id": "您已和 {name} 成為好友",
    "at": [
     "game.js:2106",
-    "game.js:3856"
+    "game.js:3857"
    ]
   },
   {
@@ -1047,7 +1047,7 @@
    "id": "已送出好友邀請",
    "at": [
     "game.js:2106",
-    "game.js:4197"
+    "game.js:4198"
    ]
   },
   {
@@ -1079,7 +1079,7 @@
    "at": [
     "game.js:2162",
     "game.js:2163",
-    "index.html:1270"
+    "index.html:1271"
    ]
   },
   {
@@ -1456,7 +1456,7 @@
    "id": "選曲",
    "at": [
     "game.js:2193",
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
@@ -1537,7 +1537,7 @@
     "game.js:2250",
     "game.js:2835",
     "game.js:2870",
-    "game.js:3623"
+    "game.js:3624"
    ]
   },
   {
@@ -1562,7 +1562,7 @@
    "id": "快速發言",
    "at": [
     "game.js:2255",
-    "index.html:1206"
+    "index.html:1207"
    ]
   },
   {
@@ -1648,16 +1648,16 @@
    "at": [
     "game.js:2295",
     "cosmetics.js:973",
-    "index.html:1189"
+    "index.html:1190"
    ]
   },
   {
    "id": "返回",
    "at": [
     "game.js:2295",
-    "game.js:4072",
+    "game.js:4073",
     "cosmetics.js:973",
-    "index.html:1189"
+    "index.html:1190"
    ]
   },
   {
@@ -1666,7 +1666,7 @@
     "game.js:2321",
     "game.js:2545",
     "game.js:2631",
-    "game.js:3697"
+    "game.js:3698"
    ]
   },
   {
@@ -1813,14 +1813,14 @@
    "id": "分數",
    "at": [
     "game.js:2617",
-    "index.html:1356"
+    "index.html:1357"
    ]
   },
   {
    "id": "評級",
    "at": [
     "game.js:2617",
-    "game.js:3779"
+    "game.js:3780"
    ]
   },
   {
@@ -1894,8 +1894,8 @@
    "id": "經驗",
    "at": [
     "game.js:2647",
-    "game.js:3351",
-    "game.js:3377"
+    "game.js:3352",
+    "game.js:3378"
    ]
   },
   {
@@ -1963,7 +1963,7 @@
    "at": [
     "game.js:2721",
     "game.js:2723",
-    "index.html:1272"
+    "index.html:1273"
    ]
   },
   {
@@ -1997,8 +1997,8 @@
    "id": "離線@@status",
    "at": [
     "game.js:2739",
-    "game.js:4063",
-    "game.js:4189"
+    "game.js:4064",
+    "game.js:4190"
    ]
   },
   {
@@ -2011,24 +2011,24 @@
    "id": "對戰中",
    "at": [
     "game.js:2739",
-    "game.js:4063"
+    "game.js:4064"
    ]
   },
   {
    "id": "遊戲中",
    "at": [
     "game.js:2739",
-    "game.js:4063",
-    "game.js:4189",
-    "game.js:4776"
+    "game.js:4064",
+    "game.js:4190",
+    "game.js:4777"
    ]
   },
   {
    "id": "在線上",
    "at": [
     "game.js:2739",
-    "game.js:4063",
-    "game.js:4189"
+    "game.js:4064",
+    "game.js:4190"
    ]
   },
   {
@@ -2053,7 +2053,7 @@
    "id": "通知邀請",
    "at": [
     "game.js:2741",
-    "game.js:4192"
+    "game.js:4193"
    ]
   },
   {
@@ -2079,7 +2079,7 @@
    "id": "好友@@person",
    "at": [
     "game.js:2749",
-    "game.js:4237"
+    "game.js:4238"
    ]
   },
   {
@@ -2098,8 +2098,8 @@
    "id": "您與對方已非好友",
    "at": [
     "game.js:2751",
-    "game.js:3998",
-    "game.js:4018"
+    "game.js:3999",
+    "game.js:4019"
    ]
   },
   {
@@ -2118,36 +2118,36 @@
    "id": "歡迎來到 PingPongLight",
    "at": [
     "game.js:2833",
-    "index.html:1372"
+    "index.html:1373"
    ]
   },
   {
    "id": "暱稱",
    "at": [
     "game.js:2833",
-    "index.html:1332"
+    "index.html:1333"
    ]
   },
   {
    "id": "變更暱稱",
    "at": [
     "game.js:2834",
-    "game.js:4638",
-    "index.html:1332"
+    "game.js:4639",
+    "index.html:1333"
    ]
   },
   {
    "id": "請設定暱稱",
    "at": [
     "game.js:2834",
-    "index.html:1373"
+    "index.html:1374"
    ]
   },
   {
    "id": "暫不設定，離線遊玩",
    "at": [
     "game.js:2835",
-    "index.html:1382"
+    "index.html:1383"
    ]
   },
   {
@@ -2222,8 +2222,8 @@
    "at": [
     "game.js:2850",
     "game.js:3017",
-    "game.js:3615",
-    "game.js:3728"
+    "game.js:3616",
+    "game.js:3729"
    ]
   },
   {
@@ -2243,8 +2243,8 @@
    "at": [
     "game.js:2860",
     "shop.js:309",
-    "index.html:1184",
-    "index.html:1340"
+    "index.html:1185",
+    "index.html:1341"
    ]
   },
   {
@@ -2252,14 +2252,14 @@
    "at": [
     "game.js:2860",
     "shop.js:309",
-    "index.html:1340"
+    "index.html:1341"
    ]
   },
   {
    "id": "處理中⋯",
    "at": [
     "game.js:2867",
-    "index.html:1220"
+    "index.html:1221"
    ]
   },
   {
@@ -2322,7 +2322,7 @@
    "id": "查看排行榜",
    "at": [
     "game.js:2943",
-    "index.html:1243"
+    "index.html:1244"
    ]
   },
   {
@@ -2422,8 +2422,8 @@
    "id": "請先設定暱稱。",
    "at": [
     "game.js:3056",
-    "game.js:3944",
-    "game.js:4041"
+    "game.js:3945",
+    "game.js:4042"
    ]
   },
   {
@@ -2448,14 +2448,14 @@
    "id": "目前無法連線，請稍後再試。",
    "at": [
     "game.js:3066",
-    "game.js:3129"
+    "game.js:3130"
    ]
   },
   {
    "id": "讀取中⋯",
    "at": [
     "game.js:3066",
-    "game.js:3129"
+    "game.js:3130"
    ]
   },
   {
@@ -2510,572 +2510,572 @@
    "id": "邀請碼",
    "at": [
     "game.js:3078",
-    "index.html:1399"
+    "index.html:1400"
    ]
   },
   {
    "id": "已複製邀請連結",
    "at": [
     "game.js:3087",
-    "game.js:3103"
+    "game.js:3104"
    ]
   },
   {
    "id": "{name} 向您發出挑戰",
    "at": [
-    "game.js:3126"
+    "game.js:3127"
    ]
   },
   {
    "id": "{song}・{d}・{score} 分",
    "at": [
-    "game.js:3127"
+    "game.js:3128"
    ]
   },
   {
    "id": "解鎖完整版",
    "at": [
-    "game.js:3129"
+    "game.js:3130"
    ]
   },
   {
    "id": "接受挑戰",
    "at": [
-    "game.js:3129",
-    "index.html:1286"
+    "game.js:3130",
+    "index.html:1287"
    ]
   },
   {
    "id": "{name} 在 PingPongLight《{song}》・{d} 取得 {score} 分，歡迎接受挑戰。",
    "at": [
-    "game.js:3159"
+    "game.js:3160"
    ]
   },
   {
    "id": "稱號：{title}",
    "at": [
-    "game.js:3183"
+    "game.js:3184"
    ]
   },
   {
    "id": "SSS 評級",
    "at": [
-    "game.js:3187",
-    "game.js:3479"
+    "game.js:3188",
+    "game.js:3480"
    ]
   },
   {
    "id": "已達成成就",
    "at": [
-    "game.js:3187",
-    "game.js:3479"
+    "game.js:3188",
+    "game.js:3480"
    ]
   },
   {
    "id": "S 評級",
    "at": [
-    "game.js:3188"
+    "game.js:3189"
    ]
   },
   {
    "id": "完整星座",
    "at": [
-    "game.js:3188",
-    "game.js:3479"
+    "game.js:3189",
+    "game.js:3480"
    ]
   },
   {
    "id": "邀請碼 {code}",
    "at": [
-    "game.js:3194"
+    "game.js:3195"
    ]
   },
   {
    "id": "我的 PingPongLight 星卡",
    "at": [
-    "game.js:3201"
+    "game.js:3202"
    ]
   },
   {
    "id": "星輝 {k}",
    "at": [
-    "game.js:3222"
+    "game.js:3223"
    ]
   },
   {
    "id": "白色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "青色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "綠色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "藍色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "紫色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "粉色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "橙色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "金色",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "彩虹",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "星輝",
    "at": [
-    "game.js:3224"
+    "game.js:3225"
    ]
   },
   {
    "id": "已滿",
    "at": [
-    "game.js:3289"
+    "game.js:3290"
    ]
   },
   {
    "id": "{t} 後回復 1 點",
    "at": [
-    "game.js:3289",
-    "game.js:3493"
+    "game.js:3290",
+    "game.js:3494"
    ]
   },
   {
    "id": "{name}（有新內容）",
    "at": [
-    "game.js:3317",
-    "game.js:3478"
+    "game.js:3318",
+    "game.js:3479"
    ]
   },
   {
    "id": "我的星卡",
    "at": [
-    "game.js:3317",
-    "index.html:1172",
-    "index.html:1231"
+    "game.js:3318",
+    "index.html:1173",
+    "index.html:1232"
    ]
   },
   {
    "id": "離線",
    "at": [
-    "game.js:3325",
-    "game.js:3494"
+    "game.js:3326",
+    "game.js:3495"
    ]
   },
   {
    "id": "免費",
    "at": [
-    "game.js:3326",
+    "game.js:3327",
     "shop.js:227"
    ]
   },
   {
    "id": "{n} 點",
    "at": [
-    "game.js:3326"
+    "game.js:3327"
    ]
   },
   {
    "id": "離線時僅可使用 ×1，且不計經驗。",
    "at": [
-    "game.js:3329"
+    "game.js:3330"
    ]
   },
   {
    "id": "精準度 100% 時約 <b>+{n} 經驗</b>（基本 {b} ×{m}）",
    "at": [
-    "game.js:3332"
+    "game.js:3333"
    ]
   },
   {
    "id": "精準度 100% 時約 <b>+{n} 經驗</b>",
    "at": [
-    "game.js:3332"
+    "game.js:3333"
    ]
   },
   {
    "id": "僅於通關時消耗光能。",
    "at": [
-    "game.js:3332"
+    "game.js:3333"
    ]
   },
   {
    "id": "今日光能用量 {x} / {y}，超過每日上限的倍率無法選擇。",
    "at": [
-    "game.js:3333"
+    "game.js:3334"
    ]
   },
   {
    "id": "光能不足時無法選擇該倍率（光能每 6 分鐘回復 1 點）。",
    "at": [
-    "game.js:3333"
+    "game.js:3334"
    ]
   },
   {
    "id": "離線時僅可使用 ×1。",
    "at": [
-    "game.js:3341"
+    "game.js:3342"
    ]
   },
   {
    "id": "今日光能已達使用上限（{x} / {y}）。",
    "at": [
-    "game.js:3341"
+    "game.js:3342"
    ]
   },
   {
    "id": "光能不足：×{m} 需 {c} 點，目前持有 {n} 點。",
    "at": [
-    "game.js:3341"
+    "game.js:3342"
    ]
   },
   {
    "id": "距 {lv} 尚需 {n} 經驗",
    "at": [
-    "game.js:3351",
-    "game.js:3381",
-    "game.js:3468"
+    "game.js:3352",
+    "game.js:3382",
+    "game.js:3469"
    ]
   },
   {
    "id": "未通關：經驗依完成度計算，不套用倍率，不消耗光能。",
    "at": [
-    "game.js:3351",
-    "game.js:3368"
+    "game.js:3352",
+    "game.js:3369"
    ]
   },
   {
    "id": "經驗計算中⋯",
    "at": [
-    "game.js:3351"
+    "game.js:3352"
    ]
   },
   {
    "id": "離線，本次經驗未計入",
    "at": [
-    "game.js:3361"
+    "game.js:3362"
    ]
   },
   {
    "id": "本場與另一場遊玩時間重疊，不計經驗，不消耗光能。",
    "at": [
-    "game.js:3369"
+    "game.js:3370"
    ]
   },
   {
    "id": "光能不足或已達每日上限，本場以 ×{n} 計算。",
    "at": [
-    "game.js:3371"
+    "game.js:3372"
    ]
   },
   {
    "id": "今日遊玩時間已超過 1 小時，經驗減半。",
    "at": [
-    "game.js:3373"
+    "game.js:3374"
    ]
   },
   {
    "id": "基本 {b} × 光能 ×{m}",
    "at": [
-    "game.js:3378"
+    "game.js:3379"
    ]
   },
   {
    "id": "稱號「{n}」",
    "at": [
-    "game.js:3401"
+    "game.js:3402"
    ]
   },
   {
    "id": "光球「{n}」",
    "at": [
-    "game.js:3401"
+    "game.js:3402"
    ]
   },
   {
    "id": "尾跡「{n}」",
    "at": [
-    "game.js:3401"
+    "game.js:3402"
    ]
   },
   {
    "id": "打擊特效「{n}」",
    "at": [
-    "game.js:3401"
+    "game.js:3402"
    ]
   },
   {
    "id": "框線「{n}」",
    "at": [
-    "game.js:3402"
+    "game.js:3403"
    ]
   },
   {
    "id": "背景「{n}」",
    "at": [
-    "game.js:3402"
+    "game.js:3403"
    ]
   },
   {
    "id": "名牌框「{n}」",
    "at": [
-    "game.js:3402"
+    "game.js:3403"
    ]
   },
   {
    "id": "表情「{n}」",
    "at": [
-    "game.js:3402"
+    "game.js:3403"
    ]
   },
   {
    "id": "限定主題「{n}」",
    "at": [
-    "game.js:3402"
+    "game.js:3403"
    ]
   },
   {
    "id": "銅框",
    "at": [
-    "game.js:3404"
+    "game.js:3405"
    ]
   },
   {
    "id": "銀框",
    "at": [
-    "game.js:3404"
+    "game.js:3405"
    ]
   },
   {
    "id": "金框",
    "at": [
-    "game.js:3404"
+    "game.js:3405"
    ]
   },
   {
    "id": "白金框",
    "at": [
-    "game.js:3404"
+    "game.js:3405"
    ]
   },
   {
    "id": "星輝框",
    "at": [
-    "game.js:3404"
+    "game.js:3405"
    ]
   },
   {
    "id": "稱號",
    "at": [
-    "game.js:3405",
-    "game.js:3515",
+    "game.js:3406",
+    "game.js:3516",
     "shop.js:220"
    ]
   },
   {
    "id": "光球",
    "at": [
-    "game.js:3405",
-    "game.js:3513",
+    "game.js:3406",
+    "game.js:3514",
     "shop.js:220"
    ]
   },
   {
    "id": "尾跡",
    "at": [
-    "game.js:3405",
-    "game.js:3513",
+    "game.js:3406",
+    "game.js:3514",
     "shop.js:220"
    ]
   },
   {
    "id": "打擊特效",
    "at": [
-    "game.js:3405",
-    "game.js:3513",
+    "game.js:3406",
+    "game.js:3514",
     "shop.js:220"
    ]
   },
   {
    "id": "框線",
    "at": [
-    "game.js:3405",
+    "game.js:3406",
     "shop.js:220"
    ]
   },
   {
    "id": "背景",
    "at": [
-    "game.js:3405",
+    "game.js:3406",
     "shop.js:220"
    ]
   },
   {
    "id": "名牌框",
    "at": [
-    "game.js:3405",
-    "game.js:3515",
+    "game.js:3406",
+    "game.js:3516",
     "shop.js:220"
    ]
   },
   {
    "id": "頭像",
    "at": [
-    "game.js:3405",
-    "game.js:3514",
+    "game.js:3406",
+    "game.js:3515",
     "shop.js:220"
    ]
   },
   {
    "id": "表情",
    "at": [
-    "game.js:3405"
+    "game.js:3406"
    ]
   },
   {
    "id": "限定主題",
    "at": [
-    "game.js:3405"
+    "game.js:3406"
    ]
   },
   {
    "id": "升級了",
    "at": [
-    "game.js:3415"
+    "game.js:3416"
    ]
   },
   {
    "id": "徽章變成{c}",
    "at": [
-    "game.js:3421"
+    "game.js:3422"
    ]
   },
   {
    "id": "獲得",
    "at": [
-    "game.js:3422"
+    "game.js:3423"
    ]
   },
   {
    "id": "設定暱稱後，這些獎勵會自動補發給您",
    "at": [
-    "game.js:3425"
+    "game.js:3426"
    ]
   },
   {
    "id": "立即裝備",
    "at": [
-    "game.js:3426",
-    "index.html:1235"
+    "game.js:3427",
+    "index.html:1236"
    ]
   },
   {
    "id": "繼續@@level",
    "at": [
-    "game.js:3431"
+    "game.js:3432"
    ]
   },
   {
    "id": "已裝備",
    "at": [
-    "game.js:3441"
+    "game.js:3442"
    ]
   },
   {
    "id": "已放入收藏，可到「我的星卡」裝備",
    "at": [
-    "game.js:3441"
+    "game.js:3442"
    ]
   },
   {
    "id": "尚未設定暱稱",
    "at": [
-    "game.js:3466"
+    "game.js:3467"
    ]
   },
   {
    "id": "經驗 {a} / {b}",
    "at": [
-    "game.js:3468"
+    "game.js:3469"
    ]
   },
   {
    "id": "離線中，暫時無法顯示等級",
    "at": [
-    "game.js:3469",
-    "game.js:3489"
+    "game.js:3470",
+    "game.js:3490"
    ]
   },
   {
    "id": "分享星卡",
    "at": [
-    "game.js:3470"
+    "game.js:3471"
    ]
   },
   {
    "id": "儲存圖片",
    "at": [
-    "game.js:3470"
+    "game.js:3471"
    ]
   },
   {
    "id": "通關曲目",
    "at": [
-    "game.js:3479"
+    "game.js:3480"
    ]
   },
   {
    "id": "SS 評級",
    "at": [
-    "game.js:3479"
+    "game.js:3480"
    ]
   },
   {
    "id": "已解鎖外觀",
    "at": [
-    "game.js:3479",
-    "game.js:3690"
+    "game.js:3480",
+    "game.js:3691"
    ]
   },
   {
    "id": "光能",
    "at": [
-    "game.js:3491",
+    "game.js:3492",
     "shop.js:219",
     "shop.js:386"
    ]
@@ -3083,38 +3083,38 @@
   {
    "id": "可用光能",
    "at": [
-    "game.js:3492",
+    "game.js:3493",
     "shop.js:386"
    ]
   },
   {
    "id": "{a} / {b}（{c}）",
    "at": [
-    "game.js:3493"
+    "game.js:3494"
    ]
   },
   {
    "id": "今日光能用量 {x} / {y}",
    "at": [
-    "game.js:3494"
+    "game.js:3495"
    ]
   },
   {
    "id": "補充光能",
    "at": [
-    "game.js:3495"
+    "game.js:3496"
    ]
   },
   {
    "id": "未設定",
    "at": [
-    "game.js:3501"
+    "game.js:3502"
    ]
   },
   {
    "id": "預設",
    "at": [
-    "game.js:3503",
+    "game.js:3504",
     "shop.js:243",
     "cosmetics.js:1049"
    ]
@@ -3122,1818 +3122,1818 @@
   {
    "id": "目前裝備",
    "at": [
-    "game.js:3513"
+    "game.js:3514"
    ]
   },
   {
    "id": "主題套組",
    "at": [
-    "game.js:3513",
+    "game.js:3514",
     "shop.js:219"
    ]
   },
   {
    "id": "星途",
    "at": [
-    "game.js:3560"
+    "game.js:3561"
    ]
   },
   {
    "id": "達到該等級後自動獲得",
    "at": [
-    "game.js:3561"
+    "game.js:3562"
    ]
   },
   {
    "id": "已獲得",
    "at": [
-    "game.js:3592"
+    "game.js:3593"
    ]
   },
   {
    "id": "尚差 {n} 級",
    "at": [
-    "game.js:3592"
+    "game.js:3593"
    ]
   },
   {
    "id": "玩家榜",
    "at": [
-    "game.js:3604"
+    "game.js:3605"
    ]
   },
   {
    "id": "AI 榜",
    "at": [
-    "game.js:3604",
-    "index.html:1277"
+    "game.js:3605",
+    "index.html:1278"
    ]
   },
   {
    "id": "名次",
    "at": [
-    "game.js:3606",
-    "index.html:1356"
+    "game.js:3607",
+    "index.html:1357"
    ]
   },
   {
    "id": "AI",
    "at": [
-    "game.js:3606"
+    "game.js:3607"
    ]
   },
   {
    "id": "實力",
    "at": [
-    "game.js:3606"
+    "game.js:3607"
    ]
   },
   {
    "id": "等級",
    "at": [
-    "game.js:3606"
+    "game.js:3607"
    ]
   },
   {
    "id": "地區",
    "at": [
-    "game.js:3606"
+    "game.js:3607"
    ]
   },
   {
    "id": "AI 對手的實力排行，每日更新，與玩家排行榜分開計算。",
    "at": [
-    "game.js:3607"
+    "game.js:3608"
    ]
   },
   {
    "id": "AI 榜 · 前 100 名",
    "at": [
-    "game.js:3608"
+    "game.js:3609"
    ]
   },
   {
    "id": "您（{name}）",
    "at": [
-    "game.js:3618"
+    "game.js:3619"
    ]
   },
   {
    "id": "檢舉或隱藏 {name}",
    "at": [
-    "game.js:3622"
+    "game.js:3623"
    ]
   },
   {
    "id": "檢舉不雅暱稱",
    "at": [
-    "game.js:3623"
+    "game.js:3624"
    ]
   },
   {
    "id": "隱藏這位玩家",
    "at": [
-    "game.js:3623"
+    "game.js:3624"
    ]
   },
   {
    "id": "目前尚無紀錄。",
    "at": [
-    "game.js:3624",
-    "game.js:3730"
+    "game.js:3625",
+    "game.js:3731"
    ]
   },
   {
    "id": "通關此難度後，即會列入排行榜",
    "at": [
-    "game.js:3627"
+    "game.js:3628"
    ]
   },
   {
    "id": "您的暱稱遭多人檢舉，暫時不會顯示",
    "at": [
-    "game.js:3627"
+    "game.js:3628"
    ]
   },
   {
    "id": "設定暱稱後才能檢舉",
    "at": [
-    "game.js:3636"
+    "game.js:3637"
    ]
   },
   {
    "id": "送出中⋯",
    "at": [
-    "game.js:3636",
-    "game.js:4219",
-    "game.js:4784",
-    "game.js:4796"
+    "game.js:3637",
+    "game.js:4220",
+    "game.js:4785",
+    "game.js:4797"
    ]
   },
   {
    "id": "已送出檢舉，感謝回報",
    "at": [
-    "game.js:3636"
+    "game.js:3637"
    ]
   },
   {
    "id": "送出失敗",
    "at": [
-    "game.js:3636"
+    "game.js:3637"
    ]
   },
   {
    "id": "無法取得 AI 資料，請稍後再試。",
    "at": [
-    "game.js:3683"
+    "game.js:3684"
    ]
   },
   {
    "id": "重試",
    "at": [
-    "game.js:3683"
+    "game.js:3684"
    ]
   },
   {
    "id": "加入於 {date}",
    "at": [
-    "game.js:3689"
+    "game.js:3690"
    ]
   },
   {
    "id": "歷來最佳名次",
    "at": [
-    "game.js:3690",
-    "game.js:3696"
+    "game.js:3691",
+    "game.js:3697"
    ]
   },
   {
    "id": "與我的勝敗",
    "at": [
-    "game.js:3690"
+    "game.js:3691"
    ]
   },
   {
    "id": "名次與精準度",
    "at": [
-    "game.js:3693"
+    "game.js:3694"
    ]
   },
   {
    "id": "擅長曲目",
    "at": [
-    "game.js:3693"
+    "game.js:3694"
    ]
   },
   {
    "id": "最近 10 場",
    "at": [
-    "game.js:3693"
+    "game.js:3694"
    ]
   },
   {
    "id": "難度",
    "at": [
-    "game.js:3696",
-    "game.js:3779",
-    "index.html:1271"
+    "game.js:3697",
+    "game.js:3780",
+    "index.html:1272"
    ]
   },
   {
    "id": "目前名次",
    "at": [
-    "game.js:3696"
+    "game.js:3697"
    ]
   },
   {
    "id": "近期精準度",
    "at": [
-    "game.js:3696"
+    "game.js:3697"
    ]
   },
   {
    "id": "尚無資料。",
    "at": [
-    "game.js:3699"
+    "game.js:3700"
    ]
   },
   {
    "id": "勝",
    "at": [
-    "game.js:3702"
+    "game.js:3703"
    ]
   },
   {
    "id": "負",
    "at": [
-    "game.js:3702"
+    "game.js:3703"
    ]
   },
   {
    "id": "尚無對戰紀錄。",
    "at": [
-    "game.js:3702"
+    "game.js:3703"
    ]
   },
   {
    "id": "設定暱稱後顯示相當名次",
    "at": [
-    "game.js:3733"
+    "game.js:3734"
    ]
   },
   {
    "id": "相當名次：所有 AI 之後",
    "at": [
-    "game.js:3736"
+    "game.js:3737"
    ]
   },
   {
    "id": "相當名次：第 {n} 名",
    "at": [
-    "game.js:3736"
+    "game.js:3737"
    ]
   },
   {
    "id": "近期精準度 {acc}",
    "at": [
-    "game.js:3736"
+    "game.js:3737"
    ]
   },
   {
    "id": "通關此難度後顯示相當名次",
    "at": [
-    "game.js:3736"
+    "game.js:3737"
    ]
   },
   {
    "id": "無法取得相當名次",
    "at": [
-    "game.js:3736"
+    "game.js:3737"
    ]
   },
   {
    "id": "暱稱因被檢舉而隱藏，這次改名免費。",
    "at": [
-    "game.js:3759"
+    "game.js:3760"
    ]
   },
   {
    "id": "免費改名剩 {n} 天",
    "at": [
-    "game.js:3760",
+    "game.js:3761",
     "shop.js:338"
    ]
   },
   {
    "id": "持有改名卡 {n} 張，每次改名使用 1 張",
    "at": [
-    "game.js:3761"
+    "game.js:3762"
    ]
   },
   {
    "id": "免費改名期已結束，改名需使用 1 張改名卡。",
    "at": [
-    "game.js:3762"
+    "game.js:3763"
    ]
   },
   {
    "id": "免費改名期已結束，改名需使用 1 張改名卡（限 App 版購買）。",
    "at": [
-    "game.js:3762"
+    "game.js:3763"
    ]
   },
   {
    "id": "{m} 分 {s} 秒",
    "at": [
-    "game.js:3770"
+    "game.js:3771"
    ]
   },
   {
    "id": "獎勵 · {d}",
    "at": [
-    "game.js:3779"
+    "game.js:3780"
    ]
   },
   {
    "id": "已通關難度",
    "at": [
-    "game.js:3784"
+    "game.js:3785"
    ]
   },
   {
    "id": "完整版",
    "at": [
-    "game.js:3785",
+    "game.js:3786",
     "shop.js:219"
    ]
   },
   {
    "id": "此難度的曲目皆已通關，可改選其他難度挑戰。",
    "at": [
-    "game.js:3787"
+    "game.js:3788"
    ]
   },
   {
    "id": "此難度尚無已通關的曲目。",
    "at": [
-    "game.js:3787"
+    "game.js:3788"
    ]
   },
   {
    "id": "第 {n} 首",
    "at": [
-    "game.js:3794"
+    "game.js:3795"
    ]
   },
   {
    "id": "獎勵曲固定難度",
    "at": [
-    "game.js:3797"
+    "game.js:3798"
    ]
   },
   {
    "id": "·快",
    "at": [
-    "game.js:3797"
+    "game.js:3798"
    ]
   },
   {
    "id": "·慢",
    "at": [
-    "game.js:3797"
+    "game.js:3798"
    ]
   },
   {
    "id": "精準度 <b>{acc}</b>",
    "at": [
-    "game.js:3799"
+    "game.js:3800"
    ]
   },
   {
    "id": "最高分 <b>{score}</b>",
    "at": [
-    "game.js:3799"
+    "game.js:3800"
    ]
   },
   {
    "id": "此難度尚未通關",
    "at": [
-    "game.js:3800"
+    "game.js:3801"
    ]
   },
   {
    "id": "排行榜載入中⋯",
    "at": [
-    "game.js:3803"
+    "game.js:3804"
    ]
   },
   {
    "id": "離線中，暫時無法顯示排行榜",
    "at": [
-    "game.js:3806"
+    "game.js:3807"
    ]
   },
   {
    "id": "目前尚無紀錄",
    "at": [
-    "game.js:3808"
+    "game.js:3809"
    ]
   },
   {
    "id": "排行榜 <b style=\"color:#ffd36b\">第 {r} 名</b>／共 {n} 人",
    "at": [
-    "game.js:3809"
+    "game.js:3810"
    ]
   },
   {
    "id": "好友",
    "at": [
-    "game.js:3848",
-    "game.js:4159",
-    "game.js:4163",
+    "game.js:3849",
+    "game.js:4160",
+    "game.js:4164",
     "cosmetics.js:957"
    ]
   },
   {
    "id": "{name} 邀請您對戰，但對方的遊戲版本較舊，請對方更新後再邀請",
    "at": [
-    "game.js:3849"
+    "game.js:3850"
    ]
   },
   {
    "id": "{name} 目前無法接受邀請",
    "at": [
-    "game.js:3852"
+    "game.js:3853"
    ]
   },
   {
    "id": "{name} 想加您為好友",
    "at": [
-    "game.js:3853"
+    "game.js:3854"
    ]
   },
   {
    "id": "<b>{name}</b> 邀請您對戰",
    "at": [
-    "game.js:3867"
+    "game.js:3868"
    ]
   },
   {
    "id": "還有 {n} 秒",
    "at": [
-    "game.js:3868"
+    "game.js:3869"
    ]
   },
   {
    "id": "稍後",
    "at": [
-    "game.js:3869",
-    "index.html:1406"
+    "game.js:3870",
+    "index.html:1407"
    ]
   },
   {
    "id": "加入",
    "at": [
-    "game.js:3869",
-    "index.html:1274",
-    "index.html:1406"
+    "game.js:3870",
+    "index.html:1275",
+    "index.html:1407"
    ]
   },
   {
    "id": "通知尚未允許",
    "at": [
-    "game.js:3940"
+    "game.js:3941"
    ]
   },
   {
    "id": "請到 iPhone 的「設定」允許本 App 的通知，才能在離線時收到好友邀請。",
    "at": [
-    "game.js:3940"
+    "game.js:3941"
    ]
   },
   {
    "id": "前往設定",
    "at": [
-    "game.js:3940"
+    "game.js:3941"
    ]
   },
   {
    "id": "請到 iPhone 設定允許通知",
    "at": [
-    "game.js:3940"
+    "game.js:3941"
    ]
   },
   {
    "id": "要在離線時收到好友邀請嗎？",
    "at": [
-    "game.js:3954"
+    "game.js:3955"
    ]
   },
   {
    "id": "開啟後，好友在您離線時邀請您對戰，會以通知提醒您。可隨時在設定中關閉。",
    "at": [
-    "game.js:3954"
+    "game.js:3955"
    ]
   },
   {
    "id": "開啟",
    "at": [
-    "game.js:3954"
+    "game.js:3955"
    ]
   },
   {
    "id": "不用",
    "at": [
-    "game.js:3954"
+    "game.js:3955"
    ]
   },
   {
    "id": "邀請已結束",
    "at": [
-    "game.js:4012"
+    "game.js:4013"
    ]
   },
   {
    "id": "{name} 的邀請已過期。要回邀對方嗎？",
    "at": [
-    "game.js:4012"
+    "game.js:4013"
    ]
   },
   {
    "id": "關閉",
    "at": [
-    "game.js:4013",
-    "game.js:4174",
-    "game.js:4593",
-    "index.html:1216"
+    "game.js:4014",
+    "game.js:4175",
+    "game.js:4594",
+    "index.html:1217"
    ]
   },
   {
    "id": "回邀",
    "at": [
-    "game.js:4013"
+    "game.js:4014"
    ]
   },
   {
    "id": "已發出通知給 {name}，等待對方加入⋯",
    "at": [
-    "game.js:4023"
+    "game.js:4024"
    ]
   },
   {
    "id": "目前無法再通知 {name}，請稍後再試，或將房號提供給對方。",
    "at": [
-    "game.js:4023"
+    "game.js:4024"
    ]
   },
   {
    "id": "通知送不出去，請將房號提供給對方。",
    "at": [
-    "game.js:4023"
+    "game.js:4024"
    ]
   },
   {
    "id": "{name} 未開啟通知，或目前無法通知，請將房號提供給對方。",
    "at": [
-    "game.js:4023"
+    "game.js:4024"
    ]
   },
   {
    "id": "已發出通知給 {name}",
    "at": [
-    "game.js:4024"
+    "game.js:4025"
    ]
   },
   {
    "id": "目前無法再通知 {name}，請稍後再試",
    "at": [
-    "game.js:4024"
+    "game.js:4025"
    ]
   },
   {
    "id": "通知送不出去，請稍後再試",
    "at": [
-    "game.js:4024"
+    "game.js:4025"
    ]
   },
   {
    "id": "{name} 未開啟通知，或目前無法通知",
    "at": [
-    "game.js:4024"
+    "game.js:4025"
    ]
   },
   {
    "id": "{n} 分鐘前",
    "at": [
-    "game.js:4029"
+    "game.js:4030"
    ]
   },
   {
    "id": "{n} 小時前",
    "at": [
-    "game.js:4029"
+    "game.js:4030"
    ]
   },
   {
    "id": "{n} 天前",
    "at": [
-    "game.js:4029"
+    "game.js:4030"
    ]
   },
   {
    "id": "請先設定暱稱",
    "at": [
-    "game.js:4034"
+    "game.js:4035"
    ]
   },
   {
    "id": "離線中",
    "at": [
-    "game.js:4034"
+    "game.js:4035"
    ]
   },
   {
    "id": "已帶入好友碼，請按「送出」。",
    "at": [
-    "game.js:4035"
+    "game.js:4036"
    ]
   },
   {
    "id": "{n} 個邀請",
    "at": [
-    "game.js:4049"
+    "game.js:4050"
    ]
   },
   {
    "id": "{n} 則新訊息",
    "at": [
-    "game.js:4049"
+    "game.js:4050"
    ]
   },
   {
    "id": "今天",
    "at": [
-    "game.js:4066"
+    "game.js:4067"
    ]
   },
   {
    "id": "昨天",
    "at": [
-    "game.js:4066"
+    "game.js:4067"
    ]
   },
   {
    "id": "{m} 月 {d} 日",
    "at": [
-    "game.js:4066"
+    "game.js:4067"
    ]
   },
   {
    "id": "與 {name} 的訊息",
    "at": [
-    "game.js:4072"
+    "game.js:4073"
    ]
   },
   {
    "id": "檢舉或封鎖",
    "at": [
-    "game.js:4072"
+    "game.js:4073"
    ]
   },
   {
    "id": "輸入訊息",
    "at": [
-    "game.js:4075"
+    "game.js:4076"
    ]
   },
   {
    "id": "送出",
    "at": [
-    "game.js:4075",
-    "index.html:1397"
+    "game.js:4076",
+    "index.html:1398"
    ]
   },
   {
    "id": "僅限好友傳送 · 訊息保存 7 天 · 系統將過濾不當用語 · 點選 ⚑ 可檢舉訊息",
    "at": [
-    "game.js:4076"
+    "game.js:4077"
    ]
   },
   {
    "id": "旗子圖示",
    "at": [
-    "game.js:4076"
+    "game.js:4077"
    ]
   },
   {
    "id": "聊天前請先閱讀社群規範",
    "at": [
-    "game.js:4094"
+    "game.js:4095"
    ]
   },
   {
    "id": "禁止辱罵、人身攻擊或騷擾",
    "at": [
-    "game.js:4094"
+    "game.js:4095"
    ]
   },
   {
    "id": "禁止仇恨、歧視、性相關或暴力內容",
    "at": [
-    "game.js:4094"
+    "game.js:4095"
    ]
   },
   {
    "id": "禁止詐騙、索取個人資料或引導至其他平台",
    "at": [
-    "game.js:4094"
+    "game.js:4095"
    ]
   },
   {
    "id": "禁止廣告與大量重複發送訊息",
    "at": [
-    "game.js:4094"
+    "game.js:4095"
    ]
   },
   {
    "id": "不當用語會被自動過濾。被檢舉的訊息由 AI 審查，確認違規時會刪除該訊息，並暫停傳送訊息 1 天、7 天或 30 天（依違規次數）。對本遊戲違規內容零容忍。",
    "at": [
-    "game.js:4095"
+    "game.js:4096"
    ]
   },
   {
    "id": "同意並開始聊天",
    "at": [
-    "game.js:4096"
+    "game.js:4097"
    ]
   },
   {
    "id": "您與對方已非好友，無法傳送",
    "at": [
-    "game.js:4104",
-    "game.js:4155"
+    "game.js:4105",
+    "game.js:4156"
    ]
   },
   {
    "id": "目前無法載入訊息，請稍後再試",
    "at": [
-    "game.js:4112"
+    "game.js:4113"
    ]
   },
   {
    "id": "還沒有訊息，向對方問候吧",
    "at": [
-    "game.js:4113"
+    "game.js:4114"
    ]
   },
   {
    "id": "檢舉這則訊息",
    "at": [
-    "game.js:4117"
+    "game.js:4118"
    ]
   },
   {
    "id": "檢舉「{name}」",
    "at": [
-    "game.js:4124"
+    "game.js:4125"
    ]
   },
   {
    "id": "封鎖「{name}」",
    "at": [
-    "game.js:4124"
+    "game.js:4125"
    ]
   },
   {
    "id": "封鎖後，對方將無法傳送訊息或對戰邀請給您",
    "at": [
-    "game.js:4124"
+    "game.js:4125"
    ]
   },
   {
    "id": "確定要封鎖「{name}」嗎？",
    "at": [
-    "game.js:4128"
+    "game.js:4129"
    ]
   },
   {
    "id": "封鎖",
    "at": [
-    "game.js:4128",
-    "game.js:4195"
+    "game.js:4129",
+    "game.js:4196"
    ]
   },
   {
    "id": "好友關係將移除，聊天紀錄將無法再查看；可在好友頁面解除封鎖",
    "at": [
-    "game.js:4128"
+    "game.js:4129"
    ]
   },
   {
    "id": "已封鎖",
    "at": [
-    "game.js:4130",
-    "game.js:4198"
+    "game.js:4131",
+    "game.js:4199"
    ]
   },
   {
    "id": "目前無法封鎖，請稍後再試",
    "at": [
-    "game.js:4130"
+    "game.js:4131"
    ]
   },
   {
    "id": "檢舉這則訊息？",
    "at": [
-    "game.js:4135"
+    "game.js:4136"
    ]
   },
   {
    "id": "檢舉",
    "at": [
-    "game.js:4135"
+    "game.js:4136"
    ]
   },
   {
    "id": "訊息內容將提供給管理人員審查",
    "at": [
-    "game.js:4135"
+    "game.js:4136"
    ]
   },
   {
    "id": "已收到您的檢舉，我們將盡快處理",
    "at": [
-    "game.js:4142"
+    "game.js:4143"
    ]
   },
   {
    "id": "沒有可檢舉的內容",
    "at": [
-    "game.js:4142"
+    "game.js:4143"
    ]
   },
   {
    "id": "目前無法送出檢舉，請稍後再試",
    "at": [
-    "game.js:4142"
+    "game.js:4143"
    ]
   },
   {
    "id": "請先同意社群規範",
    "at": [
-    "game.js:4146"
+    "game.js:4147"
    ]
   },
   {
    "id": "訊息最多 {n} 個字",
    "at": [
-    "game.js:4147"
+    "game.js:4148"
    ]
   },
   {
    "id": "對方目前離線，將於上線後傳送",
    "at": [
-    "game.js:4150",
-    "game.js:4151"
+    "game.js:4151",
+    "game.js:4152"
    ]
   },
   {
    "id": "訊息已送達 {name}",
    "at": [
-    "game.js:4151"
+    "game.js:4152"
    ]
   },
   {
    "id": "您因違反社群規範，暫時無法傳送訊息（至 {date}）。如有疑問，請來信隱私權政策所列信箱",
    "at": [
-    "game.js:4153"
+    "game.js:4154"
    ]
   },
   {
    "id": "訊息不可包含連結或聯絡方式",
    "at": [
-    "game.js:4154"
+    "game.js:4155"
    ]
   },
   {
    "id": "訊息含有不當用語",
    "at": [
-    "game.js:4154"
+    "game.js:4155"
    ]
   },
   {
    "id": "傳送過於頻繁，請稍候再試",
    "at": [
-    "game.js:4156"
+    "game.js:4157"
    ]
   },
   {
    "id": "目前無法傳送，請稍後再試",
    "at": [
-    "game.js:4156"
+    "game.js:4157"
    ]
   },
   {
    "id": "：",
    "at": [
-    "game.js:4170",
-    "game.js:4172",
-    "game.js:4190"
+    "game.js:4171",
+    "game.js:4173",
+    "game.js:4191"
    ]
   },
   {
    "id": "回覆",
    "at": [
-    "game.js:4174"
+    "game.js:4175"
    ]
   },
   {
    "id": "{n} 位在線上",
    "at": [
-    "game.js:4184"
+    "game.js:4185"
    ]
   },
   {
    "id": "尚無好友。請將左側的好友碼提供給朋友，或輸入朋友的好友碼。",
    "at": [
-    "game.js:4186"
+    "game.js:4187"
    ]
   },
   {
    "id": "對戰中 · 結束後即可邀請",
    "at": [
-    "game.js:4189"
+    "game.js:4190"
    ]
   },
   {
    "id": "結束後即可邀請",
    "at": [
-    "game.js:4189"
+    "game.js:4190"
    ]
   },
   {
    "id": "在線上 · 選曲中",
    "at": [
-    "game.js:4189"
+    "game.js:4190"
    ]
   },
   {
    "id": "您",
    "at": [
-    "game.js:4190",
-    "index.html:1155"
+    "game.js:4191",
+    "index.html:1156"
    ]
   },
   {
    "id": "邀請對戰",
    "at": [
-    "game.js:4192",
-    "game.js:4239"
+    "game.js:4193",
+    "game.js:4240"
    ]
   },
   {
    "id": "有新訊息，傳訊息給 {name}",
    "at": [
-    "game.js:4193"
+    "game.js:4194"
    ]
   },
   {
    "id": "傳訊息給 {name}",
    "at": [
-    "game.js:4193"
+    "game.js:4194"
    ]
   },
   {
    "id": "{name} 的更多選項",
    "at": [
-    "game.js:4194"
+    "game.js:4195"
    ]
   },
   {
    "id": "刪除好友",
    "at": [
-    "game.js:4195"
+    "game.js:4196"
    ]
   },
   {
    "id": "等待對方接受",
    "at": [
-    "game.js:4197"
+    "game.js:4198"
    ]
   },
   {
    "id": "解除封鎖",
    "at": [
-    "game.js:4198"
+    "game.js:4199"
    ]
   },
   {
    "id": "<b>{name}</b> 想加您為好友",
    "at": [
-    "game.js:4201"
+    "game.js:4202"
    ]
   },
   {
    "id": "接受",
    "at": [
-    "game.js:4201"
+    "game.js:4202"
    ]
   },
   {
    "id": "略過",
    "at": [
-    "game.js:4201"
+    "game.js:4202"
    ]
   },
   {
    "id": "目前無法連線至伺服器。",
    "at": [
-    "game.js:4206",
-    "game.js:4220"
+    "game.js:4207",
+    "game.js:4221"
    ]
   },
   {
    "id": "操作失敗，請稍後再試。",
    "at": [
-    "game.js:4206"
+    "game.js:4207"
    ]
   },
   {
    "id": "好友碼是 8 個英文字母和數字。",
    "at": [
-    "game.js:4218"
+    "game.js:4219"
    ]
   },
   {
    "id": "已成為好友。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "已送出邀請，等待對方接受。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "找不到這個好友碼。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "這是您自己的好友碼。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "雙方已是好友。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "好友或待確認的邀請已達上限。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "送出失敗，請稍後再試。",
    "at": [
-    "game.js:4220"
+    "game.js:4221"
    ]
   },
   {
    "id": "複製中⋯",
    "at": [
-    "game.js:4226"
+    "game.js:4227"
    ]
   },
   {
    "id": "已複製",
    "at": [
-    "game.js:4226"
+    "game.js:4227"
    ]
   },
   {
    "id": "已複製好友碼。",
    "at": [
-    "game.js:4226"
+    "game.js:4227"
    ]
   },
   {
    "id": "無法複製",
    "at": [
-    "game.js:4226"
+    "game.js:4227"
    ]
   },
   {
    "id": "無法複製，請直接提供給朋友：{code}",
    "at": [
-    "game.js:4226"
+    "game.js:4227"
    ]
   },
   {
    "id": "開啟分享⋯",
    "at": [
-    "game.js:4227"
+    "game.js:4228"
    ]
   },
   {
    "id": "邀請您在 PingPongLight 加我為好友，好友碼：{code}",
    "at": [
-    "game.js:4227"
+    "game.js:4228"
    ]
   },
   {
    "id": "無法讀取剪貼簿，請手動輸入好友碼。",
    "at": [
-    "game.js:4229"
+    "game.js:4230"
    ]
   },
   {
    "id": "剪貼簿中沒有好友碼。",
    "at": [
-    "game.js:4230"
+    "game.js:4231"
    ]
   },
   {
    "id": "已貼上好友碼，請按「送出」。",
    "at": [
-    "game.js:4231"
+    "game.js:4232"
    ]
   },
   {
    "id": "已複製。請從主畫面開啟遊戲，至「好友」頁按「貼上」。",
    "at": [
-    "game.js:4232"
+    "game.js:4233"
    ]
   },
   {
    "id": "無法複製，請記下好友碼：{code}",
    "at": [
-    "game.js:4232"
+    "game.js:4233"
    ]
   },
   {
    "id": "建立房間⋯",
    "at": [
-    "game.js:4237"
+    "game.js:4238"
    ]
   },
   {
    "id": "無法建立房間，請稍後再試。",
    "at": [
-    "game.js:4239"
+    "game.js:4240"
    ]
   },
   {
    "id": "邀請送出中⋯",
    "at": [
-    "game.js:4244"
+    "game.js:4245"
    ]
   },
   {
    "id": "已邀請 {name}，等待對方加入⋯",
    "at": [
-    "game.js:4249"
+    "game.js:4250"
    ]
   },
   {
    "id": "{name} 目前離線，請將房號提供給對方。",
    "at": [
-    "game.js:4249"
+    "game.js:4250"
    ]
   },
   {
    "id": "雙方已不是好友。",
    "at": [
-    "game.js:4249"
+    "game.js:4250"
    ]
   },
   {
    "id": "房間尚未就緒，請再試一次，或將房號提供給對方。",
    "at": [
-    "game.js:4249"
+    "game.js:4250"
    ]
   },
   {
    "id": "邀請未送出，請將房號提供給對方。",
    "at": [
-    "game.js:4249"
+    "game.js:4250"
    ]
   },
   {
    "id": "驪歌",
    "at": [
-    "game.js:4257"
+    "game.js:4258"
    ]
   },
   {
    "id": "夜曲",
    "at": [
-    "game.js:4257"
+    "game.js:4258"
    ]
   },
   {
    "id": "專家 SSS",
    "at": [
-    "game.js:4273"
+    "game.js:4274"
    ]
   },
   {
    "id": "天琴座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "仙后座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "牧夫座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "北冕座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "英仙座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "天鴿座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "鳳凰座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "三角座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "海豚座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "御夫座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "天箭座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "仙王座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "天秤座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "盾牌座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "后髮座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "小犬座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "獅子座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "南魚座",
    "at": [
-    "game.js:4301"
+    "game.js:4302"
    ]
   },
   {
    "id": "{theme} {sky}@@constellation",
    "at": [
-    "game.js:4307"
+    "game.js:4308"
    ]
   },
   {
    "id": "尚未開放",
    "at": [
-    "game.js:4327",
-    "game.js:4422",
-    "game.js:4561",
+    "game.js:4328",
+    "game.js:4423",
+    "game.js:4562",
     "shop.js:347"
    ]
   },
   {
    "id": "尚未發現的星座",
    "at": [
-    "game.js:4422"
+    "game.js:4423"
    ]
   },
   {
    "id": "星空",
    "at": [
-    "game.js:4423",
+    "game.js:4424",
     "cosmetics.js:957",
-    "index.html:1175",
-    "index.html:1258"
+    "index.html:1176",
+    "index.html:1259"
    ]
   },
   {
    "id": "點亮 <em>{lit}</em> / {n}",
    "at": [
-    "game.js:4423",
-    "game.js:4424"
+    "game.js:4424",
+    "game.js:4425"
    ]
   },
   {
    "id": "完整星座 <em>{full}</em> / {n}",
    "at": [
-    "game.js:4423"
+    "game.js:4424"
    ]
   },
   {
    "id": "<em>星座完成</em>",
    "at": [
-    "game.js:4424"
+    "game.js:4425"
    ]
   },
   {
    "id": "音符座",
    "at": [
-    "game.js:4471"
+    "game.js:4472"
    ]
   },
   {
    "id": "{con}：{song}",
    "at": [
-    "game.js:4538"
+    "game.js:4539"
    ]
   },
   {
    "id": "音符座：所有星座都點亮了，謝謝您一路彈到這裡",
    "at": [
-    "game.js:4560"
+    "game.js:4561"
    ]
   },
   {
    "id": "這裡還有一個尚未發現的星座。{hint}後現身",
    "at": [
-    "game.js:4561"
+    "game.js:4562"
    ]
   },
   {
    "id": "這裡還有一個尚未發現的星座",
    "at": [
-    "game.js:4561"
+    "game.js:4562"
    ]
   },
   {
    "id": "已通關",
    "at": [
-    "game.js:4582",
-    "index.html:1191"
+    "game.js:4583",
+    "index.html:1192"
    ]
   },
   {
    "id": "未通關",
    "at": [
-    "game.js:4582",
-    "index.html:1191"
+    "game.js:4583",
+    "index.html:1192"
    ]
   },
   {
    "id": "這首是完整版曲目。",
    "at": [
-    "game.js:4584"
+    "game.js:4585"
    ]
   },
   {
    "id": "取得完整版",
    "at": [
-    "game.js:4585"
+    "game.js:4586"
    ]
   },
   {
    "id": "在「{con}」再通過 {n} 首曲目後開放。",
    "at": [
-    "game.js:4588"
+    "game.js:4589"
    ]
   },
   {
    "id": "挑戰這首",
    "at": [
-    "game.js:4590"
+    "game.js:4591"
    ]
   },
   {
    "id": "無",
    "at": [
-    "game.js:4631"
+    "game.js:4632"
    ]
   },
   {
    "id": "音訊狀態：{state} · {khz} kHz · 工作階段 {session}",
    "at": [
-    "game.js:4632"
+    "game.js:4633"
    ]
   },
   {
    "id": "音訊尚未啟動",
    "at": [
-    "game.js:4632"
+    "game.js:4633"
    ]
   },
   {
    "id": "（尚未設定暱稱）",
    "at": [
-    "game.js:4635",
+    "game.js:4636",
     "ach.js:128"
    ]
   },
   {
    "id": "使用改名卡變更",
    "at": [
-    "game.js:4638"
+    "game.js:4639"
    ]
   },
   {
    "id": "免費變更期已結束，可於商城購買改名卡。",
    "at": [
-    "game.js:4639"
+    "game.js:4640"
    ]
   },
   {
    "id": "免費變更期已結束，改名卡限 App 版購買。",
    "at": [
-    "game.js:4639"
+    "game.js:4640"
    ]
   },
   {
    "id": "（自動）",
    "at": [
-    "game.js:4643"
+    "game.js:4644"
    ]
   },
   {
    "id": "刪除我的線上資料？",
    "at": [
-    "game.js:4668"
+    "game.js:4669"
    ]
   },
   {
    "id": "以下資料會從伺服器永久刪除：暱稱、排行榜成績、好友與訊息、等級與經驗。光能與改名卡會一併刪除，無法恢復。刪除資料後，朔望之光的剩餘天數可使用同一個 Apple ID 按「恢復購買」取回。未使用的付費光能可在刪除後 30 日內來信申請退還（見服務條款）；改名卡不退。完整版和外觀的擁有紀錄也會刪除，但之後可以使用同一個 Apple ID 按「恢復購買」取回。單人模式的進度仍保留在這個裝置上。",
    "at": [
-    "game.js:4668"
+    "game.js:4669"
    ]
   },
   {
    "id": "永久刪除",
    "at": [
-    "game.js:4668"
+    "game.js:4669"
    ]
   },
   {
    "id": "刪除我的線上資料",
    "at": [
-    "game.js:4670",
-    "index.html:1338"
+    "game.js:4671",
+    "index.html:1339"
    ]
   },
   {
    "id": "刪除中⋯",
    "at": [
-    "game.js:4671"
+    "game.js:4672"
    ]
   },
   {
    "id": "刪除失敗，請連線後再次嘗試",
    "at": [
-    "game.js:4673"
+    "game.js:4674"
    ]
   },
   {
    "id": "已刪除。單人模式的進度仍保留於此裝置",
    "at": [
-    "game.js:4677"
+    "game.js:4678"
    ]
   },
   {
    "id": "按「開始」後會出現 8 拍節拍聲，請跟著聲音點擊下方區塊。",
    "at": [
-    "game.js:4690",
-    "index.html:1346"
+    "game.js:4691",
+    "index.html:1347"
    ]
   },
   {
    "id": "跟著節拍點擊下方區塊⋯",
    "at": [
-    "game.js:4694"
+    "game.js:4695"
    ]
   },
   {
    "id": "有效點擊不足，請再試一次。",
    "at": [
-    "game.js:4706"
+    "game.js:4707"
    ]
   },
   {
    "id": "校準完成：{ms} ms（{n} 次有效點擊）。",
    "at": [
-    "game.js:4709"
+    "game.js:4710"
    ]
   },
   {
    "id": "精準度 {acc}・最高連擊 {combo}",
    "at": [
-    "game.js:4728"
+    "game.js:4729"
    ]
   },
   {
    "id": "我在 PingPongLight {label} 拿到 {rank}（{score} 分）",
    "at": [
-    "game.js:4737"
+    "game.js:4738"
    ]
   },
   {
    "id": "遊戲錯誤",
    "at": [
-    "game.js:4751"
+    "game.js:4752"
    ]
   },
   {
    "id": "畫面異常",
    "at": [
-    "game.js:4751"
+    "game.js:4752"
    ]
   },
   {
    "id": "聲音／節奏不準",
    "at": [
-    "game.js:4751"
+    "game.js:4752"
    ]
   },
   {
    "id": "連線／對戰",
    "at": [
-    "game.js:4751"
+    "game.js:4752"
    ]
   },
   {
    "id": "好友／訊息",
    "at": [
-    "game.js:4751"
+    "game.js:4752"
    ]
   },
   {
    "id": "建議",
    "at": [
-    "game.js:4751"
+    "game.js:4752"
    ]
   },
   {
    "id": "其他",
    "at": [
-    "game.js:4751",
-    "game.js:4775"
+    "game.js:4752",
+    "game.js:4776"
    ]
   },
   {
    "id": "移除第 {n} 張圖片",
    "at": [
-    "game.js:4773"
+    "game.js:4774"
    ]
   },
   {
    "id": "處理圖片中⋯",
    "at": [
-    "game.js:4774"
+    "game.js:4775"
    ]
   },
   {
    "id": "加入圖片",
    "at": [
-    "game.js:4774"
+    "game.js:4775"
    ]
   },
   {
    "id": "暱稱 {name}",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "未設定暱稱",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "版本 {v}",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "（App）",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "（網頁）",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "裝置 {dev}（含瀏覽器與系統版本）",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "畫面 {scr}、像素比 {dpr}、安全邊距 {sa}",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "框{w}",
    "at": [
-    "game.js:4775"
+    "game.js:4776"
    ]
   },
   {
    "id": "語言 {lang}",
    "at": [
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
    "id": "目前畫面 {st}",
    "at": [
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
    "id": "主畫面",
    "at": [
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
    "id": "準備開始",
    "at": [
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
    "id": "結算",
    "at": [
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
    "id": "延遲補償 {lat}",
    "at": [
-    "game.js:4776"
+    "game.js:4777"
    ]
   },
   {
    "id": "最近遊玩：{song}／{d}",
    "at": [
-    "game.js:4777"
+    "game.js:4778"
    ]
   },
   {
    "id": "最近錯誤訊息：{err}",
    "at": [
-    "game.js:4777"
+    "game.js:4778"
    ]
   },
   {
    "id": "我們會看每一則回報，但不會逐一回覆",
    "at": [
-    "game.js:4784",
-    "index.html:1313"
+    "game.js:4785",
+    "index.html:1314"
    ]
   },
   {
    "id": "請寫一點說明，或加入至少一張圖片",
    "at": [
-    "game.js:4795",
-    "game.js:4802"
+    "game.js:4796",
+    "game.js:4803"
    ]
   },
   {
    "id": "已送出回報，感謝您的協助。",
    "at": [
-    "game.js:4799",
-    "game.js:4800"
+    "game.js:4800",
+    "game.js:4801"
    ]
   },
   {
    "id": "今天已送出 5 則回報，請明天再試",
    "at": [
-    "game.js:4801"
+    "game.js:4802"
    ]
   },
   {
    "id": "操作太頻繁，請稍後再試",
    "at": [
-    "game.js:4801"
+    "game.js:4802"
    ]
   },
   {
    "id": "有圖片無法使用，請換一張再試",
    "at": [
-    "game.js:4801"
+    "game.js:4802"
    ]
   },
   {
    "id": "圖片太大，請減少張數再試",
    "at": [
-    "game.js:4801"
+    "game.js:4802"
    ]
   },
   {
    "id": "回報的圖片空間暫時滿了，請移除圖片、僅送文字",
    "at": [
-    "game.js:4802"
+    "game.js:4803"
    ]
   },
   {
    "id": "今天的回報太多了，請明天再試",
    "at": [
-    "game.js:4802"
+    "game.js:4803"
    ]
   },
   {
    "id": "回報內容有誤，請重新開啟遊戲再試",
    "at": [
-    "game.js:4803"
+    "game.js:4804"
    ]
   },
   {
    "id": "儲存失敗，內容已保留，請稍後再試",
    "at": [
-    "game.js:4803"
+    "game.js:4804"
    ]
   },
   {
    "id": "目前無法連線，內容已保留，請稍後再試",
    "at": [
-    "game.js:4804"
+    "game.js:4805"
    ]
   },
   {
    "id": "有 {n} 張圖片無法讀取，請換一張（JPG 或 PNG）",
    "at": [
-    "game.js:4821"
+    "game.js:4822"
    ]
   },
   {
@@ -5189,22 +5189,22 @@
    "at": [
     "shop.js:241",
     "ach.js:158",
-    "index.html:1223"
+    "index.html:1224"
    ]
   },
   {
    "id": "收藏",
    "at": [
     "shop.js:253",
-    "index.html:1213"
+    "index.html:1214"
    ]
   },
   {
    "id": "商城",
    "at": [
     "shop.js:253",
-    "index.html:1174",
-    "index.html:1213"
+    "index.html:1175",
+    "index.html:1214"
    ]
   },
   {
@@ -5300,9 +5300,9 @@
    "id": "隱私權政策",
    "at": [
     "shop.js:309",
-    "index.html:1184",
-    "index.html:1340",
-    "index.html:1378"
+    "index.html:1185",
+    "index.html:1341",
+    "index.html:1379"
    ]
   },
   {
@@ -5685,7 +5685,7 @@
    "id": "全部",
    "at": [
     "ach.js:153",
-    "index.html:1191"
+    "index.html:1192"
    ]
   },
   {
@@ -5716,15 +5716,15 @@
    "id": "線上對戰",
    "at": [
     "cosmetics.js:957",
-    "index.html:1173"
+    "index.html:1174"
    ]
   },
   {
    "id": "設定",
    "at": [
     "cosmetics.js:957",
-    "index.html:1180",
-    "index.html:1319"
+    "index.html:1181",
+    "index.html:1320"
    ]
   },
   {
@@ -5756,7 +5756,7 @@
    "id": "開始遊戲",
    "at": [
     "cosmetics.js:971",
-    "index.html:1169"
+    "index.html:1170"
    ]
   },
   {
@@ -5792,528 +5792,528 @@
   {
    "id": "暫停",
    "at": [
-    "index.html:1156"
+    "index.html:1157"
    ]
   },
   {
    "id": "全螢幕",
    "at": [
-    "index.html:1156"
+    "index.html:1157"
    ]
   },
   {
    "id": "即時名次",
    "at": [
-    "index.html:1159"
+    "index.html:1160"
    ]
   },
   {
    "id": "觀戰中：",
    "at": [
-    "index.html:1161"
+    "index.html:1162"
    ]
   },
   {
    "id": "結算表",
    "at": [
-    "index.html:1161"
+    "index.html:1162"
    ]
   },
   {
    "id": "上一位",
    "at": [
-    "index.html:1162"
+    "index.html:1163"
    ]
   },
   {
    "id": "下一位",
    "at": [
-    "index.html:1162"
+    "index.html:1163"
    ]
   },
   {
    "id": "對方版本較舊，無法轉播（僅顯示分數）",
    "at": [
-    "index.html:1163"
+    "index.html:1164"
    ]
   },
   {
    "id": "人觀戰中",
    "at": [
-    "index.html:1164"
+    "index.html:1165"
    ]
   },
   {
    "id": "回報問題",
    "at": [
-    "index.html:1181",
-    "index.html:1302",
-    "index.html:1304"
+    "index.html:1182",
+    "index.html:1303",
+    "index.html:1305"
    ]
   },
   {
    "id": "曲目來源與授權",
    "at": [
-    "index.html:1184"
+    "index.html:1185"
    ]
   },
   {
    "id": "iPhone 全螢幕：點選「分享」→「加入主畫面」，並由主畫面圖示開啟。",
    "at": [
-    "index.html:1185"
+    "index.html:1186"
    ]
   },
   {
    "id": "光能倍率",
    "at": [
-    "index.html:1202"
+    "index.html:1203"
    ]
   },
   {
    "id": "排行榜",
    "at": [
-    "index.html:1206"
+    "index.html:1207"
    ]
   },
   {
    "id": "恢復購買",
    "at": [
-    "index.html:1213"
+    "index.html:1214"
    ]
   },
   {
    "id": "商品分類",
    "at": [
-    "index.html:1214"
+    "index.html:1215"
    ]
   },
   {
    "id": "購買前請確認",
    "at": [
-    "index.html:1217"
+    "index.html:1218"
    ]
   },
   {
    "id": "同意並購買",
    "at": [
-    "index.html:1217"
+    "index.html:1218"
    ]
   },
   {
    "id": "邀請新玩家",
    "at": [
-    "index.html:1218",
-    "index.html:1399"
+    "index.html:1219",
+    "index.html:1400"
    ]
   },
   {
    "id": "成就分頁",
    "at": [
-    "index.html:1225"
+    "index.html:1226"
    ]
   },
   {
    "id": "等級與光能",
    "at": [
-    "index.html:1232"
+    "index.html:1233"
    ]
   },
   {
    "id": "繼續",
    "at": [
-    "index.html:1235",
-    "index.html:1298"
+    "index.html:1236",
+    "index.html:1299"
    ]
   },
   {
    "id": "邀請好友挑戰",
    "at": [
-    "index.html:1247"
+    "index.html:1248"
    ]
   },
   {
    "id": "從存檔點繼續",
    "at": [
-    "index.html:1249"
+    "index.html:1250"
    ]
   },
   {
    "id": "分享成績",
    "at": [
-    "index.html:1249"
+    "index.html:1250"
    ]
   },
   {
    "id": "觀戰",
    "at": [
-    "index.html:1253"
+    "index.html:1254"
    ]
   },
   {
    "id": "再來一局",
    "at": [
-    "index.html:1253"
+    "index.html:1254"
    ]
   },
   {
    "id": "回到房間",
    "at": [
-    "index.html:1253"
+    "index.html:1254"
    ]
   },
   {
    "id": "星空曲目",
    "at": [
-    "index.html:1259"
+    "index.html:1260"
    ]
   },
   {
    "id": "顏色＝最高難度・亮度與星芒＝評級・白星＝未通關",
    "at": [
-    "index.html:1260"
+    "index.html:1261"
    ]
   },
   {
    "id": "曲目資訊",
    "at": [
-    "index.html:1261"
+    "index.html:1262"
    ]
   },
   {
    "id": "多人對戰 · 2～8 人",
    "at": [
-    "index.html:1265"
+    "index.html:1266"
    ]
   },
   {
    "id": "最多 8 個中文字或 16 個英數字",
    "at": [
-    "index.html:1267",
-    "index.html:1375"
+    "index.html:1268",
+    "index.html:1376"
    ]
   },
   {
    "id": "建立房間",
    "at": [
-    "index.html:1273"
+    "index.html:1274"
    ]
   },
   {
    "id": "房號",
    "at": [
-    "index.html:1274"
+    "index.html:1275"
    ]
   },
   {
    "id": "公開房間",
    "at": [
-    "index.html:1277"
+    "index.html:1278"
    ]
   },
   {
    "id": "分數超過即挑戰成功。",
    "at": [
-    "index.html:1285"
+    "index.html:1286"
    ]
   },
   {
    "id": "首次遊玩將先進行約 1 分鐘的新手教學。",
    "at": [
-    "index.html:1285"
+    "index.html:1286"
    ]
   },
   {
    "id": "遊戲暫停",
    "at": [
-    "index.html:1296"
+    "index.html:1297"
    ]
   },
   {
    "id": "已暫停",
    "at": [
-    "index.html:1297"
+    "index.html:1298"
    ]
   },
   {
    "id": "重新開始",
    "at": [
-    "index.html:1298"
+    "index.html:1299"
    ]
   },
   {
    "id": "回報問題（附上目前畫面）",
    "at": [
-    "index.html:1299"
+    "index.html:1300"
    ]
   },
   {
    "id": "問題類型",
    "at": [
-    "index.html:1306"
+    "index.html:1307"
    ]
   },
   {
    "id": "發生了什麼事？在哪個畫面、做了什麼操作？（可不填）",
    "at": [
-    "index.html:1307"
+    "index.html:1308"
    ]
   },
   {
    "id": "一併送出的裝置資訊（點開查看）",
    "at": [
-    "index.html:1312"
+    "index.html:1313"
    ]
   },
   {
    "id": "送出回報",
    "at": [
-    "index.html:1313"
+    "index.html:1314"
    ]
   },
   {
    "id": "主旋律音量",
    "at": [
-    "index.html:1320"
+    "index.html:1321"
    ]
   },
   {
    "id": "伴奏音量",
    "at": [
-    "index.html:1321"
+    "index.html:1322"
    ]
   },
   {
    "id": "音效音量",
    "at": [
-    "index.html:1322"
+    "index.html:1323"
    ]
   },
   {
    "id": "減少特效",
    "at": [
-    "index.html:1324"
+    "index.html:1325"
    ]
   },
   {
    "id": "音樂隨連擊變化",
    "at": [
-    "index.html:1325"
+    "index.html:1326"
    ]
   },
   {
    "id": "震動回饋",
    "at": [
-    "index.html:1326"
+    "index.html:1327"
    ]
   },
   {
    "id": "好友邀請通知",
    "at": [
-    "index.html:1327"
+    "index.html:1328"
    ]
   },
   {
    "id": "我的紀錄可當星影",
    "at": [
-    "index.html:1328"
+    "index.html:1329"
    ]
   },
   {
    "id": "您的最佳紀錄可能以星影形式出現在其他玩家的遊戲中。",
    "at": [
-    "index.html:1329"
+    "index.html:1330"
    ]
   },
   {
    "id": "語言 Language",
    "at": [
-    "index.html:1331"
+    "index.html:1332"
    ]
   },
   {
    "id": "延遲補償",
    "at": [
-    "index.html:1334"
+    "index.html:1335"
    ]
   },
   {
    "id": "校準",
    "at": [
-    "index.html:1334"
+    "index.html:1335"
    ]
   },
   {
    "id": "聯絡我們",
    "at": [
-    "index.html:1337"
+    "index.html:1338"
    ]
   },
   {
    "id": "寄信給我們",
    "at": [
-    "index.html:1337"
+    "index.html:1338"
    ]
   },
   {
    "id": "延遲校準",
    "at": [
-    "index.html:1345"
+    "index.html:1346"
    ]
   },
   {
    "id": "點擊",
    "at": [
-    "index.html:1347"
+    "index.html:1348"
    ]
   },
   {
    "id": "延遲減少 10 毫秒",
    "at": [
-    "index.html:1348"
+    "index.html:1349"
    ]
   },
   {
    "id": "目前",
    "at": [
-    "index.html:1348"
+    "index.html:1349"
    ]
   },
   {
    "id": "延遲增加 10 毫秒",
    "at": [
-    "index.html:1348"
+    "index.html:1349"
    ]
   },
   {
    "id": "重新載入",
    "at": [
-    "index.html:1352"
+    "index.html:1353"
    ]
   },
   {
    "id": "排行榜 · 前 100 名",
    "at": [
-    "index.html:1355"
+    "index.html:1356"
    ]
   },
   {
    "id": "依精準度排名，精準度相同時依分數排序。按「⋯」可檢舉不雅暱稱，或僅對自己隱藏該玩家。",
    "at": [
-    "index.html:1359"
+    "index.html:1360"
    ]
   },
   {
    "id": "好友邀請",
    "at": [
-    "index.html:1363"
+    "index.html:1364"
    ]
   },
   {
    "id": "加入好友",
    "at": [
-    "index.html:1364"
+    "index.html:1365"
    ]
   },
   {
    "id": "好友碼",
    "at": [
-    "index.html:1365"
+    "index.html:1366"
    ]
   },
   {
    "id": "若您已將 PingPongLight 加入主畫面，請複製好友碼後，改從主畫面開啟遊戲，至「好友」頁按「貼上」並送出。iPhone 的主畫面遊戲與 Safari 的資料彼此獨立，因此無法直接帶入。",
    "at": [
-    "index.html:1366"
+    "index.html:1367"
    ]
   },
   {
    "id": "在此網頁使用",
    "at": [
-    "index.html:1368"
+    "index.html:1369"
    ]
   },
   {
    "id": "複製好友碼",
    "at": [
-    "index.html:1368"
+    "index.html:1369"
    ]
   },
   {
    "id": "暱稱將顯示於排行榜與好友名單，不得與他人重複。",
    "at": [
-    "index.html:1374"
+    "index.html:1375"
    ]
   },
   {
    "id": "我已閱讀並同意服務條款與隱私權政策，包含禁止行為與違規停權的規定。",
    "at": [
-    "index.html:1379"
+    "index.html:1380"
    ]
   },
   {
    "id": "無須註冊。暱稱與成績會上傳並公開顯示，其他資料的處理方式見隱私權政策。請勿使用真實姓名。首次設定暱稱後 7 天內可免費變更，之後需要改名卡；也可隨時在「設定」刪除所有線上資料。",
    "at": [
-    "index.html:1380"
+    "index.html:1381"
    ]
   },
   {
    "id": "前往商城",
    "at": [
-    "index.html:1382"
+    "index.html:1383"
    ]
   },
   {
    "id": "AI 星卡",
    "at": [
-    "index.html:1386"
+    "index.html:1387"
    ]
   },
   {
    "id": "AI 星卡分頁",
    "at": [
-    "index.html:1387"
+    "index.html:1388"
    ]
   },
   {
    "id": "您的好友碼",
    "at": [
-    "index.html:1394"
+    "index.html:1395"
    ]
   },
   {
    "id": "複製",
    "at": [
-    "index.html:1395"
+    "index.html:1396"
    ]
   },
   {
    "id": "分享好友碼",
    "at": [
-    "index.html:1395"
+    "index.html:1396"
    ]
   },
   {
    "id": "加好友",
    "at": [
-    "index.html:1396"
+    "index.html:1397"
    ]
   },
   {
    "id": "朋友的好友碼",
    "at": [
-    "index.html:1397"
+    "index.html:1398"
    ]
   },
   {
    "id": "貼上",
    "at": [
-    "index.html:1397"
+    "index.html:1398"
    ]
   },
   {
    "id": "請將裝置橫向使用",
    "at": [
-    "index.html:1408"
+    "index.html:1409"
    ]
   },
   {

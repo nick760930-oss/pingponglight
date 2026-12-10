@@ -1,5 +1,5 @@
 // PingPongLight service worker: offline support for the static site.
-const CACHE = 'ppl-v68';
+const CACHE = 'ppl-v69';
 // instrument samples never change: their own cache, named without a version, so a new release does not throw 5.6 MB of samples away and download them again (v68)
 const SAMPLES = 'ppl-samples-1';
 const PRECACHE = [
@@ -23,7 +23,7 @@ const PRECACHE = [
   'credits.html',
   'privacy.html',
   'credits.en.html', 'privacy.en.html', 'credits.ja.html', 'privacy.ja.html',
-  'terms.html', 'terms.en.html', 'terms.ja.html',
+  'terms.html', 'terms.en.html', 'terms.ja.html', 'doc-jp.js',
   'tokushoho.html', 'tokushoho.en.html', 'tokushoho.ja.html',
   'ai_stars.webp', 'ai_aurora.webp', 'ai_sea.webp', 'ai_sakura.webp', 'ai_lava.webp',
   'ai_snow.webp', 'ai_candy.webp', 'ai_nebula.webp', 'ai_paper.webp', 'ai_mysky.webp',
