@@ -584,7 +584,7 @@ function diSync(){const f=fixDi(si);if(f!=null){if(diPref==null)diPref=di;di=f}e
 // the full-version lock: outside the free test period, each regular constellation plays only its first 30% (rounded up) until the full version is owned (shop.js: PPLSHOP.mode / ownsFull, read at call time)
 const fullLocked=i=>{const S=window.PPLSHOP;if(!S||isRw(i)||!CON_OF[i]||!S.lockOn()||S.ownsFull()||cleared(i))return false;const c=CON_OF[i];return c[1]>=openN(c[0])};   // a cleared song is never held back by the full-version lock (cleared(i) above)
 const openFullShop=back=>{if(RSEL.on){toast(TX('這首是完整版曲目，離開房間後可以在商城取得完整版'));return}   // in a room: stay in it (leaving the screen without duelLeave would keep the connection open)
-  if(window.PPLSHOP){if(!APP&&window.PPLSHOP.mode&&window.PPLSHOP.mode()==='web'){toast(TX('這首是完整版曲目。完整版請在 iOS App 內取得；網頁版僅開放每個星座前 30% 的曲目，可免費遊玩。'));return}   // the web version has no shop: say so here instead of leaving the song page (U-17)
+  if(window.PPLSHOP){if(!APP&&window.PPLSHOP.mode&&window.PPLSHOP.mode()==='web'){toast(TX('本曲為完整版曲目，請於 iOS App 內取得完整版。網頁版可免費遊玩部分曲目。'));return}   // the web version has no shop: say so here instead of leaving the song page (U-17)
     const fromMenu=!$('#menu').classList.contains('hidden');showHome();window.PPLSHOP.openCat('full');if(typeof back==='function')NAVRET=back;else if(fromMenu)NAVRET=()=>showSelect()}};   // back from the shop returns to the song list, not the home screen
 const unlocked=i=>{if(isRw(i))return rwOpen(CONS[CON_OF[i][0]]);if(cleared(i))return true;if(fullLocked(i))return false;if(!LOCKS)return true;const c=CON_OF[i];return !c||c[1]<1+conCleared(c[0])};   // a cleared song is always open (also without the full version: the full-version lock only holds back songs not yet cleared); only the first song of each constellation is open at the start; each song cleared there opens one more
 const TIERS=[
@@ -651,7 +651,7 @@ function newBall(ti){
   const s=sideOf(ti),dy=srand(-.35,.35),l=Math.hypot(1,dy);
   return{x:FR.x+FR.w*(s===1?srand(.25,.4):srand(.6,.75)),y:FR.y+FR.h*(nb===3?[.2,.5,.8][ti%3]:nb===2?(ti%2?.7:.3):.5),dx:(s===1?1:-1)/l,dy:dy/l,v:0,pop:0,ti,side:s,win:null,trail:[],sq:0,sqn:0,laps:0,away:false};
 }
-function startRun(from){
+function startRun(from){SELSKY=false;
   from=from||0;
   if(CHA&&!CHW&&mode==='normal'&&songIdx(CHA.k)===si&&CHA.d===di&&chBlock(si)){CHA=null;CHW=false;showHome();return}   // every way into a run (result card's retry / continue, pause restart, tutorial end): a challenge on a Full Version song never starts
 if(SP.on)specOff(false);DU.wn=0;tutHold=null;tutE=null;tutDn=[0,0,0,0,0,0,0,0,0,0,0];tutN=0;tutMiss=false;tutHitAt=-9;tutLast=-9;tutIt=0;evq.length=0;spEye();$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');
@@ -1136,7 +1136,8 @@ function recRender(){
   if(!L.length||!tutDone()){b.hidden=true;return}
   const i=L[(Math.imul(day,2654435761)>>>0)%L.length];b.dataset.i=String(i);b.textContent=TX('今日推薦曲目：《{song}》',{song:SONGS[i].name});b.hidden=false;
 }
-function showHome(){ivClose();LVRET=false;NAVRET=null;SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);if(RSEL&&RSEL.on)mpSelOff();docClose();mode='normal';setMedia(false);hudShow(false);st='home';cutAll();balls=[];tg=[];resolved=0;hud();$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');$('#frv').classList.add('hidden');$('#shop').classList.add('hidden');$('#home').classList.remove('hidden');recRender();lvPlateRender();lvLoad();audioStatus();frBadge();layout();if(CHP)setTimeout(chOpen,0)}
+var SELSKY=false;   // the song list was opened from a star in the sky (its back button returns there); a run or the home screen ends it
+function showHome(){ivClose();LVRET=false;NAVRET=null;SELSKY=false;SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);if(RSEL&&RSEL.on)mpSelOff();docClose();mode='normal';setMedia(false);hudShow(false);st='home';cutAll();balls=[];tg=[];resolved=0;hud();$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#sky').classList.add('hidden');$('#lbv').classList.add('hidden');$('#frv').classList.add('hidden');$('#shop').classList.add('hidden');$('#lvp').classList.add('hidden');$('#ach').classList.add('hidden');$('#home').classList.remove('hidden');recRender();lvPlateRender();lvLoad();audioStatus();frBadge();layout();if(CHP)setTimeout(chOpen,0)}
 function showSelect(){SHA=null;CHA=null;CHW=false;CHT=false;if(SP.on)specOff(false);mode='normal';setMedia(false);hudShow(false);st='menu';cutAll();balls=[];buildChips();$('#home').classList.add('hidden');$('#end').classList.add('hidden');$('#lbv').classList.add('hidden');$('#menu').classList.remove('hidden');lvLoad();selScroll()}
 
 /* ================= update ================= */
@@ -4590,7 +4591,7 @@ function skyCardShow(i,cname){
   }
   if(ul){const row=add('div','row');add('button','pri',TX('挑戰這首'),row).onclick=()=>{
     const top=DORD.reduce((a,k,j)=>v.per[k]||(v.old&&!k)?j:a,-1),nd=DORD[Math.min(DORD.length-1,top+1)];if(fixDi(i)==null){di=nd;diPref=null;lsSet('pmb6-di',String(nd))}   // the level just above the hardest one cleared
-    si=i;skyClose(true);initAudio();preloadSong(s);showSelect()}}
+    si=i;skyClose(true);initAudio();preloadSong(s);showSelect();SELSKY=true}}   // back from this song list returns to the sky
   const x=add('button','xbtn');x.innerHTML=ico('x');x.setAttribute('aria-label',TX('關閉'));x.onclick=e=>{e.stopPropagation();c.hidden=true};
   c.hidden=false;
 }
@@ -4847,7 +4848,7 @@ function navTap(sel,fn){
   el.addEventListener('touchend',e=>{if(!down)return;down=false;const t=e.changedTouches[0],r=el.getBoundingClientRect();
     if(!t||t.clientX<r.left-8||t.clientX>r.right+8||t.clientY<r.top-8||t.clientY>r.bottom+8)return;e.preventDefault();fn()},{passive:false});
 }
-navTap('#frX',frClose);navTap('#lbX',lbClose);navTap('#bBack',()=>{if(RSEL&&RSEL.on){duelLeave();duelOpen()}else showHome()});navTap('#bSetC',closeSet);   // leaving a room returns to the online lobby
+navTap('#frX',frClose);navTap('#lbX',lbClose);navTap('#bBack',()=>{if(RSEL&&RSEL.on){duelLeave();duelOpen()}else if(SELSKY){showHome();skyOpen('home')}else showHome()});navTap('#bSetC',closeSet);   // leaving a room returns to the online lobby
 navTap('#dX',()=>{if(DU.ws){duelLeave()}else{mpRestore();$('#duel').classList.add('hidden');showHome()}});
 addEventListener('resize',layout);
 if(window.visualViewport)visualViewport.addEventListener('resize',layout);

@@ -1,7 +1,7 @@
 {
  "full": {
   "name": "Full Version",
-  "desc": "Removes the 30% cap on every constellation; later songs still unlock in order as you clear them. One-time purchase: no subscription, no ads."
+  "desc": "Opens every song in every constellation, unlocked in order as each song is cleared. One-time purchase. No subscription and no advertisements. Songs added in the future are sold separately and are not included in the Full Version."
  },
  "sponsor.30": {
   "name": "Buy Me a Coffee",
@@ -17,7 +17,7 @@
  },
  "bg.stars": {
   "name": "Night Sky",
-  "desc": "How the game looks now: a dark night sky whose tint drifts slowly with the song."
+  "desc": "Default look: a dark night sky whose tint shifts slowly with the song."
  },
  "bg.aurora": {
   "name": "Aurora",
@@ -25,7 +25,7 @@
  },
  "bg.city": {
   "name": "Neon City",
-  "desc": "A retro striped sunset, two layers of skyline and flickering neon signs, with the ground grid rolling ever forward."
+  "desc": "A retro striped sunset, two layers of skyline and flickering neon signs, with the ground grid continuously moving forward."
  },
  "bg.sakura": {
   "name": "Cherry Blossom Night",
@@ -41,7 +41,7 @@
  },
  "bg.snow": {
   "name": "Snowfield",
-  "desc": "A snowy night sky with snow-capped peaks, a frozen lake, a little cabin and falling snow."
+  "desc": "A snowy night sky with snow-capped peaks, a frozen lake, a small cabin and falling snow."
  },
  "bg.grid": {
   "name": "Pixel Grid",
@@ -65,11 +65,11 @@
  },
  "bg.mysky": {
   "name": "My Star Map",
-  "desc": "A night sky drawn from your own clear records: every song you have cleared becomes a star."
+  "desc": "A night sky drawn from your clear records: every song you have cleared becomes a star."
  },
  "frame.glow": {
   "name": "Glow",
-  "desc": "How the game looks now: two bright thumb lines."
+  "desc": "Default look: two bright hit lines."
  },
  "frame.neon": {
   "name": "Neon Tube",
@@ -89,7 +89,7 @@
  },
  "frame.pixel": {
   "name": "Pixel Line",
-  "desc": "A frame made of dotted pixel blocks."
+  "desc": "A frame made of pixel blocks arranged cell by cell."
  },
  "frame.ink": {
   "name": "Ink Line",
@@ -97,7 +97,7 @@
  },
  "orb.circle": {
   "name": "Light Dot",
-  "desc": "How the game looks now; changes color with your combo."
+  "desc": "Default look; changes color with your combo."
  },
  "orb.star": {
   "name": "Faceted Star",
@@ -105,11 +105,11 @@
  },
  "orb.heart": {
   "name": "Heartbeat",
-  "desc": "Beats with a double thump, with two little hearts circling around it."
+  "desc": "Pulses with a double beat, with two small hearts circling around it."
  },
  "orb.note": {
   "name": "Double Notes",
-  "desc": "Bold beamed sixteenth notes that bob up and down with the beat, with sound waves rippling out on both sides."
+  "desc": "Bold beamed sixteenth notes that move up and down with the beat, with sound waves spreading from both sides."
  },
  "orb.gem": {
   "name": "Octahedron",
@@ -121,11 +121,11 @@
  },
  "orb.moon": {
   "name": "Crescent",
-  "desc": "The moon shifts between a new moon and a half moon, with a little star swinging below."
+  "desc": "The moon shifts between a new moon and a half moon, with a small star swinging below."
  },
  "orb.ring": {
   "name": "Banded Planet",
-  "desc": "A wide double ring with flowing stripes that spins faster when you hit the ball; the moon circles behind the planet."
+  "desc": "A wide double ring with flowing stripes that spins faster when the ball is hit; the satellite circles behind the planet."
  },
  "orb.petal": {
   "name": "Double Blossom",
@@ -137,7 +137,7 @@
  },
  "orb.vinyl": {
   "name": "Vinyl Record",
-  "desc": "A spinning record: grooves, a colorful label and glints of light."
+  "desc": "A spinning vinyl record with grooves, a colorful label and reflections."
  },
  "orb.disco": {
   "name": "Disco Ball",
@@ -157,7 +157,7 @@
  },
  "orb.propeller": {
   "name": "Electric Fan",
-  "desc": "Blades spin inside a fixed guard; hit it and it spins faster and blows out a breeze."
+  "desc": "Blades spin inside a fixed guard; when hit, they spin faster and blow out a stream of air."
  },
  "orb.galaxy": {
   "name": "Spiral Galaxy",
@@ -185,7 +185,7 @@
  },
  "trail.ribbon": {
   "name": "Light Ribbon",
-  "desc": "How the game looks now; changes color with your combo."
+  "desc": "Default look; changes color with your combo."
  },
  "trail.braid": {
   "name": "Triple Braid",
@@ -197,7 +197,7 @@
  },
  "trail.flame": {
   "name": "Flame Tongue",
-  "desc": "A flickering flame shape with drifting embers."
+  "desc": "A flickering flame accompanied by rising embers."
  },
  "trail.comet": {
   "name": "Comet Tail",
@@ -209,15 +209,15 @@
  },
  "trail.ghost": {
   "name": "Afterimage",
-  "desc": "The orb’s outline is left behind ring by ring, then fades."
+  "desc": "The orb's outline is left behind ring by ring and then fades."
  },
  "trail.bubble": {
   "name": "Bubbles",
-  "desc": "No ribbon, only bubbles that wobble upward."
+  "desc": "No ribbon; only bubbles that sway as they rise."
  },
  "trail.petal": {
   "name": "Flower Vine",
-  "desc": "Vines grow along the path, with blooms getting bigger toward the back and the odd petal falling."
+  "desc": "Vines grow along the path, with blooms growing larger toward the back and petals occasionally falling."
  },
  "trail.snow": {
   "name": "Frost Crystal",
@@ -225,11 +225,11 @@
  },
  "trail.pixel": {
   "name": "Pixel Stairs",
-  "desc": "Grid-aligned blocks stepping along in a staircase."
+  "desc": "Grid-aligned blocks arranged in a staircase."
  },
  "trail.note": {
   "name": "Music Staff",
-  "desc": "A music staff that bends with the orb, with notes sitting on the lines."
+  "desc": "A music staff that bends with the orb, with notes placed on the lines."
  },
  "trail.ink": {
   "name": "Ink Trace",
@@ -241,7 +241,7 @@
  },
  "hit.ring": {
   "name": "Halo",
-  "desc": "How the game looks now: two rings of light and a burst of sparks."
+  "desc": "Default look: two rings of light and a burst of sparks."
  },
  "hit.starburst": {
   "name": "Starburst",
@@ -273,11 +273,11 @@
  },
  "hit.heart": {
   "name": "Rising Hearts",
-  "desc": "A big heart pops out and little hearts float upward."
+  "desc": "A large heart pops out and small hearts float upward."
  },
  "hit.wave": {
   "name": "Sound Wave",
-  "desc": "Arcs of sound push outward ring by ring, with an equalizer popping up at the wall."
+  "desc": "Arcs of sound advance ring by ring, and an equalizer appears at the wall."
  },
  "hit.bolt": {
   "name": "Lightning Strike",
@@ -293,47 +293,47 @@
  },
  "hit.tick": {
   "name": "Precision Dial",
-  "desc": "Every hit pops up a 60-tick dial with a needle sweeping around it."
+  "desc": "Each hit brings up a 60-tick dial with a needle sweeping around it."
  },
  "hit.nova": {
   "name": "Supernova",
-  "desc": "Starburst plus fireworks plus two shockwave rings."
+  "desc": "A starburst and fireworks, followed by two shockwave rings."
  },
  "theme.stars": {
   "name": "Starlight",
-  "desc": "How the game looks now: night sky, glow frame, light ribbon trail and halo hit effect."
+  "desc": "Default look: night sky, glow frame, light ribbon trail and halo hit effect."
  },
  "theme.aurora": {
   "name": "Aurora",
-  "desc": "Green-blue aurora curtains flow across the night sky; rainbow bubble orb, triple braid trail, starburst and a share-image frame."
+  "desc": "Green-blue aurora curtains flow across the night sky, with a rainbow bubble orb, triple braid trail, starburst hit effect and a share-image frame."
  },
  "theme.city": {
   "name": "Neon City",
-  "desc": "A retro striped sunset, two layers of skyline and flickering neon signs; disco ball, lightning trail, lightning strike."
+  "desc": "A retro striped sunset, two layers of skyline and flickering neon signs, with a disco ball orb, lightning trail and lightning strike hit effect."
  },
  "theme.sakura": {
   "name": "Cherry Blossom Night",
-  "desc": "Cherry blossoms under the moon; double blossom orb, flower vine trail, bloom & fall on every hit, plus a share-image frame."
+  "desc": "Cherry blossoms under the moon, with a double blossom orb, flower vine trail, bloom and fall hit effect and a share-image frame."
  },
  "theme.sea": {
   "name": "Deep Sea",
-  "desc": "Light beams from the surface and rising bubbles; bubble orb and splash."
+  "desc": "Light beams from the surface and rising bubbles, with a bubble orb and splash hit effect."
  },
  "theme.lava": {
   "name": "Lava",
-  "desc": "Dark red magma and rising embers; vinyl record orb, flame tongue trail."
+  "desc": "Dark red magma and rising embers, with a vinyl record orb and flame tongue trail."
  },
  "theme.ice": {
   "name": "Ice Crystal",
-  "desc": "A snowy night sky; icicle frame, crystal orb, ice shatter."
+  "desc": "A snowy night sky, with an icicle frame, crystal orb and ice shatter hit effect."
  },
  "theme.arcade": {
   "name": "Pixel Arcade",
-  "desc": "An 8-bit grid background; block orb and pixel blast."
+  "desc": "An 8-bit grid background, with a block orb and pixel blast hit effect."
  },
  "theme.candy": {
   "name": "Candy",
-  "desc": "A deep plum night and candy hills; rainbow frame, heartbeat orb and triple braid."
+  "desc": "A deep plum night and candy hills, with a rainbow frame, heartbeat orb and triple braid trail."
  },
  "theme.galaxy": {
   "name": "Galaxy Symphony",
@@ -341,7 +341,7 @@
  },
  "theme.ink": {
   "name": "Ink Wash",
-  "desc": "An ink-wash night scene with layered distant mountains; ink bead orb, ink trace trail, spreading ink drop."
+  "desc": "An ink-wash night scene with layered distant mountains, with an ink bead orb, ink trace trail and ink drop hit effect."
  },
  "theme.gold": {
   "name": "Golden Constellation",
@@ -385,7 +385,7 @@
  },
  "plate.immortal": {
   "name": "Immortal",
-  "desc": "Staff lines and notes keep flowing inside the frame."
+  "desc": "Staff lines and notes flow continuously inside the frame."
  },
  "avatar.orb": {
   "name": "Light Dot",
@@ -437,15 +437,15 @@
  },
  "avatar.crown": {
   "name": "Star Crown",
-  "desc": "Legendary avatar with a ring of light that never stops flowing."
+  "desc": "Legendary avatar with light flowing continuously around its outer ring."
  },
  "avatar.reticle": {
   "name": "Crosshair",
-  "desc": "Legendary avatar with a ring of light that never stops flowing."
+  "desc": "Legendary avatar with light flowing continuously around its outer ring."
  },
  "avatar.laurel": {
   "name": "Laurel",
-  "desc": "Legendary avatar with a ring of light that never stops flowing."
+  "desc": "Legendary avatar with light flowing continuously around its outer ring."
  },
  "avatar.gold": {
   "name": "Gold Crown",
@@ -557,14 +557,14 @@
  },
  "title.leapfrog": {
   "name": "Leapfrog",
-  "desc": "Clear a song you have never cleared before on Hard or higher the first time."
+  "desc": "Clear a song you have never cleared before on Hard or higher on the first clear."
  },
  "title.heaven": {
   "desc": "Complete all 10 regular constellations and reveal all 6 bonus constellations, and the golden Musical Note appears."
  },
  "title.hair": {
   "name": "Rainbow Rider",
-  "desc": "Reach a 400 combo in one song."
+  "desc": "Reach a 400 combo in a single song."
  },
  "title.finale": {
   "name": "Finale Comeback",
@@ -576,15 +576,15 @@
  },
  "title.guide": {
   "name": "Pathfinder",
-  "desc": "A friend you invited clears their first song."
+  "desc": "A friend you invited completes their first clear."
  },
  "title.lifeline": {
   "name": "Lifeline",
-  "desc": "Hint: “That was close” → clear a song with less than 10% life left."
+  "desc": "“That was close”: clear a song with less than 10% life remaining."
  },
  "title.persist": {
   "name": "Fight On",
-  "desc": "Hint: “Failure is the mother of…” → clear a song after failing it 5 times."
+  "desc": "“Failure is the mother of…”: clear a song after failing it 5 times."
  },
  "title.disciple": {
   "name": "Disciple",
@@ -643,7 +643,7 @@
  },
  "avatar.lv90": {
   "name": "Avatar Frame · Starlight",
-  "desc": "A starlight frame whose light never stops flowing."
+  "desc": "A starlight frame with continuously flowing light."
  },
  "orb.lv15": {
   "name": "Note",
@@ -651,7 +651,7 @@
  },
  "orb.lv50": {
   "name": "Metronome",
-  "desc": "The pendulum of a metronome swings with the beat and flashes on both sides at the end of each swing."
+  "desc": "A metronome pendulum swings with the beat and flashes at each end of its swing."
  },
  "trail.lv25": {
   "name": "Note String",
@@ -695,7 +695,7 @@
  },
  "bg.lv100": {
   "name": "Night of the Maestro · Background",
-  "desc": "Golden staves flow across a violet starry night, notes on the lines lighting up and fading."
+  "desc": "Golden staves flow across a violet starry night, with the notes on the lines glowing and fading."
  },
  "frame.lv100": {
   "name": "Night of the Maestro · Frame",
@@ -715,7 +715,7 @@
  },
  "theme.lv100": {
   "name": "Night of the Maestro",
-  "desc": "Golden staves flow across a violet starry night, with a note orb, a note-string trail, a chord and a starburst."
+  "desc": "Golden staves flow across a violet starry night, with a note orb, note-string trail, chord and starburst hit effects."
  },
  "title.見習樂手": {
   "name": "Apprentice Musician",
