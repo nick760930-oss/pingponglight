@@ -222,6 +222,8 @@ const UI={view:'shop',cat:'theme',sub:{single:'orb',vis:'plate'},sel:{}};
 const catOf=()=>UI.cat==='single'||UI.cat==='vis'?UI.sub[UI.cat]:UI.cat;
 const shopOpen=()=>!$('#shop').classList.contains('hidden');
 const esc=C.esc;
+// 類別：名稱 — when it has to wrap, it breaks after the colon (the colon stays on the first line) and the name moves down whole
+const nmHTML=n=>{const m=/^([^：:]*[：:])\s*(.+)$/.exec(String(n));return m?'<span class="cxc">'+esc(m[1])+'</span>'+(/:$/.test(m[1])?' ':'<wbr>')+'<span class="cxb">'+esc(m[2])+'</span>':esc(n)};
 const unavail=it=>MODE==='iap'&&!!it.pid&&!!window.PPLIAP&&typeof window.PPLIAP.has==='function'&&window.PPLIAP.has(it.pid)===false;   // not on sale in the App Store
 const stPrice=it=>MODE==='iap'&&window.PPLIAP&&typeof window.PPLIAP.price==='function'&&window.PPLIAP.price(it.pid)||'';   // the store's own text (StoreKit displayPrice: the local currency); '' while the store has not answered
 const priceTxt=it=>MODE==='test'?TX('免費'):esc(stPrice(it)||'—');   // v68: no price of ours is ever shown (it used to fall back to NT$): a dash and a button that is off until the store has answered. The store's text goes into innerHTML: escaped
@@ -269,7 +271,7 @@ function cell(it){
   else if(cat==='share')vis='<div class="ctr"><span style="'+esc(it.css)+';border-radius:8px;padding:6px 16px;font-size:12px;font-weight:700">'+esc(String(it.name).replace(/^[^：:]*[：:]\s*/,''))+'</span></div>';   // the card shows the frame's own name (the list already says 分享圖外框)
   else vis='';
   const lk=!isOwn(it)&&it.how!=='buy'?' lk':'';
-  return '<button class="shIt'+(sel?' sel':'')+lk+'" data-id="'+it.id+'">'+vis+'<span class="row"><span class="nm">'+esc(it.name)+'</span><span class="pr '+sc+'">'+st+'</span></span>'+(cat==='title'&&!isOwn(it)?'<small>'+esc(it.desc)+'</small>':'')+'</button>'}
+  return '<button class="shIt'+(sel?' sel':'')+lk+'" data-id="'+it.id+'">'+vis+'<span class="row"><span class="nm">'+nmHTML(it.name)+'</span><span class="pr '+sc+'">'+st+'</span></span>'+(cat==='title'&&!isOwn(it)?'<small>'+esc(it.desc)+'</small>':'')+'</button>'}
 // a thumbnail shows the item itself on top of the current look (themes: the whole bundle)
 function thumbT(it){return it.cat==='theme'?C.previewT(it):C.previewT(it)}
 // the rename card (v67): a consumable, one per rename after the 7 free days; the server counts them (rncard)
@@ -415,7 +417,7 @@ function pview(){
     b+=MODE==='test'?'<button class="gold" data-act="buy">'+TX('取得')+'</button>':unavail(it)?'<button disabled>'+TX('尚未開放')+'</button>':'<button class="gold" data-act="buy"'+(BUY.on?' disabled':'')+'>'+TX('購買 {price}',{price:priceTxt(it)})+'</button>';
   }else if(!own&&it.how!=='invite'){b+='<button disabled>'+(it.how==='sponsor'?TX('贊助取得'):it.how.indexOf('lv:')===0?TX('等級取得'):TX('成就取得'))+'</button>'}
   const priceLine=!own&&it.how==='buy'?'<div class="d" style="color:#ffd36b">'+(MODE==='test'?TX('測試期間免費'):priceTxt(it))+(it.cat==='theme'&&it.parts&&it.parts.length?' '+TX('（含 {n} 件外觀）',{n:it.parts.length}):'')+'</div>':'';
-  p.innerHTML=top+'<div class="t">'+esc(it.name)+'</div><div class="d">'+C.emo(it.desc)+'</div>'+priceLine+(it.how==='buy'?'<div class="d" style="color:#9fb0e8">'+TX('僅變更外觀，不影響分數、判定與排行榜。')+'</div>':'')+(how?'<div class="d">'+how+'</div>':'')+(it.limited?'<div class="d" style="color:#c9b6ff">'+TX('限定')+'</div>':'')+keep+'<div class="btns">'+b+'</div>';
+  p.innerHTML=top+'<div class="t">'+nmHTML(it.name)+'</div><div class="d">'+C.emo(it.desc)+'</div>'+priceLine+(it.how==='buy'?'<div class="d" style="color:#9fb0e8">'+TX('僅變更外觀，不影響分數、判定與排行榜。')+'</div>':'')+(how?'<div class="d">'+how+'</div>':'')+(it.limited?'<div class="d" style="color:#c9b6ff">'+TX('限定')+'</div>':'')+keep+'<div class="btns">'+b+'</div>';
   if(vis){const cv=p.querySelector('canvas.big');pvScene(cv,pvT(it))}
 }
 
