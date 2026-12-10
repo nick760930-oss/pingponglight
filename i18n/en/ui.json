@@ -155,7 +155,7 @@
  "目前無法驗證購買，請稍後再試": "Purchases cannot be verified right now. Please try again later.",
  "購買正等待核准，核准後將自動發放": "The purchase is awaiting approval. The item will be granted automatically once it is approved.",
  "✦ 已解鎖完整版": "✦ Full Version Unlocked",
- "感謝您的支持。完整版曲目已開放，依序通關即可挑戰。": "Thank you for your support. The Full Version songs are now open and can be played in order.",
+ "感謝您的支持。完整版曲目已開放，可依序通關解鎖。": "Thank you for your support. The Full Version songs are now open and unlock in order as you clear them.",
  "恢復購買尚未就緒": "Restore Purchases is not ready yet.",
  "請先設定暱稱再恢復購買": "Please set a nickname before restoring purchases.",
  "恢復購買未完成": "Restoring purchases could not be completed.",
@@ -165,14 +165,14 @@
   "one": "{n} purchase was already transferred in the last 24 hours and cannot be restored yet.",
   "other": "{n} purchases were already transferred in the last 24 hours and cannot be restored yet."
  },
- "{n} 筆驗證失敗，請稍後再試或聯絡我們": {
+ "{n} 筆驗證失敗，請稍後再試或與我們聯絡": {
   "one": "{n} purchase could not be verified. Please try again later or contact us.",
   "other": "{n} purchases could not be verified. Please try again later or contact us."
  },
  "無可恢復的購買": "There are no purchases to restore.",
  "查無可恢復的購買": "No purchases were found to restore.",
  "；": " ",
- "測試期間所有外觀免費取得，無須恢復購買。": "All cosmetics are free during the test period, so there's nothing to restore.",
+ "測試期間所有外觀免費取得，無須恢復購買。": "All cosmetics are free during the test period, so there is nothing to restore.",
  "完整版": "Full Version",
  "主題套組": "Theme Sets",
  "單件外觀": "Single Items",
@@ -229,7 +229,6 @@
  "限定": "Limited",
  "商城僅在 App 版提供": "The Shop Is Only in the App",
  "完整版與外觀請於 iOS App 內購買。App 與網頁版的購買紀錄目前尚未互通，日後將提供帳號轉移。網頁版可免費遊玩部分曲目。": "The Full Version and cosmetics are available for purchase in the iOS app. Purchases are not currently shared between the app and the web version; account transfer will be provided in the future. Part of the song list is free to play on the web version.",
- "知道了": "Understood",
  "銅": "Bronze",
  "銀": "Silver",
  "金": "Gold",
@@ -288,7 +287,7 @@
  "音樂層次 · {name}": "Music Layer · {name}",
  "所有正式曲目以「專家」拿到 S 以上": "you get S or higher on Expert in every regular song",
  "所有正式曲目以「{lv}」難度通關": "you clear every regular song on {lv}",
- "這首是完整版曲目，離開房間後可以在商城取得完整版": "This is a Full Version song. Leave the room to get the Full Version in the Shop.",
+ "本曲為完整版曲目，離開房間後可於商城取得完整版": "This is a Full Version song. Leave the room to get the Full Version in the Shop.",
  "完美": "Perfect",
  "極佳": "Great",
  "良好": "Good",
@@ -715,7 +714,7 @@
  "音符座：所有星座都點亮了，謝謝您一路彈到這裡": "Musical Note: Every constellation is lit. Thank you for playing all the way here.",
  "這裡還有一個尚未發現的星座。{hint}後現身": "There is an undiscovered constellation here. It appears after {hint}.",
  "這裡還有一個尚未發現的星座": "There is an undiscovered constellation here.",
- "這首是完整版曲目。": "This is a Full Version song.",
+ "本曲為完整版曲目。": "This is a Full Version song.",
  "取得完整版": "Get Full Version",
  "在「{con}」再通過 {n} 首曲目後開放。": {
   "one": "It opens after you clear {n} more song in “{con}”.",
@@ -788,7 +787,7 @@
  "好友@@person": "your friend",
  "，": ", ",
  "語言 Language": "Language",
- "達到 Lv {n} 獲得": "Reach Lv {n} to unlock",
+ "達到 Lv {n} 即可取得": "Reach Lv {n} to unlock",
  "等級取得": "From Level",
  "星輝 {k}": "Starlight {k}",
  "已滿": "Full",
@@ -991,7 +990,7 @@
  "近期精準度 {acc}": "Recent accuracy {acc}",
  "通關此難度後顯示相當名次": "Clear a song on this difficulty to see your equivalent place",
  "無法取得相當名次": "Unable to load your equivalent place",
- "免費改名剩 {n} 天": {
+ "免費改名期間剩餘 {n} 天": {
   "one": "Free rename: {n} day left",
   "other": "Free rename: {n} days left"
  },
@@ -1069,8 +1068,8 @@
  "僅變更外觀，不影響分數、判定與排行榜。": "Looks only: it does not affect score, judgment or leaderboards.",
  "測試帳號的購買已達上限，本次購買不會入帳。": "This test account has reached its purchase limit; this purchase will not be credited.",
  "目前無法連線至 App Store，請稍後再試": "Unable to connect to the App Store right now. Please try again later.",
- "已恢復朔望之光，剩餘 {n} 天": "Moon Cycle Light restored: {n} days remaining",
- "每個星座先開放第 1 首，通關一首即開放下一首。免費版開放至每個星座的前 30%，取得完整版後可依序開放其餘曲目。": "The first song of each constellation is open; clearing one opens the next. The free version opens up to the first 30% of each constellation, and the Full Version opens the rest in order.",
+ "已恢復朔望之光，剩餘 {n} 天": "Moon Cycle Light restored: {n} days remaining.",
+ "每個星座先開放第 1 首，通關一首即開放下一首。免費版可遊玩各星座的部分曲目，取得完整版後可依序開放其餘曲目。": "The first song of each constellation is open; clearing one opens the next. The free version includes some of the songs in each constellation, and the Full Version opens the rest in order.",
  "未擊中任何音符": "No notes were hit.",
  "這首曲目尚未解鎖，無法選為遊玩曲目": "This song is not unlocked yet and cannot be selected.",
  "本曲為完整版曲目，請於 iOS App 內取得完整版。網頁版可免費遊玩部分曲目。": "This song is part of the Full Version, which is available in the iOS app. Part of the song list is free to play on the web version.",
@@ -1107,5 +1106,6 @@
  "邀請碼": "Invite code",
  "已複製邀請連結": "Invite link copied",
  "邀請新玩家": "Invite New Players",
- "請再試一次": "Try again"
+ "請再試一次": "Try again",
+ "達到 Lv {n} 獲得": "Reach Lv {n} to unlock"
 }

@@ -583,9 +583,9 @@ let diPref=null;   // the player's own difficulty, kept while a reward song hold
 function diSync(){const f=fixDi(si);if(f!=null){if(diPref==null)diPref=di;di=f}else if(diPref!=null){di=diPref;diPref=null}}
 // the full-version lock: outside the free test period, each regular constellation plays only its first 30% (rounded up) until the full version is owned (shop.js: PPLSHOP.mode / ownsFull, read at call time)
 const fullLocked=i=>{const S=window.PPLSHOP;if(!S||isRw(i)||!CON_OF[i]||!S.lockOn()||S.ownsFull()||cleared(i))return false;const c=CON_OF[i];return c[1]>=openN(c[0])};   // a cleared song is never held back by the full-version lock (cleared(i) above)
-const openFullShop=back=>{if(RSEL.on){toast(TX('這首是完整版曲目，離開房間後可以在商城取得完整版'));return}   // in a room: stay in it (leaving the screen without duelLeave would keep the connection open)
+const openFullShop=back=>{if(RSEL.on){toast(TX('本曲為完整版曲目，離開房間後可於商城取得完整版'));return}   // in a room: stay in it (leaving the screen without duelLeave would keep the connection open)
   if(window.PPLSHOP){if(!APP&&window.PPLSHOP.mode&&window.PPLSHOP.mode()==='web'){toast(TX('本曲為完整版曲目，請於 iOS App 內取得完整版。網頁版可免費遊玩部分曲目。'));return}   // the web version has no shop: say so here instead of leaving the song page (U-17)
-    const fromMenu=!$('#menu').classList.contains('hidden');showHome();window.PPLSHOP.openCat('full');if(typeof back==='function')NAVRET=back;else if(fromMenu)NAVRET=()=>showSelect()}};   // back from the shop returns to the song list, not the home screen
+    const fromMenu=!$('#menu').classList.contains('hidden'),sky=SELSKY;showHome();window.PPLSHOP.openCat('full');if(typeof back==='function')NAVRET=back;else if(fromMenu)NAVRET=()=>{showSelect();SELSKY=sky}}};   // back from the shop returns to the song list, not the home screen
 const unlocked=i=>{if(isRw(i))return rwOpen(CONS[CON_OF[i][0]]);if(cleared(i))return true;if(fullLocked(i))return false;if(!LOCKS)return true;const c=CON_OF[i];return !c||c[1]<1+conCleared(c[0])};   // a cleared song is always open (also without the full version: the full-version lock only holds back songs not yet cleared); only the first song of each constellation is open at the start; each song cleared there opens one more
 const TIERS=[
   {n:TX('完美'),hue:48,m:3,ring:3,part:28,shake:5,vol:.4},
@@ -1086,7 +1086,7 @@ function showResult(ok,msg){
   $('#end').classList.toggle('fail',!ok);$('#end').classList.toggle('tutdone',mode==='tut'||ff);   // the tutorial's end card is only a title, one line and the buttons (index.html: #end.tutdone)
   const done=Math.min(resolved,tg.length)-runFrom,tutCh=mode==='tut'&&CHA&&CHW&&!chBlock(songIdx(CHA.k))?CHA:null;   // tutCh: the tutorial was started by a challenge link: its end card names that song and level instead of the recommendation
   $('#rbest').innerHTML=newBest?'<span class="badge">'+TX('新紀錄')+'</span>':'';
-  $('#rnew').innerHTML=mode==='tut'?'<div class="sub">'+TX('每個星座先開放第 1 首，通關一首即開放下一首。免費版開放至每個星座的前 30%，取得完整版後可依序開放其餘曲目。')+'</div><div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:SONGS[tutCh?songIdx(tutCh.k):recSong()].name}))+'<small>'+DIFFS[tutCh?tutCh.d:3].n+'</small></div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
+  $('#rnew').innerHTML=mode==='tut'?'<div class="sub">'+TX('每個星座先開放第 1 首，通關一首即開放下一首。免費版可遊玩各星座的部分曲目，取得完整版後可依序開放其餘曲目。')+'</div><div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:SONGS[tutCh?songIdx(tutCh.k):recSong()].name}))+'<small>'+DIFFS[tutCh?tutCh.d:3].n+'</small></div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
   const cell=(l,v,c)=>'<div><i style="color:'+c+'">'+l+'</i><b>'+v+'</b></div>';
   $('#rjg').innerHTML=cell(TX('完美'),tierCount[0],'#ffd36b')+cell(TX('極佳'),tierCount[1],'#7cf0ff')+cell(TX('良好'),tierCount[2],'#8fe388')+cell(TX('尚可'),tierCount[3],'#9aa3c7')+cell(TX('失誤'),missCount,'#ff7a93');
   $('#rst').innerHTML='<span>'+TX('最高連擊')+'<b>'+maxCombo+'</b></span><span>'+TX('精準度')+'<b>'+pct(bp)+'</b></span><span>'+TX('完成度')+'<b>'+done+' / '+N+'</b></span>';
@@ -3759,7 +3759,7 @@ function nickInfo(){
   if(nickMode!=='rename'||!ME||!NM.known){e.hidden=true;return}
   const d=nmDays();let t='';
   if(NM.hid)t=TX('暱稱因被檢舉而隱藏，這次改名免費。');
-  else if(d>0)t=TX('免費改名剩 {n} 天',{n:d});
+  else if(d>0)t=TX('免費改名期間剩餘 {n} 天',{n:d});
   else if(NM.cards>0)t=TX('持有改名卡 {n} 張，每次改名使用 1 張',{n:NM.cards});
   else{e.classList.add('warn');t=APP?TX('免費改名期已結束，改名需使用 1 張改名卡。'):TX('免費改名期已結束，改名需使用 1 張改名卡（限 App 版購買）。');b.hidden=!APP}
   e.hidden=false;e.textContent=t;
@@ -4583,7 +4583,7 @@ function skyCardShow(i,cname){
     const tb=add('table');
     DORD.forEach(k=>{const df=DIFFS[k],tr=add('tr','',null,tb),p=v.per[k];add('td','',df.n,tr);const td=add('td','',p?p.r+' · '+p.s.toLocaleString():v.old&&!k?TX('已通關'):TX('未通關'),tr);td.style.color=p?(p.r==='SSS'?'':RANK_COL[p.r]):v.old&&!k?'#cfe6ff':'#8a93c0';if(p&&p.r==='SSS')td.className='rsss'});
   }else if(fullLocked(i)){
-    add('p','',TX('這首是完整版曲目。')).style.margin='10px 0';
+    add('p','',TX('本曲為完整版曲目。')).style.margin='10px 0';
     const row=add('div','row');add('button','pri',TX('取得完整版'),row).onclick=()=>{const S=window.PPLSHOP;if(!APP&&S&&S.mode&&S.mode()==='web'){openFullShop();return}skyClose(true);openFullShop(()=>skyOpen('home'))};   // the web version only explains (stays on the sky); the app returns to the sky from the shop   // back from the shop returns to the sky
   }else{
     const c=CON_OF[i],need=c[1]+1-conCleared(c[0]);

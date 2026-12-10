@@ -170,7 +170,7 @@ async function buyGo(it){
   }finally{BUY.on=false;G.payBusy(false);render()}
 }
 function done(it){
-  if(it.id==='full'){dlg(TX('✦ 已解鎖完整版'),TX('感謝您的支持。完整版曲目已開放，依序通關即可挑戰。'),[{t:TX('確定'),c:'pri'}],true);window.dispatchEvent(new Event('ppl-full'))}
+  if(it.id==='full'){dlg(TX('✦ 已解鎖完整版'),TX('感謝您的支持。完整版曲目已開放，可依序通關解鎖。'),[{t:TX('確定'),c:'pri'}],true);window.dispatchEvent(new Event('ppl-full'))}
 
   render();
 }
@@ -193,7 +193,7 @@ async function restore(){
         const pm=res.find(x=>x&&x.status==='moved'&&x.product==='pass'),days=pm?Math.max(0,Math.floor(+pm.days||0)):0;
         if(good)m.push(pm&&days>0&&n('moved')===1?TX('已恢復朔望之光，剩餘 {n} 天',{n:days}):n('moved')?TX('已恢復購買（購買紀錄已轉移至此玩家）'):TX('已恢復購買'));
         if(n('taken'))m.push(TX('{n} 筆購買已於 24 小時內轉移，暫時無法恢復',{n:n('taken')}));
-        if(n('bad'))m.push(TX('{n} 筆驗證失敗，請稍後再試或聯絡我們',{n:n('bad')}));
+        if(n('bad'))m.push(TX('{n} 筆驗證失敗，請稍後再試或與我們聯絡',{n:n('bad')}));
         if(!m.length)m.push(res.length?TX('無可恢復的購買'):TX('查無可恢復的購買'));
         G.toast(m.join(TX('；')))}}catch(e){G.toast(TX('恢復購買未完成'))}
     try{await sync()}finally{BUY.on=false;G.payBusy(false)}render();return}
@@ -335,7 +335,7 @@ function rnHTML(){
   const P=window.PPLIAP,has=P&&P.has?P.has(RN_PID):null,price=P&&P.price?P.price(RN_PID):'',ok=has!==false,n=G.NM?G.NM.cards:0,d=G.NM&&G.NM.free>Date.now()?Math.ceil((G.NM.free-Date.now())/86400e3):0;
   return '<div class="shFull"><div class="ic">'+C.emo('🏷️')+'</div><div style="flex:1;min-width:0"><b>'+TX('改名卡')+'</b><br>'+TX('每次變更暱稱使用 1 張。首次設定暱稱後 7 天內可免費變更。')+'</div>'
     +'<button class="gold" data-rn="1"'+(ok&&!rnBusy&&!BUY.on?'':' disabled')+'>'+(ok?esc(price||'—'):'—')+'</button></div>'
-    +'<div class="shNote">'+(G.NM&&G.NM.known?TX('持有 <b>{n}</b> 張',{n:n})+(d>0?' · '+TX('免費改名剩 {n} 天',{n:d}):''):'')+(G.ME?'':'<br>'+TX('購買前須先設定暱稱'))+'<br>'+TX('無使用期限。')+'</div>';
+    +'<div class="shNote">'+(G.NM&&G.NM.known?TX('持有 <b>{n}</b> 張',{n:n})+(d>0?' · '+TX('免費改名期間剩餘 {n} 天',{n:d}):''):'')+(G.ME?'':'<br>'+TX('購買前須先設定暱稱'))+'<br>'+TX('無使用期限。')+'</div>';
 }
 function grid(){
   const g=$('#shGrid'),coll=UI.view==='coll';g.className='shGrid';
@@ -401,7 +401,7 @@ function pview(){
   else if(cat==='share')top='<div class="bx"><span style="'+esc(it.css)+';border-radius:10px;padding:10px 26px;font-size:13px;font-weight:700">'+TX('我的成績 S')+'</span></div>';
   const own=isOwn(it),eq=isEq(it),[sc,st]=statusOf(it);
   let how='';
-  if(!own){how=it.how==='buy'?(it.also?TX('也可由成就「{name}」取得',{name:esc(C.achName(it.also.slice(4)))}):''):it.how==='sponsor'?TX('贊助取得'):it.how==='invite'?TX('邀請好友即可取得'):it.how.indexOf('lv:')===0?TX('達到 Lv {n} 獲得',{n:it.how.slice(3)}):TX('取得方式：{how}',{how:esc(C.howText(it))})}
+  if(!own){how=it.how==='buy'?(it.also?TX('也可由成就「{name}」取得',{name:esc(C.achName(it.also.slice(4)))}):''):it.how==='sponsor'?TX('贊助取得'):it.how==='invite'?TX('邀請好友即可取得'):it.how.indexOf('lv:')===0?TX('達到 Lv {n} 即可取得',{n:it.how.slice(3)}):TX('取得方式：{how}',{how:esc(C.howText(it))})}
   let keep='';
   if(UI.view==='coll'&&own&&it.id!==C.defaults[cat]&&it.id!=='theme.stars'&&(cat==='theme'||['orb','trail','hit'].includes(cat)))keep='<div class="kp"><span>'+TX('連擊變色')+'</span><button class="tog'+(keepOn(it)?' on':'')+'" data-act="keep" role="switch" aria-checked="'+keepOn(it)+'" aria-label="'+TX('連擊變色')+'"></button></div>';
   let b='';
@@ -464,7 +464,7 @@ function dlg(title,text,btns,gold){
 function dlgClose(){$('#shDlg').classList.add('hidden')}
 const dlgOpen=()=>!$('#shDlg').classList.contains('hidden');
 $('#shDx').onclick=dlgClose;
-function webDialog(){dlg(TX('商城僅在 App 版提供'),TX('完整版與外觀請於 iOS App 內購買。App 與網頁版的購買紀錄目前尚未互通，日後將提供帳號轉移。網頁版可免費遊玩部分曲目。'),[{t:TX('知道了'),c:'pri'}])}
+function webDialog(){dlg(TX('商城僅在 App 版提供'),TX('完整版與外觀請於 iOS App 內購買。App 與網頁版的購買紀錄目前尚未互通，日後將提供帳號轉移。網頁版可免費遊玩部分曲目。'),[{t:TX('確定'),c:'pri'}])}
 
 // ---------------------------------------------------------------- open / close
 const HIST=[];   // shop <-> collection switches made inside the page, most recent last: back returns through them before leaving the page
@@ -475,7 +475,7 @@ function open(view,keep){   // view: 'shop' (default) or 'coll' (the collection:
   if(MODE==='web'&&UI.view==='shop'){webDialog();sync().then(()=>{if(MODE!=='web'&&dlgOpen()){dlgClose();open()}});return}   // may still turn out to be the test period: ask the server
   $('#home').classList.add('hidden');$('#shop').classList.remove('hidden');
   render();
-  sync().then(()=>{if(MODE==='web'&&UI.view==='shop'){close();webDialog()}else render()});
+  sync().then(()=>{if(!shopOpen())return;if(MODE==='web'&&UI.view==='shop'){close();webDialog()}else render()});
 }
 function close(){pvStop();dlgClose();$('#shop').classList.add('hidden');if(UI.view==='coll')G.seen('coll');HIST.length=0;G.back()}
 function back(){if(!HIST.length){close();return}const h=HIST.pop();pvStop();dlgClose();if(UI.view==='coll')G.seen('coll');UI.view=h.view;UI.cat=h.cat;render()}   // one step back: the view before the last switch, or out of the page
