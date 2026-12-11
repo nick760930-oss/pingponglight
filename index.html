@@ -1092,6 +1092,21 @@ html[lang="en"] #nkIn::placeholder,html[lang="ja"] #nkIn::placeholder{font-size:
 #langSeg,#diffs,#mulS,#lbD{overflow:visible}   /* the end buttons carry the rounded corners themselves; the container no longer cuts their hit areas */
 #acList .rw,#acList .cd{text-wrap:pretty}
 #diffs button small{white-space:nowrap}
+/* v72: no cyan dot on any selected option: the ring, the fill and the colour already mark it */
+.chip.sel::before,.ddo.on>span:first-child::before,button.tg.on::before,.achtabs button.on::before,.seg button.on::before,.mseg button.on::before{content:none;display:none}
+/* v72: 光能倍率 buttons: two lines (×2 / 5 點) need more than 30 px; the text touched the frame */
+#menu #mulS button{height:auto;min-height:30px;padding-top:3px;padding-bottom:3px;line-height:1.1}#menu #mulS button small{line-height:1.1}
+/* v72: the song line under the title in play: at most two lines (a third line ran onto the top of the play frame on a small phone) */
+.hl .sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* v72: star card slots: when one slot in a row (the five small slots, or 名牌框 and 稱號) carries the 預設 tag, the others keep the same line empty, so every name sits at the same height and the tag stays at the bottom */
+.lvEq .eq8:has(>button:nth-child(-n+5) .dft)>button:nth-child(-n+5)>small:not(:has(.dft))::after,.lvEq .eq8:has(>button:nth-child(n+6) .dft)>button:nth-child(n+6)>small:not(:has(.dft))::after{content:"0";display:table;margin:2px auto 0;font-size:max(10px,.85em);line-height:1.2;padding:0 4px;border:1px solid transparent;visibility:hidden}
+@media (max-width:600px){.lvEq .eq8 button:not(.w13):not(.w7){padding-left:1px;padding-right:1px}.lvEq .eq8 button:not(.w13):not(.w7)>small{font-size:9px;letter-spacing:-.04em;padding-left:1px;padding-right:1px}.lvEq .eq8 button>small::after{padding:0 2px}html[lang="zh-Hant"] .lvEq .eq8 button:not(.w13):not(.w7)>small{font-size:8.5px}}   /* a narrow phone: the five slots are 41 px wide; four Chinese characters (主題套組, 打擊特效) ran past the frame at 10 px */
+/* v72: a glowing (lux) avatar ring reaches 3 px outside the picture: keep the whole ring inside the preview box on the star card and the star path */
+.lvEq .pv>.cx-avw.lux,.lvN .pv>.cx-avw.lux{height:calc(100% - 6px);margin:3px 0}.lvEq .pv>.cx-avw.lux img,.lvN .pv>.cx-avw.lux img{height:100%;width:auto;max-height:100%}
+/* v72: the contact address: room for the descenders (g, @) */
+.cwr #contactMail{line-height:1.35}
+/* v72: English leaderboard levels: "Beginner" gets the room it needs (it touched the frame); the short names give a little */
+html[lang="en"] #lbD{grid-template-columns:1.3fr 1fr 1.1fr 1fr 1.05fr}
 /* v71: worn items: the name and the 預設 tag sit at the bottom of every cell, the same distance from the frame in every cell, size and language */
 .lvEq .eq8 button{padding-bottom:4px}.lvEq .eq8 button>small{margin-top:auto;padding-top:1px}.lvEq .eq8 button>.pv{flex:0 0 auto}
 .lvEq .dft{margin-top:2px;line-height:1.2;padding:0 4px}@media (max-width:720px){.lvEq .dft{padding:0 2px;letter-spacing:-.03em}}

@@ -3509,7 +3509,7 @@ function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what 
   const tid=o?o.tid:lvTitleId(),nm=o?o.name:ME?ME.name:'Aa',pb=B('plate.basic');
   const plate=E.plate&&E.plate!=='plate.basic'&&B(E.plate)?COS.nameHTML(E.plate,nm):'<span class="cx-plate np" style="'+((pb&&pb.css)||'')+'"><span class="wn">'+esc(nm)+'</span></span>';   // the default plate is drawn too (it used to say 未裝備)
   const bgId=E.bg||D.bg;   // no theme: the background in use stands for it
-  return '<small class="eh">'+TX('目前裝備')+'</small><div class="eq8">'+t('thm','theme',TX('主題套組'),tc||bgId,th(tc)||th(bgId),!tc&&bgId===D.bg)+t('','orb',TX('光球'),E.orb,mv(E.orb||D.orb,'orb'),isD('orb'))+t('','trail',TX('尾跡'),E.trail,mv(E.trail||D.trail,'trail'),isD('trail'))+t('','hit',TX('打擊特效'),E.hit,mv(E.hit||D.hit,'hit'),isD('hit'))
+  return '<small class="eh">'+TX('目前裝備')+'</small><div class="eq8">'+t('thm','theme',TX('主題套組@@裝備格'),tc||bgId,th(tc)||th(bgId),!tc&&bgId===D.bg)+t('','orb',TX('光球'),E.orb,mv(E.orb||D.orb,'orb'),isD('orb'))+t('','trail',TX('尾跡'),E.trail,mv(E.trail||D.trail,'trail'),isD('trail'))+t('','hit',TX('打擊特效@@裝備格'),E.hit,mv(E.hit||D.hit,'hit'),isD('hit'))
     +t('','avatar',TX('頭像'),E.avatar,COS.avHTML(COS.avSpec(E.avatar,2),26),isD('avatar'))
     +t('w13','plate',TX('名牌框'),E.plate,'<span class="fit">'+plate+'</span>',isD('plate'))+t('w7','title',TX('稱號'),tid,tid?'<span class="fit">'+COS.titleHTML(tid)+'</span>':'')+'</div>';
 }
@@ -4437,14 +4437,17 @@ const skyNameFs=(s,zl)=>(zl<1?10+4*clamp((zl-.6)/.4,0,1):14)*clamp(innerHeight/4
 const SKY_LEN=PPLI18N.lang==='ja'?10:8;
 const skyWord=(h,nx)=>{if(nx!==' '){const k=h.lastIndexOf(' ');if(k>=6)h=h.slice(0,k)}return h.replace(/[\s,.:;'’(&–-]+$/,'')};   // English: stop at the end of a word, not in the middle of one
 const skyCut=s=>{const a=Array.from(s);return PPLI18N.lang==='en'?(a.length>18?skyWord(a.slice(0,17).join(''),a[17])+'…':s):a.length>SKY_LEN?a.slice(0,SKY_LEN-1).join('')+'…':s};   // a song's name under its star: 8 Chinese characters, 10 kana, or 18 Latin letters (a language may give its own short name: "sky" in songs.json)
-const skySp=s=>PPLI18N.lang==='en'?s:s.split('').join(' ');const skyNameW=(C,fs)=>(PPLI18N.lang==='en'?Math.max(C.th.length,C.rl.length*.72)*.6:Math.max(C.th.length*1.3-.3,C.rl.length*.72*1.3))*fs/2;   // English: Latin letters, no spacing
-function skyNamePlace(s,zl){const fs=skyNameFs(s,zl),done=[];
-  for(const C of SKY.C){const hw=skyNameW(C,fs)+6/s,hit=(x,y)=>done.some(o=>Math.abs(o.x-x)<o.hw+hw&&Math.abs(o.y-y)<fs*3.1);
+const skySp=s=>PPLI18N.lang==='en'?s:s.split('').join(' ');const SKY_NW=new Map();const skyNameW=(C,fs)=>{const k=C.th+'|'+C.rl;let w=SKY_NW.get(k);if(w==null){const g=SKY.cx;if(!g)return (PPLI18N.lang==='en'?Math.max(C.th.length,C.rl.length*.72)*.6:Math.max(C.th.length*1.3-.3,C.rl.length*.72*1.3))*fs/2;g.save();g.font='600 100px system-ui';w=g.measureText(C.unk?'？ ？ ？':skySp(C.th)).width;g.font='600 72px system-ui';w=Math.max(w,g.measureText(skySp(C.rl||'')).width)/200;g.restore();SKY_NW.set(k,w)}return w*fs};   // v72: half the width the name really takes on screen (measured once at 100 px, then scaled): the old estimate by letter count was too narrow for English and kana, and names ran into each other
+function skyNamePlace(s,zl){const fs=skyNameFs(s,zl),done=[],Z=SKY.safe,pad=5/s;
+  const inZ=(hw,[x,y])=>Z?[Math.max(Z.x0+hw,Math.min(Z.x1-hw,x)),Math.max(Z.y0+fs*3.1,Math.min(Z.y1,y))]:[x,y];   // a name never leaves the overview's box: not under the top bar or the legend, not past the sides (U-06)
+  const box=SKY.C.map(D=>[D.x-D.bw/2-pad,D.top-pad,D.x+D.bw/2+pad,D.top+D.bh+pad]);   // every group's stars, with their glow
+  const ar=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  for(const C of SKY.C){const hw=skyNameW(C,fs)+6/s,rc=(x,y)=>[x-hw,y-fs*2.95,x+hw,y+fs*.15];   // the name block: theme, real name and count, with nt at its foot
+    const cost=(x,y)=>{const r=rc(x,y);return done.reduce((a,o)=>a+3*ar(r,o),0)+box.reduce((a,o,i)=>a+(SKY.C[i]===C?0:SKY.C[i].unk?.3:1)*ar(r,o),0)};   // v72: covering another name counts three times as much as covering stars; a dim locked group counts less
     const b=C.top+C.bh+fs*3.4,m=C.y+fs*1.4,sd=C.bw/2+hw+14/s;
-    const cand=[[C.x,C.top],[C.x,b],[C.x+sd,m],[C.x-sd,m],[C.x,C.top-fs*3.1],[C.x,b+fs*3.1]];   // above, below, right, left, then a step farther
-    const at=cand.find(([x,y])=>!hit(x,y))||cand[0],Z=SKY.safe;
-    if(Z){at[0]=Math.max(Z.x0+hw,Math.min(Z.x1-hw,at[0]));at[1]=Math.max(Z.y0+fs*3.1,Math.min(Z.y1,at[1]))}   // a name never leaves the overview's box: not under the top bar or the legend, not past the sides (U-06)
-    C.nx=at[0];C.nt=at[1];done.push({x:at[0],y:at[1],hw})}}
+    const cand=[[C.x,C.top],[C.x,b],[C.x+sd,m],[C.x-sd,m],[C.x+sd,C.top],[C.x-sd,C.top],[C.x+sd,b],[C.x-sd,b],[C.x,C.top-fs*1.6],[C.x,b+fs*1.6]].map(q=>inZ(hw,q));   // above, below, right, left, the four corners, then a little farther; each kept inside the box before it is tested (v72: clamping after the test put names back onto each other)
+    let at=null,bo=1/0;for(const q of cand){const v=cost(q[0],q[1]);if(v<bo-1e-6){bo=v;at=q;if(!v)break}}at=at||cand[0];   // the first free place, else the one that covers the least
+    C.nx=at[0];C.nt=at[1];done.push(rc(at[0],at[1]))}}
 function skyNameHit(c,wx,wy){const s=SKY.s,zl=s/SKY.fitS;if(zl<.4)return false;const fs=skyNameFs(s,zl),t=c.nt??c.top;return Math.abs((c.nx??c.x)-wx)<skyNameW(c,fs)+12/s&&wy>t-fs*3.1&&wy<t+4/s}   // same size and place as the drawn name
 function skyPaint(t){
   const S=SKY,g=S.cx,s=S.s,zl=s/S.fitS,motion=!SET.lowFx&&!RM;
