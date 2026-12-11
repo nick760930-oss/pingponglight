@@ -20,7 +20,7 @@ body{margin:0;min-height:100vh;color:var(--fg);font-family:"Noto Sans JP","Hirag
   padding:0 max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .top{position:sticky;top:0;z-index:3;max-width:var(--w);margin:0 auto;display:flex;align-items:center;gap:14px;padding:max(10px,env(safe-area-inset-top)) 0 10px}
 .top::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;background:linear-gradient(rgba(5,6,18,.96) 75%,rgba(5,6,18,0));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.04em;background:linear-gradient(90deg,#7cf0ff,#b08cff);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.04em;background:linear-gradient(90deg,#7cf0ff,#b08cff);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.3;overflow-wrap:break-word}
 .back{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;color:var(--fg);text-decoration:none;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);transition:.15s}
 .back:hover,.back:focus-visible{background:rgba(124,240,255,.12);border-color:rgba(124,240,255,.5);color:#bff6ff}
 main{max-width:var(--w);margin:4px auto 0;padding:18px 22px 20px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(30,36,80,.85),rgba(14,16,40,.94));box-shadow:0 20px 80px rgba(80,120,255,.22)}
@@ -34,6 +34,7 @@ a{color:var(--accent);text-underline-offset:3px}
 @media (max-height:480px){body{font-size:14px}.top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}main{padding:14px 18px 16px}}
 
 ul{padding-left:1.2em}li{margin:.3em 0}
+body{line-break:strict}   /* v71: no closing bracket, ー or small kana at the start of a line */
 </style>
 </head>
 <body>

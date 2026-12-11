@@ -28,7 +28,7 @@
   "desc": "A retro striped sunset, two layers of skyline and flickering neon signs, with the ground grid continuously moving forward."
  },
  "bg.sakura": {
-  "name": "Background: Cherry Blossom Night",
+  "name": "Background: Sakura Night",
   "desc": "Cherry blossoms under the moon; petals drift down and settle on the ground."
  },
  "bg.sea": {
@@ -60,7 +60,7 @@
   "desc": "An ink-wash night scene with layered distant mountains and a little boat."
  },
  "bg.gold": {
-  "name": "Background: Golden Constellation",
+  "name": "Background: Golden Zodiac",
   "desc": "A slowly turning zodiac ring and golden constellation lines."
  },
  "bg.mysky": {
@@ -312,7 +312,7 @@
   "desc": "A retro striped sunset, two layers of skyline and flickering neon signs, with a disco ball orb, lightning trail and lightning strike hit effect."
  },
  "theme.sakura": {
-  "name": "Theme Set: Cherry Blossom Night",
+  "name": "Theme Set: Sakura Night",
   "desc": "Cherry blossoms under the moon, with a double blossom orb, flower vine trail, bloom and fall hit effect and a share frame."
  },
  "theme.sea": {
@@ -344,7 +344,7 @@
   "desc": "An ink-wash night scene with layered distant mountains, with an ink bead orb, ink trace trail and ink drop hit effect."
  },
  "theme.gold": {
-  "name": "Theme Set: Golden Constellation",
+  "name": "Theme Set: Golden Zodiac",
   "desc": "Golden constellation lines, a gold frame, faceted star orb, comet tail and starburst hit effect."
  },
  "plate.basic": {
@@ -452,43 +452,43 @@
   "desc": "For supporters."
  },
  "avatar.cons0": {
-  "name": "Avatar: Old Melodies Badge",
+  "name": "Avatar: Old Melodies",
   "desc": "Clear every song in the Old Melodies constellation."
  },
  "avatar.cons1": {
-  "name": "Avatar: Baroque Badge",
+  "name": "Avatar: Baroque",
   "desc": "Clear every song in the Baroque constellation."
  },
  "avatar.cons2": {
-  "name": "Avatar: Classical Badge",
+  "name": "Avatar: Classical",
   "desc": "Clear every song in the Classical constellation."
  },
  "avatar.cons3": {
-  "name": "Avatar: Romantic Badge",
+  "name": "Avatar: Romantic",
   "desc": "Clear every song in the Romantic constellation."
  },
  "avatar.cons4": {
-  "name": "Avatar: Opera & Song Badge",
+  "name": "Avatar: Opera & Song",
   "desc": "Clear every song in the Opera & Song constellation."
  },
  "avatar.cons5": {
-  "name": "Avatar: Late Romantic Badge",
+  "name": "Avatar: Late Romantic",
   "desc": "Clear every song in the Late Romantic constellation."
  },
  "avatar.cons6": {
-  "name": "Avatar: Christmas Badge",
+  "name": "Avatar: Christmas",
   "desc": "Clear every song in the Christmas constellation."
  },
  "avatar.cons7": {
-  "name": "Avatar: Hymns Badge",
+  "name": "Avatar: Hymns",
   "desc": "Clear every song in the Hymns constellation."
  },
  "avatar.cons8": {
-  "name": "Avatar: Nursery & Folk Badge",
+  "name": "Avatar: Nursery & Folk",
   "desc": "Clear every song in the Nursery & Folk constellation."
  },
  "avatar.cons9": {
-  "name": "Avatar: Neon Badge",
+  "name": "Avatar: Neon",
   "desc": "Clear every song in the Neon constellation."
  },
  "emote.basic": {
@@ -682,7 +682,7 @@
   "desc": "A gold staff pattern with a faintly glowing edge."
  },
  "plate.lv80": {
-  "name": "Nameplate: Maestro's Manuscript",
+  "name": "Nameplate: Maestro's Score",
   "desc": "Yellowed parchment with an ink double-line border, like a maestro's manuscript."
  },
  "bg.lv45": {
@@ -694,27 +694,27 @@
   "desc": "The hall roof opens onto the night sky, and notes drift up from the stage into the stars."
  },
  "bg.lv100": {
-  "name": "Background: Night of the Maestro",
+  "name": "Background: Maestro's Night",
   "desc": "Golden staves flow across a violet starry night, with the notes on the lines glowing and fading."
  },
  "frame.lv100": {
-  "name": "Frame: Night of the Maestro",
+  "name": "Frame: Maestro's Night",
   "desc": "A gold outer line with a thin violet inner line, stars at the corners and a note on the top edge."
  },
  "orb.lv100": {
-  "name": "Orb: Night of the Maestro",
+  "name": "Orb: Maestro's Night",
   "desc": "A golden disc with an eighth note carved into it, circled by three small notes."
  },
  "trail.lv100": {
-  "name": "Trail: Night of the Maestro",
+  "name": "Trail: Maestro's Night",
   "desc": "A wide gold-and-violet ribbon with a string of notes laid along it."
  },
  "hit.lv100": {
-  "name": "Hit Effect: Night of the Maestro",
+  "name": "Hit Effect: Maestro's Night",
   "desc": "A chord rises, a starburst flashes, and a gold ring follows."
  },
  "theme.lv100": {
-  "name": "Theme Set: Night of the Maestro",
+  "name": "Theme Set: Maestro's Night",
   "desc": "Golden staves flow across a violet starry night, with a note orb, note-string trail, chord and starburst hit effects."
  },
  "title.見習樂手": {

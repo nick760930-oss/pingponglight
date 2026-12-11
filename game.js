@@ -3795,7 +3795,7 @@ function selDetail(){
   $('#sT').textContent=s.tip||'';$('#sT').hidden=!s.tip;
   $('#diffs').innerHTML=DORD.map(k=>{const df=DIFFS[k];return'<button data-d="'+k+'" class="'+(k===di?'on':'')+'"'+(fx!=null&&k!==fx?' disabled title="'+TX('獎勵曲固定難度')+'"':'')+'>'+df.n+'<small>'+BALLS[df.nb]+(df.spd>1.05?TX('·快'):df.spd<1?TX('·慢'):'')+'</small></button>'}).join('');
   const rk=rkOf(i,di),sc=parseInt(lsGet(KEY_SC(i,di))||'0',10)||0,ac=parseInt(lsGet(KEY_AC(i,di))||'0',10)||0;
-  $('#sB').innerHTML=rk?'<span class="bk'+rsssCls(rk)+'"'+rkColorAttr(rk)+'>'+rk+'</span><span>'+(ac?'<span class="nw">'+TX('精準度 <b>{acc}</b>',{acc:pct(ac)})+'</span> · ':'')+'<span class="nw">'+TX('最高分 <b>{score}</b>',{score:sc.toLocaleString()})+'</span><br><span id="sRank"></span></span>'
+  $('#sB').innerHTML=rk?'<span class="bk'+rsssCls(rk)+'"'+rkColorAttr(rk)+'>'+rk+'</span><span>'+(ac?'<span class="nw">'+TX('精準度 <b>{acc}</b>',{acc:pct(ac)})+'</span><span class="sep"> · </span>':'')+'<span class="nw">'+TX('最高分 <b>{score}</b>',{score:sc.toLocaleString()})+'</span><br><span id="sRank"></span></span>'
     :'<span class="bk" style="color:#3c4370">—</span><span>'+TX('此難度尚未通關')+'<br><span id="sRank"></span></span>';
   if(RSEL&&RSEL.on){mpDetail();return}   // a room: no personal leaderboard here
   $('#bGo').disabled=!unlocked(i);$('#bGo').textContent=TX('開始');
@@ -4430,7 +4430,7 @@ function skyState(C){
   if(vs.every(v=>{const q=v.per[skyKE];return !!q&&q.r==='SSS'}))return 4;
   const m=Math.min(...vs.map(v=>v.r));return m>=8?3:m>=7?2:m>=6?1:0}
 const skyStar=i=>{const c=SKY.cache;if(!c.has(i))c.set(i,{v:starOf(i),ul:unlocked(i)});return c.get(i)};   // nothing changes while the sky is open
-const skyNameFs=(s,zl)=>(zl<1?10+4*clamp((zl-.6)/.4,0,1):14)/s;   // a fixed size on screen: zooming in does not make the names bigger, so they never grow over each other
+const skyNameFs=(s,zl)=>(zl<1?10+4*clamp((zl-.6)/.4,0,1):14)*clamp(innerHeight/480,.75,1)/s;   // v71: smaller on a short phone, where the groups sit closer together on screen (names ran into the next group)   // a fixed size on screen: zooming in does not make the names bigger, so they never grow over each other
 // where each name goes: above its stars, or below them when it would cover a name already placed (real positions put
 // some constellations side by side). Sets C.nt, the line the name sits on top of, for drawing and tapping alike.
 // names are two lines (the theme, then the real constellation), with the count of lit stars under them

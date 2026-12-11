@@ -59,7 +59,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1261"
+    "index.html:1310"
    ]
   },
   {
@@ -67,7 +67,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1261"
+    "index.html:1310"
    ]
   },
   {
@@ -75,7 +75,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1261"
+    "index.html:1310"
    ]
   },
   {
@@ -83,7 +83,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1261"
+    "index.html:1310"
    ]
   },
   {
@@ -91,7 +91,7 @@
    "at": [
     "game.js:527",
     "game.js:570",
-    "index.html:1261"
+    "index.html:1310"
    ]
   },
   {
@@ -234,7 +234,7 @@
    "id": "新手教學",
    "at": [
     "game.js:676",
-    "index.html:1180"
+    "index.html:1229"
    ]
   },
   {
@@ -276,8 +276,8 @@
    "at": [
     "game.js:736",
     "cosmetics.js:971",
-    "index.html:1155",
-    "index.html:1169"
+    "index.html:1204",
+    "index.html:1218"
    ]
   },
   {
@@ -296,8 +296,8 @@
    "id": "離開",
    "at": [
     "game.js:756",
-    "index.html:1254",
-    "index.html:1299"
+    "index.html:1303",
+    "index.html:1348"
    ]
   },
   {
@@ -466,14 +466,14 @@
    "at": [
     "game.js:1092",
     "game.js:3189",
-    "index.html:1357"
+    "index.html:1406"
    ]
   },
   {
    "id": "精準度",
    "at": [
     "game.js:1092",
-    "index.html:1357"
+    "index.html:1406"
    ]
   },
   {
@@ -524,14 +524,14 @@
     "game.js:1103",
     "game.js:2296",
     "game.js:3801",
-    "index.html:1207"
+    "index.html:1256"
    ]
   },
   {
    "id": "下一關",
    "at": [
     "game.js:1103",
-    "index.html:1250"
+    "index.html:1299"
    ]
   },
   {
@@ -550,21 +550,21 @@
    "id": "再挑戰一次",
    "at": [
     "game.js:1109",
-    "index.html:1250"
+    "index.html:1299"
    ]
   },
   {
    "id": "返回主畫面",
    "at": [
     "game.js:1109",
-    "index.html:1287"
+    "index.html:1336"
    ]
   },
   {
    "id": "關卡選擇",
    "at": [
     "game.js:1109",
-    "index.html:1250"
+    "index.html:1299"
    ]
   },
   {
@@ -839,7 +839,7 @@
    "at": [
     "game.js:1947",
     "game.js:1949",
-    "index.html:1156"
+    "index.html:1205"
    ]
   },
   {
@@ -876,7 +876,7 @@
    "id": "重新整理",
    "at": [
     "game.js:1978",
-    "index.html:1278"
+    "index.html:1327"
    ]
   },
   {
@@ -915,7 +915,7 @@
    "id": "開始配對",
    "at": [
     "game.js:2010",
-    "index.html:1274"
+    "index.html:1323"
    ]
   },
   {
@@ -1084,7 +1084,7 @@
    "at": [
     "game.js:2163",
     "game.js:2164",
-    "index.html:1271"
+    "index.html:1320"
    ]
   },
   {
@@ -1567,7 +1567,7 @@
    "id": "快速發言",
    "at": [
     "game.js:2256",
-    "index.html:1207"
+    "index.html:1256"
    ]
   },
   {
@@ -1653,7 +1653,7 @@
    "at": [
     "game.js:2296",
     "cosmetics.js:975",
-    "index.html:1190"
+    "index.html:1239"
    ]
   },
   {
@@ -1662,7 +1662,7 @@
     "game.js:2296",
     "game.js:4071",
     "cosmetics.js:975",
-    "index.html:1190"
+    "index.html:1239"
    ]
   },
   {
@@ -1818,7 +1818,7 @@
    "id": "分數",
    "at": [
     "game.js:2618",
-    "index.html:1357"
+    "index.html:1406"
    ]
   },
   {
@@ -1968,7 +1968,7 @@
    "at": [
     "game.js:2722",
     "game.js:2724",
-    "index.html:1273"
+    "index.html:1322"
    ]
   },
   {
@@ -2123,14 +2123,14 @@
    "id": "歡迎來到 PingPongLight",
    "at": [
     "game.js:2834",
-    "index.html:1373"
+    "index.html:1422"
    ]
   },
   {
    "id": "暱稱",
    "at": [
     "game.js:2834",
-    "index.html:1333"
+    "index.html:1382"
    ]
   },
   {
@@ -2138,21 +2138,21 @@
    "at": [
     "game.js:2835",
     "game.js:4637",
-    "index.html:1333"
+    "index.html:1382"
    ]
   },
   {
    "id": "請設定暱稱",
    "at": [
     "game.js:2835",
-    "index.html:1374"
+    "index.html:1423"
    ]
   },
   {
    "id": "暫不設定，離線遊玩",
    "at": [
     "game.js:2836",
-    "index.html:1383"
+    "index.html:1432"
    ]
   },
   {
@@ -2247,24 +2247,24 @@
    "id": "服務條款",
    "at": [
     "game.js:2861",
-    "shop.js:309",
-    "index.html:1185",
-    "index.html:1341"
+    "shop.js:311",
+    "index.html:1234",
+    "index.html:1390"
    ]
   },
   {
    "id": "日本法規標示（特定商取引法・資金決済法）",
    "at": [
     "game.js:2861",
-    "shop.js:309",
-    "index.html:1341"
+    "shop.js:311",
+    "index.html:1390"
    ]
   },
   {
    "id": "處理中⋯",
    "at": [
     "game.js:2868",
-    "index.html:1221"
+    "index.html:1270"
    ]
   },
   {
@@ -2327,7 +2327,7 @@
    "id": "查看排行榜",
    "at": [
     "game.js:2944",
-    "index.html:1244"
+    "index.html:1293"
    ]
   },
   {
@@ -2515,7 +2515,7 @@
    "id": "邀請碼",
    "at": [
     "game.js:3079",
-    "index.html:1400"
+    "index.html:1449"
    ]
   },
   {
@@ -2547,7 +2547,7 @@
    "id": "接受挑戰",
    "at": [
     "game.js:3131",
-    "index.html:1287"
+    "index.html:1336"
    ]
   },
   {
@@ -2691,8 +2691,8 @@
    "id": "我的星卡",
    "at": [
     "game.js:3319",
-    "index.html:1173",
-    "index.html:1232"
+    "index.html:1222",
+    "index.html:1281"
    ]
   },
   {
@@ -2706,7 +2706,7 @@
    "id": "免費",
    "at": [
     "game.js:3328",
-    "shop.js:227"
+    "shop.js:229"
    ]
   },
   {
@@ -2958,7 +2958,7 @@
    "id": "立即裝備",
    "at": [
     "game.js:3425",
-    "index.html:1236"
+    "index.html:1285"
    ]
   },
   {
@@ -3034,14 +3034,14 @@
    "at": [
     "game.js:3490",
     "shop.js:219",
-    "shop.js:386"
+    "shop.js:390"
    ]
   },
   {
    "id": "可用光能",
    "at": [
     "game.js:3491",
-    "shop.js:386"
+    "shop.js:390"
    ]
   },
   {
@@ -3072,7 +3072,7 @@
    "id": "預設",
    "at": [
     "game.js:3502",
-    "shop.js:243",
+    "shop.js:245",
     "cosmetics.js:1051"
    ]
   },
@@ -3123,14 +3123,14 @@
    "id": "AI 榜",
    "at": [
     "game.js:3603",
-    "index.html:1278"
+    "index.html:1327"
    ]
   },
   {
    "id": "名次",
    "at": [
     "game.js:3605",
-    "index.html:1357"
+    "index.html:1406"
    ]
   },
   {
@@ -3293,7 +3293,7 @@
    "at": [
     "game.js:3695",
     "game.js:3778",
-    "index.html:1272"
+    "index.html:1321"
    ]
   },
   {
@@ -3378,7 +3378,7 @@
    "id": "免費改名期間剩餘 {n} 天",
    "at": [
     "game.js:3759",
-    "shop.js:338"
+    "shop.js:340"
    ]
   },
   {
@@ -3545,15 +3545,15 @@
    "id": "稍後",
    "at": [
     "game.js:3868",
-    "index.html:1407"
+    "index.html:1456"
    ]
   },
   {
    "id": "加入",
    "at": [
     "game.js:3868",
-    "index.html:1275",
-    "index.html:1407"
+    "index.html:1324",
+    "index.html:1456"
    ]
   },
   {
@@ -3622,7 +3622,7 @@
     "game.js:4012",
     "game.js:4173",
     "game.js:4592",
-    "index.html:1217"
+    "index.html:1266"
    ]
   },
   {
@@ -3767,7 +3767,7 @@
    "id": "送出",
    "at": [
     "game.js:4074",
-    "index.html:1398"
+    "index.html:1447"
    ]
   },
   {
@@ -4038,7 +4038,7 @@
    "id": "您",
    "at": [
     "game.js:4189",
-    "index.html:1156"
+    "index.html:1205"
    ]
   },
   {
@@ -4421,7 +4421,7 @@
     "game.js:4326",
     "game.js:4421",
     "game.js:4560",
-    "shop.js:347"
+    "shop.js:350"
    ]
   },
   {
@@ -4435,8 +4435,8 @@
    "at": [
     "game.js:4422",
     "cosmetics.js:959",
-    "index.html:1176",
-    "index.html:1259"
+    "index.html:1225",
+    "index.html:1308"
    ]
   },
   {
@@ -4492,14 +4492,14 @@
    "id": "已通關",
    "at": [
     "game.js:4581",
-    "index.html:1192"
+    "index.html:1241"
    ]
   },
   {
    "id": "未通關",
    "at": [
     "game.js:4581",
-    "index.html:1192"
+    "index.html:1241"
    ]
   },
   {
@@ -4597,7 +4597,7 @@
    "id": "刪除我的線上資料",
    "at": [
     "game.js:4669",
-    "index.html:1339"
+    "index.html:1388"
    ]
   },
   {
@@ -4622,7 +4622,7 @@
    "id": "按「開始」後會出現 8 拍節拍聲，請跟著聲音點擊下方區塊。",
    "at": [
     "game.js:4689",
-    "index.html:1347"
+    "index.html:1396"
    ]
   },
   {
@@ -4816,7 +4816,7 @@
    "id": "我們會看每一則回報，但不會逐一回覆",
    "at": [
     "game.js:4783",
-    "index.html:1314"
+    "index.html:1363"
    ]
   },
   {
@@ -4903,8 +4903,8 @@
    "id": "購買功能尚未就緒，請稍後再試",
    "at": [
     "shop.js:145",
-    "shop.js:282",
-    "shop.js:314"
+    "shop.js:284",
+    "shop.js:316"
    ]
   },
   {
@@ -4917,8 +4917,8 @@
    "id": "價格載入中，請稍後再試",
    "at": [
     "shop.js:147",
-    "shop.js:284",
-    "shop.js:316"
+    "shop.js:286",
+    "shop.js:318"
    ]
   },
   {
@@ -4926,25 +4926,25 @@
    "at": [
     "shop.js:158",
     "shop.js:169",
-    "shop.js:291",
-    "shop.js:298"
+    "shop.js:293",
+    "shop.js:300"
    ]
   },
   {
    "id": "請先設定暱稱再購買",
    "at": [
     "shop.js:159",
-    "shop.js:292",
-    "shop.js:308",
-    "shop.js:324"
+    "shop.js:294",
+    "shop.js:310",
+    "shop.js:326"
    ]
   },
   {
    "id": "測試帳號的購買已達上限，本次購買不會入帳。",
    "at": [
     "shop.js:160",
-    "shop.js:293",
-    "shop.js:325"
+    "shop.js:295",
+    "shop.js:327"
    ]
   },
   {
@@ -4957,23 +4957,23 @@
    "id": "已付款，購買紀錄稍後將自動補登，請勿重複購買",
    "at": [
     "shop.js:161",
-    "shop.js:294",
-    "shop.js:326"
+    "shop.js:296",
+    "shop.js:328"
    ]
   },
   {
    "id": "此筆購買已於 24 小時內轉移，暫時無法再次轉移",
    "at": [
     "shop.js:164",
-    "shop.js:295"
+    "shop.js:297"
    ]
   },
   {
    "id": "此筆購買已退款",
    "at": [
     "shop.js:165",
-    "shop.js:295",
-    "shop.js:327"
+    "shop.js:297",
+    "shop.js:329"
    ]
   },
   {
@@ -4981,16 +4981,16 @@
    "at": [
     "shop.js:167",
     "shop.js:188",
-    "shop.js:296",
-    "shop.js:328"
+    "shop.js:298",
+    "shop.js:330"
    ]
   },
   {
    "id": "購買正等待核准，核准後將自動發放",
    "at": [
     "shop.js:168",
-    "shop.js:297",
-    "shop.js:329"
+    "shop.js:299",
+    "shop.js:331"
    ]
   },
   {
@@ -5112,431 +5112,431 @@
    "id": "改名卡",
    "at": [
     "shop.js:219",
-    "shop.js:336",
-    "shop.js:387"
+    "shop.js:338",
+    "shop.js:391"
    ]
   },
   {
    "id": "使用中",
    "at": [
-    "shop.js:236",
-    "shop.js:358",
-    "shop.js:390",
-    "shop.js:411"
+    "shop.js:238",
+    "shop.js:361",
+    "shop.js:394",
+    "shop.js:415"
    ]
   },
   {
    "id": "已擁有",
    "at": [
-    "shop.js:237",
-    "shop.js:347",
-    "shop.js:358"
+    "shop.js:239",
+    "shop.js:350",
+    "shop.js:361"
    ]
   },
   {
    "id": "贊助取得",
    "at": [
-    "shop.js:239",
-    "shop.js:404",
-    "shop.js:416"
+    "shop.js:241",
+    "shop.js:408",
+    "shop.js:420"
    ]
   },
   {
    "id": "成就",
    "at": [
-    "shop.js:241",
+    "shop.js:243",
     "ach.js:158",
-    "index.html:1224"
+    "index.html:1273"
    ]
   },
   {
    "id": "收藏",
    "at": [
-    "shop.js:253",
-    "index.html:1214"
+    "shop.js:255",
+    "index.html:1263"
    ]
   },
   {
    "id": "商城",
    "at": [
-    "shop.js:253",
-    "index.html:1175",
-    "index.html:1214"
+    "shop.js:255",
+    "index.html:1224",
+    "index.html:1263"
    ]
   },
   {
    "id": "小光",
    "at": [
-    "shop.js:265",
-    "shop.js:397",
-    "shop.js:399"
+    "shop.js:267",
+    "shop.js:401",
+    "shop.js:403"
    ]
   },
   {
    "id": "已付款但驗證失敗，下次開啟遊戲時將自動重試；若仍未入帳，請與我們聯絡",
    "at": [
-    "shop.js:294",
-    "shop.js:326"
+    "shop.js:296",
+    "shop.js:328"
    ]
   },
   {
    "id": "此筆購買已入帳至另一位玩家，如有疑問，請與我們聯絡",
    "at": [
-    "shop.js:295",
-    "shop.js:327"
+    "shop.js:297",
+    "shop.js:329"
    ]
   },
   {
    "id": "螢火瓶",
    "at": [
-    "shop.js:303"
+    "shop.js:305"
    ]
   },
   {
    "id": "琉璃燈",
    "at": [
-    "shop.js:303"
+    "shop.js:305"
    ]
   },
   {
    "id": "星光匣",
    "at": [
-    "shop.js:303"
+    "shop.js:305"
    ]
   },
   {
    "id": "朔望之光",
    "at": [
-    "shop.js:303"
+    "shop.js:305"
    ]
   },
   {
    "id": "30 天非自動續訂訂閱：購買當下起 30 天內每天自動發放 {d} 點（共 {n} 點），期間光能回復上限提高為 120 點。不會自動續訂，再次購買可延長天數；同一 Apple ID 可在其他裝置恢復剩餘天數。",
    "at": [
-    "shop.js:306"
+    "shop.js:308"
    ]
   },
   {
    "id": "+{n} 點，無使用期限",
    "at": [
-    "shop.js:306"
+    "shop.js:308"
    ]
   },
   {
    "id": "朔望之光效期剩餘 {n} 天",
    "at": [
-    "shop.js:307"
+    "shop.js:309"
    ]
   },
   {
    "id": "光能每 6 分鐘回復 1 點，回復上限為 {cap} 點。",
    "at": [
-    "shop.js:308"
+    "shop.js:310"
    ]
   },
   {
    "id": "光能可提高單人通關的經驗值，不影響分數、排行榜與成就。",
    "at": [
-    "shop.js:308",
-    "shop.js:386"
+    "shop.js:310",
+    "shop.js:390"
    ]
   },
   {
    "id": "每個遊戲日最多使用 200 點光能；當日遊玩超過 1 小時後，獲得的經驗減半。",
    "at": [
-    "shop.js:308"
+    "shop.js:310"
    ]
   },
   {
    "id": "購買的光能立即發放，無使用期限。朔望之光是 30 天非自動續訂訂閱，到期不會自動續訂或扣款。",
    "at": [
-    "shop.js:308"
+    "shop.js:310"
    ]
   },
   {
    "id": "隱私權政策",
    "at": [
-    "shop.js:309",
-    "index.html:1185",
-    "index.html:1341",
-    "index.html:1379"
+    "shop.js:311",
+    "index.html:1234",
+    "index.html:1390",
+    "index.html:1428"
    ]
   },
   {
    "id": "每次變更暱稱使用 1 張。首次設定暱稱後 7 天內可免費變更。",
    "at": [
-    "shop.js:336"
+    "shop.js:338"
    ]
   },
   {
    "id": "持有 <b>{n}</b> 張",
    "at": [
-    "shop.js:338"
+    "shop.js:340"
    ]
   },
   {
    "id": "購買前須先設定暱稱",
    "at": [
-    "shop.js:338"
+    "shop.js:340"
    ]
   },
   {
    "id": "無使用期限。",
    "at": [
-    "shop.js:338"
+    "shop.js:340"
    ]
   },
   {
    "id": "<b>完整版・{price}</b><br>開放所有星座的全部曲目，依序通關即可解鎖。一次性購買，非訂閱制，無廣告。未來新增的曲目需另行購買，不包含於完整版內。",
    "at": [
-    "shop.js:346"
+    "shop.js:349"
    ]
   },
   {
    "id": "測試期間免費",
    "at": [
-    "shop.js:346",
-    "shop.js:417"
+    "shop.js:349",
+    "shop.js:421"
    ]
   },
   {
    "id": "取得",
    "at": [
-    "shop.js:347",
-    "shop.js:415"
+    "shop.js:350",
+    "shop.js:419"
    ]
   },
   {
    "id": "購買",
    "at": [
-    "shop.js:347",
+    "shop.js:350",
     "cosmetics.js:1051"
    ]
   },
   {
    "id": "獎勵星座與音符座一律免費，僅需遊玩即可取得。",
    "at": [
-    "shop.js:348"
+    "shop.js:351"
    ]
   },
   {
    "id": "贊助者稱號「點燈人」",
    "at": [
-    "shop.js:351"
+    "shop.js:354"
    ]
   },
   {
    "id": "稱號＋金冠頭像",
    "at": [
-    "shop.js:351"
+    "shop.js:354"
    ]
   },
   {
    "id": "稱號＋金冠＋金色名牌框「燈塔」",
    "at": [
-    "shop.js:351"
+    "shop.js:354"
    ]
   },
   {
    "id": "App 版開放",
    "at": [
-    "shop.js:353"
+    "shop.js:356"
    ]
   },
   {
    "id": "贊助不會讓遊戲變簡單，也不影響排行榜，僅會讓其他玩家看到您支持了這款遊戲。可重複贊助，稱號與外觀僅發放一次。",
    "at": [
-    "shop.js:354"
+    "shop.js:357"
    ]
   },
   {
    "id": "<br><b>測試期間不開放贊助</b>（贊助是真實付費，App 上架後才能買）。",
    "at": [
-    "shop.js:354"
+    "shop.js:357"
    ]
   },
   {
    "id": "尚無此類外觀，請至商城選購。",
    "at": [
-    "shop.js:357"
+    "shop.js:360"
    ]
   },
   {
    "id": "尚無品項",
    "at": [
-    "shop.js:357"
+    "shop.js:360"
    ]
   },
   {
    "id": "全部使用預設",
    "at": [
-    "shop.js:358"
+    "shop.js:361"
    ]
   },
   {
    "id": "預設外觀",
    "at": [
-    "shop.js:358",
-    "shop.js:390"
+    "shop.js:361",
+    "shop.js:394"
    ]
   },
   {
    "id": "免費期內改名不消耗改名卡。",
    "at": [
-    "shop.js:387"
+    "shop.js:391"
    ]
   },
   {
    "id": "謝謝您",
    "at": [
-    "shop.js:388"
+    "shop.js:392"
    ]
   },
   {
    "id": "贊助不會讓遊戲變簡單，也不影響排行榜。稱號與外觀僅發放一次，之後的贊助為純粹的支持。",
    "at": [
-    "shop.js:388"
+    "shop.js:392"
    ]
   },
   {
    "id": "購買後",
    "at": [
-    "shop.js:389"
+    "shop.js:393"
    ]
   },
   {
    "id": "完整版曲目與其他曲目相同，通關前一首後即開放下一首。",
    "at": [
-    "shop.js:389"
+    "shop.js:393"
    ]
   },
   {
    "id": "您已擁有完整版。",
    "at": [
-    "shop.js:389"
+    "shop.js:393"
    ]
   },
   {
    "id": "光球、尾跡、打擊特效、框線與背景將全部恢復為預設外觀。",
    "at": [
-    "shop.js:390"
+    "shop.js:394"
    ]
   },
   {
    "id": "使用",
    "at": [
-    "shop.js:390",
-    "shop.js:413"
+    "shop.js:394",
+    "shop.js:417"
    ]
   },
   {
    "id": "尚無可預覽的品項。",
    "at": [
-    "shop.js:393"
+    "shop.js:397"
    ]
   },
   {
    "id": "我的成績 S",
    "at": [
-    "shop.js:401"
+    "shop.js:405"
    ]
   },
   {
    "id": "也可由成就「{name}」取得",
    "at": [
-    "shop.js:404"
+    "shop.js:408"
    ]
   },
   {
    "id": "邀請好友即可取得",
    "at": [
-    "shop.js:404"
+    "shop.js:408"
    ]
   },
   {
    "id": "達到 Lv {n} 即可取得",
    "at": [
-    "shop.js:404"
+    "shop.js:408"
    ]
   },
   {
    "id": "取得方式：{how}",
    "at": [
-    "shop.js:404"
+    "shop.js:408"
    ]
   },
   {
    "id": "連擊變色",
    "at": [
-    "shop.js:406"
+    "shop.js:410"
    ]
   },
   {
    "id": "試玩一首",
    "at": [
-    "shop.js:408"
+    "shop.js:412"
    ]
   },
   {
    "id": "卸下（恢復預設）",
    "at": [
-    "shop.js:410"
+    "shop.js:414"
    ]
   },
   {
    "id": "卸下",
    "at": [
-    "shop.js:411",
-    "shop.js:412"
+    "shop.js:415",
+    "shop.js:416"
    ]
   },
   {
    "id": "購買 {price}",
    "at": [
-    "shop.js:415"
+    "shop.js:419"
    ]
   },
   {
    "id": "等級取得",
    "at": [
-    "shop.js:416"
+    "shop.js:420"
    ]
   },
   {
    "id": "成就取得",
    "at": [
-    "shop.js:416"
+    "shop.js:420"
    ]
   },
   {
    "id": "（含 {n} 件外觀）",
    "at": [
-    "shop.js:417"
+    "shop.js:421"
    ]
   },
   {
    "id": "僅變更外觀，不影響分數、判定與排行榜。",
    "at": [
-    "shop.js:418"
+    "shop.js:422"
    ]
   },
   {
    "id": "限定",
    "at": [
-    "shop.js:418",
+    "shop.js:422",
     "ach.js:142"
    ]
   },
   {
    "id": "商城僅在 App 版提供",
    "at": [
-    "shop.js:467"
+    "shop.js:471"
    ]
   },
   {
    "id": "完整版與外觀請於 iOS App 內購買。App 與網頁版的購買紀錄目前尚未互通，日後將提供帳號轉移。網頁版可免費遊玩部分曲目。",
    "at": [
-    "shop.js:467"
+    "shop.js:471"
    ]
   },
   {
@@ -5634,7 +5634,7 @@
    "id": "全部",
    "at": [
     "ach.js:153",
-    "index.html:1192"
+    "index.html:1241"
    ]
   },
   {
@@ -5665,15 +5665,15 @@
    "id": "線上對戰",
    "at": [
     "cosmetics.js:959",
-    "index.html:1174"
+    "index.html:1223"
    ]
   },
   {
    "id": "設定",
    "at": [
     "cosmetics.js:959",
-    "index.html:1181",
-    "index.html:1320"
+    "index.html:1230",
+    "index.html:1369"
    ]
   },
   {
@@ -5705,7 +5705,7 @@
    "id": "開始遊戲",
    "at": [
     "cosmetics.js:973",
-    "index.html:1170"
+    "index.html:1219"
    ]
   },
   {
@@ -5747,528 +5747,528 @@
   {
    "id": "暫停",
    "at": [
-    "index.html:1157"
+    "index.html:1206"
    ]
   },
   {
    "id": "全螢幕",
    "at": [
-    "index.html:1157"
+    "index.html:1206"
    ]
   },
   {
    "id": "即時名次",
    "at": [
-    "index.html:1160"
+    "index.html:1209"
    ]
   },
   {
    "id": "觀戰中：",
    "at": [
-    "index.html:1162"
+    "index.html:1211"
    ]
   },
   {
    "id": "結算表",
    "at": [
-    "index.html:1162"
+    "index.html:1211"
    ]
   },
   {
    "id": "上一位",
    "at": [
-    "index.html:1163"
+    "index.html:1212"
    ]
   },
   {
    "id": "下一位",
    "at": [
-    "index.html:1163"
+    "index.html:1212"
    ]
   },
   {
    "id": "對方版本較舊，無法轉播（僅顯示分數）",
    "at": [
-    "index.html:1164"
+    "index.html:1213"
    ]
   },
   {
    "id": "人觀戰中",
    "at": [
-    "index.html:1165"
+    "index.html:1214"
    ]
   },
   {
    "id": "回報問題",
    "at": [
-    "index.html:1182",
-    "index.html:1303",
-    "index.html:1305"
+    "index.html:1231",
+    "index.html:1352",
+    "index.html:1354"
    ]
   },
   {
    "id": "曲目來源與授權",
    "at": [
-    "index.html:1185"
+    "index.html:1234"
    ]
   },
   {
    "id": "iPhone 全螢幕：點選「分享」→「加入主畫面」，並由主畫面圖示開啟。",
    "at": [
-    "index.html:1186"
+    "index.html:1235"
    ]
   },
   {
    "id": "光能倍率",
    "at": [
-    "index.html:1203"
+    "index.html:1252"
    ]
   },
   {
    "id": "排行榜",
    "at": [
-    "index.html:1207"
+    "index.html:1256"
    ]
   },
   {
    "id": "恢復購買",
    "at": [
-    "index.html:1214"
+    "index.html:1263"
    ]
   },
   {
    "id": "商品分類",
    "at": [
-    "index.html:1215"
+    "index.html:1264"
    ]
   },
   {
    "id": "購買前請確認",
    "at": [
-    "index.html:1218"
+    "index.html:1267"
    ]
   },
   {
    "id": "同意並購買",
    "at": [
-    "index.html:1218"
+    "index.html:1267"
    ]
   },
   {
    "id": "邀請新玩家",
    "at": [
-    "index.html:1219",
-    "index.html:1400"
+    "index.html:1268",
+    "index.html:1449"
    ]
   },
   {
    "id": "成就分頁",
    "at": [
-    "index.html:1226"
+    "index.html:1275"
    ]
   },
   {
    "id": "等級與光能",
    "at": [
-    "index.html:1233"
+    "index.html:1282"
    ]
   },
   {
    "id": "繼續",
    "at": [
-    "index.html:1236",
-    "index.html:1299"
+    "index.html:1285",
+    "index.html:1348"
    ]
   },
   {
    "id": "邀請好友挑戰",
    "at": [
-    "index.html:1248"
+    "index.html:1297"
    ]
   },
   {
    "id": "從存檔點繼續",
    "at": [
-    "index.html:1250"
+    "index.html:1299"
    ]
   },
   {
    "id": "分享成績",
    "at": [
-    "index.html:1250"
+    "index.html:1299"
    ]
   },
   {
    "id": "觀戰",
    "at": [
-    "index.html:1254"
+    "index.html:1303"
    ]
   },
   {
    "id": "再來一局",
    "at": [
-    "index.html:1254"
+    "index.html:1303"
    ]
   },
   {
    "id": "回到房間",
    "at": [
-    "index.html:1254"
+    "index.html:1303"
    ]
   },
   {
    "id": "星空曲目",
    "at": [
-    "index.html:1260"
+    "index.html:1309"
    ]
   },
   {
    "id": "顏色＝最高難度・亮度與星芒＝評級・白星＝未通關",
    "at": [
-    "index.html:1261"
+    "index.html:1310"
    ]
   },
   {
    "id": "曲目資訊",
    "at": [
-    "index.html:1262"
+    "index.html:1311"
    ]
   },
   {
    "id": "多人對戰 · 2～8 人",
    "at": [
-    "index.html:1266"
+    "index.html:1315"
    ]
   },
   {
    "id": "最多 8 個中文字或 16 個英數字",
    "at": [
-    "index.html:1268",
-    "index.html:1376"
+    "index.html:1317",
+    "index.html:1425"
    ]
   },
   {
    "id": "建立房間",
    "at": [
-    "index.html:1274"
+    "index.html:1323"
    ]
   },
   {
    "id": "房號",
    "at": [
-    "index.html:1275"
+    "index.html:1324"
    ]
   },
   {
    "id": "公開房間",
    "at": [
-    "index.html:1278"
+    "index.html:1327"
    ]
   },
   {
    "id": "分數超過即挑戰成功。",
    "at": [
-    "index.html:1286"
+    "index.html:1335"
    ]
   },
   {
    "id": "首次遊玩將先進行約 1 分鐘的新手教學。",
    "at": [
-    "index.html:1286"
+    "index.html:1335"
    ]
   },
   {
    "id": "遊戲暫停",
    "at": [
-    "index.html:1297"
+    "index.html:1346"
    ]
   },
   {
    "id": "已暫停",
    "at": [
-    "index.html:1298"
+    "index.html:1347"
    ]
   },
   {
    "id": "重新開始",
    "at": [
-    "index.html:1299"
+    "index.html:1348"
    ]
   },
   {
    "id": "回報問題（附上目前畫面）",
    "at": [
-    "index.html:1300"
+    "index.html:1349"
    ]
   },
   {
    "id": "問題類型",
    "at": [
-    "index.html:1307"
+    "index.html:1356"
    ]
   },
   {
    "id": "發生了什麼事？在哪個畫面、做了什麼操作？（可不填）",
    "at": [
-    "index.html:1308"
+    "index.html:1357"
    ]
   },
   {
    "id": "一併送出的裝置資訊（點開查看）",
    "at": [
-    "index.html:1313"
+    "index.html:1362"
    ]
   },
   {
    "id": "送出回報",
    "at": [
-    "index.html:1314"
+    "index.html:1363"
    ]
   },
   {
    "id": "主旋律音量",
    "at": [
-    "index.html:1321"
+    "index.html:1370"
    ]
   },
   {
    "id": "伴奏音量",
    "at": [
-    "index.html:1322"
+    "index.html:1371"
    ]
   },
   {
    "id": "音效音量",
    "at": [
-    "index.html:1323"
+    "index.html:1372"
    ]
   },
   {
    "id": "減少特效",
    "at": [
-    "index.html:1325"
+    "index.html:1374"
    ]
   },
   {
    "id": "音樂隨連擊變化",
    "at": [
-    "index.html:1326"
+    "index.html:1375"
    ]
   },
   {
    "id": "震動回饋",
    "at": [
-    "index.html:1327"
+    "index.html:1376"
    ]
   },
   {
    "id": "好友邀請通知",
    "at": [
-    "index.html:1328"
+    "index.html:1377"
    ]
   },
   {
    "id": "我的紀錄可當星影",
    "at": [
-    "index.html:1329"
+    "index.html:1378"
    ]
   },
   {
    "id": "您的最佳紀錄可能以星影形式出現在其他玩家的遊戲中。",
    "at": [
-    "index.html:1330"
+    "index.html:1379"
    ]
   },
   {
    "id": "語言 Language",
    "at": [
-    "index.html:1332"
+    "index.html:1381"
    ]
   },
   {
    "id": "延遲補償",
    "at": [
-    "index.html:1335"
+    "index.html:1384"
    ]
   },
   {
    "id": "校準",
    "at": [
-    "index.html:1335"
+    "index.html:1384"
    ]
   },
   {
    "id": "聯絡我們",
    "at": [
-    "index.html:1338"
+    "index.html:1387"
    ]
   },
   {
    "id": "寄信給我們",
    "at": [
-    "index.html:1338"
+    "index.html:1387"
    ]
   },
   {
    "id": "延遲校準",
    "at": [
-    "index.html:1346"
+    "index.html:1395"
    ]
   },
   {
    "id": "點擊",
    "at": [
-    "index.html:1348"
+    "index.html:1397"
    ]
   },
   {
    "id": "延遲減少 10 毫秒",
    "at": [
-    "index.html:1349"
+    "index.html:1398"
    ]
   },
   {
    "id": "目前",
    "at": [
-    "index.html:1349"
+    "index.html:1398"
    ]
   },
   {
    "id": "延遲增加 10 毫秒",
    "at": [
-    "index.html:1349"
+    "index.html:1398"
    ]
   },
   {
    "id": "重新載入",
    "at": [
-    "index.html:1353"
+    "index.html:1402"
    ]
   },
   {
    "id": "排行榜 · 前 100 名",
    "at": [
-    "index.html:1356"
+    "index.html:1405"
    ]
   },
   {
    "id": "依精準度排名，精準度相同時依分數排序。按「⋯」可檢舉不雅暱稱，或僅對自己隱藏該玩家。",
    "at": [
-    "index.html:1360"
+    "index.html:1409"
    ]
   },
   {
    "id": "好友邀請",
    "at": [
-    "index.html:1364"
+    "index.html:1413"
    ]
   },
   {
    "id": "加入好友",
    "at": [
-    "index.html:1365"
+    "index.html:1414"
    ]
   },
   {
    "id": "好友碼",
    "at": [
-    "index.html:1366"
+    "index.html:1415"
    ]
   },
   {
    "id": "若您已將 PingPongLight 加入主畫面，請複製好友碼後，改從主畫面開啟遊戲，至「好友」頁按「貼上」並送出。iPhone 的主畫面遊戲與 Safari 的資料彼此獨立，因此無法直接帶入。",
    "at": [
-    "index.html:1367"
+    "index.html:1416"
    ]
   },
   {
    "id": "在此網頁使用",
    "at": [
-    "index.html:1369"
+    "index.html:1418"
    ]
   },
   {
    "id": "複製好友碼",
    "at": [
-    "index.html:1369"
+    "index.html:1418"
    ]
   },
   {
    "id": "暱稱將顯示於排行榜與好友名單，不得與他人重複。",
    "at": [
-    "index.html:1375"
+    "index.html:1424"
    ]
   },
   {
    "id": "我已閱讀並同意服務條款與隱私權政策，包含禁止行為與違規停權的規定。",
    "at": [
-    "index.html:1380"
+    "index.html:1429"
    ]
   },
   {
    "id": "無須註冊。暱稱與成績會上傳並公開顯示，其他資料的處理方式見隱私權政策。請勿使用真實姓名。首次設定暱稱後 7 天內可免費變更，之後需要改名卡；也可隨時在「設定」刪除所有線上資料。",
    "at": [
-    "index.html:1381"
+    "index.html:1430"
    ]
   },
   {
    "id": "前往商城",
    "at": [
-    "index.html:1383"
+    "index.html:1432"
    ]
   },
   {
    "id": "AI 星卡",
    "at": [
-    "index.html:1387"
+    "index.html:1436"
    ]
   },
   {
    "id": "AI 星卡分頁",
    "at": [
-    "index.html:1388"
+    "index.html:1437"
    ]
   },
   {
    "id": "您的好友碼",
    "at": [
-    "index.html:1395"
+    "index.html:1444"
    ]
   },
   {
    "id": "複製",
    "at": [
-    "index.html:1396"
+    "index.html:1445"
    ]
   },
   {
    "id": "分享好友碼",
    "at": [
-    "index.html:1396"
+    "index.html:1445"
    ]
   },
   {
    "id": "加好友",
    "at": [
-    "index.html:1397"
+    "index.html:1446"
    ]
   },
   {
    "id": "朋友的好友碼",
    "at": [
-    "index.html:1398"
+    "index.html:1447"
    ]
   },
   {
    "id": "貼上",
    "at": [
-    "index.html:1398"
+    "index.html:1447"
    ]
   },
   {
    "id": "請將裝置橫向使用",
    "at": [
-    "index.html:1409"
+    "index.html:1458"
    ]
   },
   {

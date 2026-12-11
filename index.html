@@ -736,22 +736,22 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .shSub button.on{color:var(--fg);border-bottom-color:var(--accent)}
 .shGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px;align-content:start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:1 1 auto;min-height:0;padding:2px;grid-auto-rows:max-content}   /* rows are as tall as their cards: without this a scrolling grid squeezed every row to the 38px button minimum and the cards overlapped */
 .shGrid.one{grid-template-columns:1fr}
-.shIt{display:block;text-align:left;border:1px solid var(--ln-weak);border-radius:var(--r-m);padding:5px;font-size:var(--f-xs);background:rgba(14,16,40,.7);min-width:0}
+.shIt{display:flex;flex-direction:column;text-align:left;border:1px solid var(--ln-weak);border-radius:var(--r-m);padding:5px;font-size:var(--f-xs);background:rgba(14,16,40,.7);min-width:0}
 .shIt.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .shIt .sw{display:block;width:100%;aspect-ratio:5/2;border-radius:var(--r-s);margin-bottom:4px;background:#0a0c1e;object-fit:cover}
 .shIt .ctr{display:flex;align-items:center;justify-content:center;min-height:50px;margin-bottom:4px;padding:3px 4px;overflow:hidden}   /* the padding keeps a glowing title or plate edge inside the card's clip (U-18) */
-.shIt .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 6px;align-items:baseline;margin-top:0}   /* the global .row adds a top margin; a name and price that do not fit side by side stack inside the card (price on its own line, right-aligned) */
+.shIt .row{display:flex;flex-direction:column;flex:1 1 auto;gap:1px;margin-top:0}   /* the price sits on its own line at the card bottom-right, so every card in a grid row puts it at the same height (the global .row adds a top margin) */
 .shIt .nm{font-weight:700;line-height:1.25;min-width:0;max-width:100%;overflow-wrap:break-word}
-.cxc,.cxb{display:inline-block;max-width:100%}   /* 類別： and the name each stay whole: a wrap falls between them, the colon on the first line */   /* a long name takes a second line before it is cut (U-18) */
+.cxc,.cxb{display:inline-block;max-width:100%}   /* 類別： and the name each stay whole: a wrap falls between them, the colon on the first line */
 #shSide button{word-break:keep-all}
-.shIt .pr{font-weight:700;white-space:nowrap;flex:0 0 auto;margin-left:auto;max-width:100%}
+.shIt .pr{font-weight:700;white-space:nowrap;flex:0 0 auto;margin-top:auto;align-self:flex-end;max-width:100%}
 .pr.own{color:#8fe388}.pr.eq{color:var(--accent)}.pr.pay{color:#ffd36b}.pr.ach{color:#c9b6ff}
 .shIt.lk{opacity:.62}
 .shIt small{display:block;color:var(--dim);font-size:var(--f-xs);line-height:1.35;margin-top:2px}
 .shPv{border:1px solid var(--ln);border-radius:var(--r-l);padding:8px;background:linear-gradient(160deg,rgba(30,36,80,.85),rgba(14,16,40,.94));display:flex;flex-direction:column;gap:6px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .shPv canvas.big,.shPv .big{width:100%;aspect-ratio:19/9;border-radius:var(--r-m);display:block;background:#0a0c1e;flex:0 0 auto}
 .shPv .bx{display:flex;align-items:center;justify-content:center;min-height:62px;flex:0 0 auto;border-radius:var(--r-m);background:rgba(5,6,15,.5);padding:6px;overflow:hidden}
-.shPv .t{font-weight:800;font-size:var(--f-md)}.shPv .d{font-size:var(--f-xs);color:var(--dim);line-height:1.5}
+.shPv .t{font-weight:800;font-size:var(--f-md);overflow-wrap:break-word}.shPv .d{font-size:var(--f-xs);color:var(--dim);line-height:1.5}
 .shPv .kp{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--f-xs);color:#cfd5f5}
 .shPv .btns{display:flex;flex-direction:column;gap:5px;margin-top:auto;padding-top:4px}
 .shPv .btns button{width:100%;padding:4px 10px;line-height:1.25}   /* a long label ("Remove (Back to Default)") may take two lines */
@@ -1044,6 +1044,59 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 }
 .lvEq .pv .cx-plate,.lvEq .pv .cx-tt{line-height:1.25}
 @media (max-height:400px){.lvCard{padding:4px 6px 6px;gap:2px}.lvAv{width:64px;height:64px;margin-bottom:2px}.lvAv .av img{width:44px;height:44px}.lvInfo{gap:2px}.lvCard .lvRec{margin-top:2px;gap:4px}.lvCard .lvRec>div{padding:2px 3px}.lvRec small{line-height:1.1}}   /* a title on the card adds a row: everything still fits above the share buttons */
+/* v71 layout pass: the star card never cuts its contents. The card grows to its contents and the left column scrolls; on a short screen the avatar sits beside the name */
+.lvCard{flex:1 0 auto;overflow:visible}.lvCard::after{border-radius:inherit}
+.lvRec small{line-height:1.3}
+.lvEq .eq8 .thm .pv img.sw{object-fit:contain}   /* the whole theme preview, never cropped (it was cut to about 60% of its height on wide cells) */
+.lvEq .w7 .pv .cx-tt{text-wrap:balance;letter-spacing:-.02em}
+@media (max-height:480px){
+.lvCard{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;row-gap:4px;justify-content:stretch;text-align:left}
+.lvCard .lvAv{grid-row:1;grid-column:1;width:58px;height:58px;margin:0}.lvCard .lvAv .av img{width:40px;height:40px}.lvAv .bd{right:-6px;bottom:-4px}
+.lvCard .lvInfo{grid-row:1;grid-column:2;align-items:flex-start;text-align:left}.lvInfo .nn{font-size:var(--f-lg)}
+.lvCard .lvRec{grid-column:1/-1;margin-top:0}
+}
+@media (max-height:480px){
+.lvMain{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}   /* the worn items and the road both keep their height; the column scrolls when they do not fit */
+.lvList.lvPW{flex:0 0 auto;overflow:visible}.lvPath{flex:0 0 auto}
+}
+@media (max-height:400px) and (max-width:720px){.lvEq .dft{display:none}}   /* the 預設 tag does not fit five narrow cells; the preview shows the default look */
+/* v71 layout pass: shop. A preview wider than its box is scaled down by shFit() (--fz) instead of being cut; avatars with a frame keep their full height; the buttons of the detail panel stay in view */
+.shIt .ctr>*,.shPv .bx>*{zoom:var(--fz,1)}
+.shIt .ctr .cx-plate,.shPv .bx .cx-plate{max-width:none}.shPv .bx .cx-pn,.shIt .ctr .cx-pn{overflow:visible;text-overflow:clip}
+.shPv .bx{flex-wrap:nowrap;gap:4px}
+.shIt .ctr:has(.cx-avw){min-height:62px}.shPv .bx:has(.cx-avw){min-height:80px}
+.shIt .ctr.emr{gap:3px;font-size:14px;line-height:1}
+.shPv .btns{position:sticky;bottom:0;background:linear-gradient(rgba(14,16,40,0),rgba(14,16,40,.96) 10px)}
+:lang(ja),.doc{line-break:strict}   /* ja: no ー or small kana at the start of a line */
+/* v71 layout pass: lists and small screens. Text wraps instead of ending in …; the hit areas of buttons and links are not cut by their containers */
+@media (max-width:700px){
+.sr .nm{white-space:normal;overflow:visible;line-height:1.2;font-size:var(--f-md);overflow-wrap:break-word}
+.sr .mt{line-height:1.2}
+#menu .sdet .seg button{letter-spacing:-.02em}#diffs button small{font-size:10px;padding:0;letter-spacing:-.04em}
+#lbD button{padding-left:2px;padding-right:2px;letter-spacing:-.03em;font-size:var(--f-sm)}
+.frl{width:192px}
+}
+.sr .mt{white-space:normal;overflow:visible}.sr .mt i{white-space:nowrap;display:inline-block}   /* the stars never split from each other, nor stick to the last word */
+.era{white-space:normal}.era .enm{overflow:visible;line-height:1.2}   /* a long constellation name takes a second line (it ended in …) */
+#menu:not(.room) #sMini>div{grid-template-columns:14px minmax(0,1fr);row-gap:0}#menu:not(.room) #sMini>div>span:nth-child(2){white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}#menu:not(.room) #sMini>div>span:nth-child(3){grid-column:2;color:var(--dim)}   /* the mini board: the nickname gets the whole width, the accuracy under it */
+@media (max-width:700px){.best .sep{display:block;height:0;overflow:hidden}}
+#sRank{text-wrap:balance}
+.lbl .lbrow .nmc .who{flex-wrap:wrap;column-gap:5px;row-gap:1px;white-space:normal}.lbl .lbrow .nmc .who .cx-tt{margin-left:0;flex:0 0 auto;max-width:100%;overflow:visible;text-overflow:clip}   /* the title moves under the nickname when the row is narrow (it ended in …) */
+.freq>div{flex-wrap:wrap}.freq>div>span{flex:1 1 100%;white-space:normal;overflow:visible}
+html[lang] body .fr .mt{white-space:normal;overflow:visible}
+.hl .sub{white-space:normal;overflow:visible;line-height:1.25}
+html[lang="en"] #nkIn::placeholder,html[lang="ja"] #nkIn::placeholder{font-size:var(--f-sm)}
+#dCode{width:7.2em}
+.hrec{overflow:visible;white-space:normal;line-height:1.25;padding-top:4px;padding-bottom:4px}
+.foot a,#set p.small a,.nklk a,#agL a{padding:12px 2px}   /* inline: the taller hit area does not move the text */
+.srow input[type=range]{height:36px;margin:-3px 0}
+#langSeg,#diffs,#mulS,#lbD{overflow:visible}   /* the end buttons carry the rounded corners themselves; the container no longer cuts their hit areas */
+#acList .rw,#acList .cd{text-wrap:pretty}
+#diffs button small{white-space:nowrap}
+@media (max-width:700px){html[lang="en"] #diffs button{font-size:12px;letter-spacing:-.03em;padding-left:1px;padding-right:1px}html[lang="en"] #diffs button small{letter-spacing:-.07em}}
+.shIt .ctr.wr *,.shPv .bx.wr *{white-space:normal!important;flex-wrap:wrap;text-align:center}.shPv .bx.wr{flex-wrap:wrap}
+.lvEq .w7 .pv .cx-tt{padding-left:4px;padding-right:4px}
+@media (max-height:480px){.lvMain{overflow-x:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}.lvList.lvPW{overflow-x:clip}}
 .bugb svg.i .ib{fill:#ffd36b}
 @media (max-height:430px){#end:not(.duel) .res{padding:8px 16px}#end:not(.duel) #rank{font-size:clamp(40px,12vh,56px)!important}#end:not(.duel) .resrow{gap:14px;margin-top:4px}#end:not(.duel) #rgap{display:none}#end:not(.duel) .res>.row{margin-top:6px}.rsh h2{font-size:var(--f-lg)}}   /* a phone on its side: the experience row still fits without scrolling */
 #docv{z-index:9}   /* terms and privacy open over the level page and the nickname page too */

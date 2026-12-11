@@ -264,14 +264,14 @@ function cell(it){
   const [sc,st]=statusOf(it),cat=it.cat,sel=UI.sel[cat]===it.id;
   let vis;
   if(['theme','orb','trail','hit','frame','bg'].includes(cat)){vis='<img class="sw" alt="" src="'+C.thumb(thumbT(it),150,60,2)+'">'}
-  else if(cat==='plate')vis='<div class="ctr">'+C.plateHTML(it.id,C.state.eq.avatar,(G.ME&&G.ME.name)||TX('小光'),'',22)+'</div>';
+  else if(cat==='plate')vis='<div class="ctr">'+C.plateHTML(it.id,C.state.eq.avatar,TX('小光'),'',22)+'</div>';   // v71: a short sample name on the card (a long nickname ended in …); the detail panel shows the player's own
   else if(cat==='avatar')vis='<div class="ctr">'+C.avHTML(C.avSpec(it.id,2),44)+'</div>';
   else if(cat==='title')vis='<div class="ctr">'+C.titleHTML(it.id)+'</div>';
-  else if(cat==='emote')vis='<div class="ctr" style="font-size:12px;color:#cfd5f5;text-align:center;line-height:1.5"><span>'+C.emo(it.list.slice(0,3).join(' '))+'</span></div>';
-  else if(cat==='share')vis='<div class="ctr"><span style="'+esc(it.css)+';border-radius:8px;padding:6px 16px;font-size:12px;font-weight:700">'+esc(String(it.name).replace(/^[^：:]*[：:]\s*/,''))+'</span></div>';   // the card shows the frame's own name (the list already says 分享圖外框)
+  else if(cat==='emote')vis='<div class="ctr emr">'+it.list.slice(0,4).map(p=>'<span>'+C.emo(String(p).split(" ")[0])+'</span>').join('')+'</div>';   // v71: the card shows the pack's icons in one row; the phrases are in the detail panel (three phrases wrapped to 3-6 lines in a card)
+  else if(cat==='share')vis='<div class="ctr"><span style="'+esc(it.css)+';border-radius:8px;padding:6px 16px;font-size:12px;font-weight:700;white-space:nowrap">'+esc(String(it.name).replace(/^[^：:]*[：:]\s*/,''))+'</span></div>';   // the card shows the frame's own name (the list already says 分享圖外框)
   else vis='';
   const lk=!isOwn(it)&&it.how!=='buy'?' lk':'';
-  return '<button class="shIt'+(sel?' sel':'')+lk+'" data-id="'+it.id+'">'+vis+'<span class="row"><span class="nm">'+nmHTML(it.name)+'</span><span class="pr '+sc+'">'+st+'</span></span>'+(cat==='title'&&!isOwn(it)?'<small>'+esc(it.desc)+'</small>':'')+'</button>'}
+  return '<button class="shIt'+(sel?' sel':'')+lk+'" data-id="'+it.id+'">'+vis+'<span class="row"><span class="nm">'+nmHTML(it.name)+'</span>'+(cat==='title'&&!isOwn(it)?'<small>'+esc(it.desc)+'</small>':'')+'<span class="pr '+sc+'">'+st+'</span></span></button>'}
 // a thumbnail shows the item itself on top of the current look (themes: the whole bundle)
 function thumbT(it){return it.cat==='theme'?C.previewT(it):C.previewT(it)}
 // the rename card (v67): a consumable, one per rename after the 7 free days; the server counts them (rncard)
@@ -339,7 +339,8 @@ function rnHTML(){
     +'<button class="gold" data-rn="1"'+(ok&&!rnBusy&&!BUY.on?'':' disabled')+'>'+(ok?esc(price||'—'):'—')+'</button></div>'
     +'<div class="shNote">'+(G.NM&&G.NM.known?TX('持有 <b>{n}</b> 張',{n:n})+(d>0?' · '+TX('免費改名期間剩餘 {n} 天',{n:d}):''):'')+(G.ME?'':'<br>'+TX('購買前須先設定暱稱'))+'<br>'+TX('無使用期限。')+'</div>';
 }
-function grid(){
+function grid(){grid0();shFit()}
+function grid0(){
   const g=$('#shGrid'),coll=UI.view==='coll';g.className='shGrid';
   if(UI.cat==='rename'){g.classList.add('one');g.innerHTML=rnHTML();return}
   if(UI.cat==='light'){g.classList.add('one');g.innerHTML=lightHTML();return}
@@ -383,7 +384,8 @@ function selected(){
   const id=UI.sel[cat];if(id==='_def')return'def';
   const it=id&&C.byId[id];if(it&&listFor(cat).includes(it))return it;
   const l=listFor(cat);return l[0]||(UI.view==='coll'&&UI.cat==='theme'?'def':null)}
-function pview(){
+function pview(){pview0();shFit()}
+function pview0(){
   const p=$('#shPv'),it=selected();pvStop();
   if(UI.cat==='light'){const L=G.lvLight?G.lvLight():null;p.innerHTML='<div class="t">'+TX('光能')+'</div>'+(L?'<div class="d">'+G.LI+L.total+' '+TX('可用光能')+'</div>':'')+'<div class="d">'+TX('光能可提高單人通關的經驗值，不影響分數、排行榜與成就。')+'</div>';return}
   if(UI.cat==='rename'){p.innerHTML='<div class="t">'+TX('改名卡')+'</div><div class="d">'+TX('免費期內改名不消耗改名卡。')+'</div>';return}
@@ -400,7 +402,7 @@ function pview(){
   else if(cat==='avatar')top='<div class="bx">'+C.avHTML(C.avSpec(it.id,2),56)+'</div>';
   else if(cat==='title')top='<div class="bx">'+C.plateHTML(C.state.eq.plate,C.state.eq.avatar,(G.ME&&G.ME.name)||TX('小光'),it.id,26)+'</div>';
   else if(cat==='emote')top='<div class="bx" style="flex-direction:column;gap:3px;font-size:12px;line-height:1.4">'+it.list.map(t=>'<span>'+C.emo(t)+'</span>').join('')+'</div>';
-  else if(cat==='share')top='<div class="bx"><span style="'+esc(it.css)+';border-radius:10px;padding:10px 26px;font-size:13px;font-weight:700">'+TX('我的成績 S')+'</span></div>';
+  else if(cat==='share')top='<div class="bx"><span style="'+esc(it.css)+';border-radius:10px;padding:10px 26px;font-size:13px;font-weight:700;white-space:nowrap">'+TX('我的成績 S')+'</span></div>';
   const own=isOwn(it),eq=isEq(it),[sc,st]=statusOf(it);
   let how='';
   if(!own){how=it.how==='buy'?(it.also?TX('也可由成就「{name}」取得',{name:esc(C.achName(it.also.slice(4)))}):''):it.how==='sponsor'?TX('贊助取得'):it.how==='invite'?TX('邀請好友即可取得'):it.how.indexOf('lv:')===0?TX('達到 Lv {n} 即可取得',{n:it.how.slice(3)}):TX('取得方式：{how}',{how:esc(C.howText(it))})}
@@ -497,4 +499,11 @@ window.PPLSHOP={mode:()=>MODE,modeState,get KNOWN(){return MODE_KNOWN},lockOn,ow
 if(!G.APP&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))Object.defineProperties(window.PPLSHOP,{   // test setters: local preview only (the 30% lock must not be switched off from the console of the live site)
   KNOWN:{get(){return MODE_KNOWN},set(v){MODE_KNOWN=!!v;MODE_TRIED=!v?false:MODE_TRIED}},
   MODE:{get(){return MODE},set(v){MODE=v}}});
+// v71: a name that would take a third line, and a preview wider than its box, get a smaller font (never under 10px) instead of being cut
+function shFit(){
+  document.querySelectorAll('#shGrid .shIt .nm').forEach(nm=>{nm.style.fontSize='';const b=nm.querySelector('.cxb');if(!b||!nm.offsetParent)return;let f=parseFloat(getComputedStyle(nm).fontSize);const lh=parseFloat(getComputedStyle(nm).lineHeight)/f;while(b.getBoundingClientRect().height>f*lh*1.5&&f>10){f-=.5;nm.style.fontSize=f+'px'}});
+  document.querySelectorAll('#shPv .bx, #shGrid .shIt .ctr').forEach(bx=>{bx.style.removeProperty('--fz');bx.classList.remove('wr');if(!bx.offsetParent)return;let mf=99;bx.querySelectorAll('*').forEach(e=>{if(e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))mf=Math.min(mf,parseFloat(getComputedStyle(e).fontSize)||99)});const kmin=Math.min(1,Math.max(.7,10/mf));let k=1;while(bx.scrollWidth>bx.clientWidth+1&&k-.05>=kmin-.001){k-=.05;bx.style.setProperty('--fz',k.toFixed(2))}if(bx.scrollWidth>bx.clientWidth+1)bx.classList.add('wr')});   // never under 10px: what still does not fit wraps
+}
+addEventListener('resize',()=>{if($('#shGrid')&&$('#shGrid').offsetParent)shFit()});
 })();
+
