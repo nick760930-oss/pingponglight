@@ -3499,7 +3499,7 @@ const lvLbl=s=>esc(s).replace(/(ヒット)(エフェクト)|(テーマ)(セッ�
 function lvEqHTML(o){   // o (v67, the AI star card): {E, tc, tid, name} = what that AI wears; cells are then read-only
   const E=o?o.E:COS.state.eq,B=id=>COS.byId[id]||null,no='<span class="no">'+TX('未設定')+'</span>',ro=!!o,D=COS.defaults||{};
   // v69: no cell says 未裝備 any more: a slot that was never changed shows the default look with a small 預設 tag (the same in all eight cells)
-  const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?'<i class="dft">'+TX('預設')+'</i>':'')+'</small></button>';   // v70: the 預設 tag always sits on its own line under the slot name
+  const t=(cls,key,lbl,id,vis,dft)=>'<button '+(ro?'tabindex="-1" aria-disabled="true" class="ro ':'data-eq="'+key+'" class="')+cls+'" title="'+esc((B(id)||{}).name||'')+'"><span class="pv">'+(vis||no)+'</span><small>'+lvLbl(lbl)+(dft?'<i class="dft">'+TX('預設@@裝備格標籤')+'</i>':'')+'</small></button>';   // v70: the 預設 tag always sits on its own line under the slot name
   const isD=k=>!E[k]||E[k]===D[k];
   // v65: each cell is a close-up of just that part (orb enlarged, a trail stretch, the hit burst); the theme cell is the whole scene
   const th=id=>{const it=B(id);return it?'<img class="sw" alt="" src="'+COS.thumb(Object.assign(COS.previewT(it),{nb:1}),128,80,2)+'">':''};   // the theme: the whole scene, without the combo badge

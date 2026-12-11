@@ -1059,7 +1059,6 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .lvMain{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}   /* the worn items and the road both keep their height; the column scrolls when they do not fit */
 .lvList.lvPW{flex:0 0 auto;overflow:visible}.lvPath{flex:0 0 auto}
 }
-@media (max-height:400px) and (max-width:720px){.lvEq .dft{display:none}}   /* the 預設 tag does not fit five narrow cells; the preview shows the default look */
 /* v71 layout pass: shop. A preview wider than its box is scaled down by shFit() (--fz) instead of being cut; avatars with a frame keep their full height; the buttons of the detail panel stay in view */
 .shIt .ctr>*,.shPv .bx>*{zoom:var(--fz,1)}
 .shIt .ctr .cx-plate,.shPv .bx .cx-plate{max-width:none}.shPv .bx .cx-pn,.shIt .ctr .cx-pn{overflow:visible;text-overflow:clip}
@@ -1093,6 +1092,9 @@ html[lang="en"] #nkIn::placeholder,html[lang="ja"] #nkIn::placeholder{font-size:
 #langSeg,#diffs,#mulS,#lbD{overflow:visible}   /* the end buttons carry the rounded corners themselves; the container no longer cuts their hit areas */
 #acList .rw,#acList .cd{text-wrap:pretty}
 #diffs button small{white-space:nowrap}
+/* v71: worn items: the name and the 預設 tag sit at the bottom of every cell, the same distance from the frame in every cell, size and language */
+.lvEq .eq8 button{padding-bottom:4px}.lvEq .eq8 button>small{margin-top:auto;padding-top:1px}.lvEq .eq8 button>.pv{flex:0 0 auto}
+.lvEq .dft{margin-top:2px;line-height:1.2;padding:0 4px}@media (max-width:720px){.lvEq .dft{padding:0 2px;letter-spacing:-.03em}}
 @media (max-width:700px){html[lang="en"] #diffs button{font-size:12px;letter-spacing:-.03em;padding-left:1px;padding-right:1px}html[lang="en"] #diffs button small{letter-spacing:-.07em}}
 .shIt .ctr.wr *,.shPv .bx.wr *{white-space:normal!important;flex-wrap:wrap;text-align:center}.shPv .bx.wr{flex-wrap:wrap}
 .lvEq .w7 .pv .cx-tt{padding-left:4px;padding-right:4px}
