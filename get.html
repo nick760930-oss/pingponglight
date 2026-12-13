@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05060f">
+<title>PingPongLight</title>
+<meta name="description" content="在拍子上擊中光球，親手奏出經典名曲。單人闖關點亮星空，也能和朋友線上對戰。">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PingPongLight">
+<meta property="og:title" content="PingPongLight｜在節拍上奏出名曲">
+<meta property="og:description" content="在拍子上擊中光球，親手奏出經典名曲。單人闖關點亮星空，也能和朋友線上對戰。">
+<meta property="og:url" content="https://pingponglight.vercel.app/">
+<meta property="og:image" content="https://pingponglight.vercel.app/icon-512.png">
+<meta property="og:locale" content="zh_TW">
+<meta name="apple-itunes-app" content="app-id=6833988456">
+<!-- v74: the web version is closed: this page only points to the App Store (the game itself now ships in the iPhone/iPad app).
+     The rest of the site stays: the app downloads instrument samples from it, and the App Store listing links to the legal pages. -->
+<style>
+*{box-sizing:border-box}
+html{background:#05060f;color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;color:#e8ecff;
+  font-family:"Noto Sans TC","PingFang TC","Hiragino Sans","Microsoft JhengHei",system-ui,sans-serif;font-size:15px;line-height:1.7;line-break:strict;
+  background:radial-gradient(ellipse 70% 60% at 15% 0%,rgba(90,110,220,.22),transparent 70%),radial-gradient(ellipse 60% 50% at 95% 100%,rgba(150,90,170,.18),transparent 70%),linear-gradient(#070a1f,#05060f);
+  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{width:100%;max-width:440px;text-align:center}
+.ic{width:96px;height:96px;border-radius:22px;box-shadow:0 0 40px rgba(124,240,255,.25)}
+h1{margin:14px 0 4px;font-size:26px;letter-spacing:.04em;background:linear-gradient(90deg,#7cf0ff,#b08cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{margin:0 0 22px;color:#cfd5f5}
+.dl{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:999px;font-size:17px;font-weight:600;color:#05060f;text-decoration:none;
+  background:linear-gradient(90deg,#7cf0ff,#b08cff);box-shadow:0 6px 24px rgba(124,240,255,.25);white-space:nowrap}
+.dl:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.dl svg{width:20px;height:20px;fill:currentColor}
+.code{margin:24px 0 0;padding:16px 18px;border-radius:18px;border:1px solid rgba(124,240,255,.35);background:rgba(20,26,64,.7)}
+.code[hidden]{display:none}
+.code .h{margin:0 0 6px;font-weight:600;color:#7cf0ff}
+.code .t{margin:0 0 10px;color:#cfd5f5;font-size:14px}
+.code .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;letter-spacing:.18em;margin:0 0 10px;user-select:all;-webkit-user-select:all}
+.cp{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(124,240,255,.5);background:rgba(124,240,255,.1);color:#bff6ff;font:inherit;font-size:14px;cursor:pointer}
+.note{margin:20px 0 0;color:#8a93c0;font-size:13px}
+nav{margin:26px 0 0;font-size:13px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px}
+nav a{color:#8a93c0;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:36px}
+.code+.code{margin-top:12px}
+@media (max-width:359px){.dl{padding:0 18px;font-size:15px}}
+@media (max-height:480px){.ic{width:56px;height:56px;border-radius:13px}h1{margin:6px 0 0;font-size:22px}.tag{margin:0 0 12px;font-size:14px}.code{margin-top:14px;padding:10px 14px}.code .v{font-size:22px;margin-bottom:6px}.note{margin-top:12px}nav{margin-top:12px}}
+</style>
+</head>
+<body>
+<main>
+<img class="ic" src="icon-512.png" alt="" width="96" height="96">
+<h1>PingPongLight</h1>
+<p class="tag" id="tag">在拍子上擊中光球，親手奏出經典名曲。<br>單人闖關點亮星空，也能和朋友線上對戰。</p>
+<a class="dl" id="dl" href="https://apps.apple.com/app/id6833988456"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg><span id="dlT">在 App Store 下載</span></a>
+<section class="code" id="code" hidden>
+<p class="h" id="cH"></p>
+<p class="t" id="cT"></p>
+<p class="v" id="cV"></p>
+<button class="cp" id="cp" type="button" aria-live="polite"></button>
+</section>
+<p class="note" id="note">目前僅提供 iPhone 與 iPad 版本。</p>
+<nav id="nav"><a data-d="privacy" href="privacy.html">隱私權政策</a><a data-d="terms" href="terms.html">服務條款</a><a data-d="tokushoho" href="tokushoho.html">日本法規標示</a><a data-d="credits" href="credits.html">曲目來源</a></nav>
+</main>
+<script src="get.js"></script>
+</body>
+</html>
