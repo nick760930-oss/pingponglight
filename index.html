@@ -1062,14 +1062,14 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 /* v73: a phone in landscape: the level road fits under the worn items without scrolling (the road's names and status were cut and the column had to scroll) */
 @media (max-height:480px){
 #lvp .lvMain{gap:6px}.lvTop{gap:5px}
-.lvEq .eq8 .w13>small,.lvEq .eq8 .w7>small{display:flex;align-items:center;justify-content:center;gap:4px}.lvEq .eq8 .w13 .dft,.lvEq .eq8 .w7 .dft{display:inline-block;margin:0}.lvEq .eq8 .w13>small::after,.lvEq .eq8 .w7>small::after{display:none}   /* the second row (name plate, title): the 預設 tag sits beside the slot name, one line lower */
+.lvEq .eq8 .w13>small,.lvEq .eq8 .w7>small{display:flex;align-items:center;justify-content:center;gap:4px}.lvEq .eq8 .w13 .dft,.lvEq .eq8 .w7 .dft{display:inline-block;margin:0}.lvEq .eq8 .w13>small::after,.lvEq .eq8 .w7>small::after{display:none!important}   /* the second row (name plate, title): the 預設 tag sits beside the slot name, one line lower */
 #lvTabs button{min-height:26px;padding-top:0;padding-bottom:0}
 .lvPath{padding-top:2px}
 .lvList.lvPW{flex:1 1 0;display:flex;flex-direction:column}   /* the road takes whatever height is left under the worn items, on every phone */
 .lvPath{flex:1 1 auto;min-height:96px;align-items:stretch}
-.lvN{justify-content:flex-start}.lvN .pvs{flex:1 1 auto;min-height:30px;max-height:60px;align-items:stretch}.lvN .pv{height:auto}   /* the pictures shrink (60 down to 30) instead of the column scrolling; only a screen too short even for that still scrolls */
+#lvp .lvN{justify-content:flex-start}#lvp .lvN .pvs{flex:1 1 auto;min-height:30px;max-height:50px;align-items:stretch}#lvp .lvN .pv{height:auto}#lvp .lvDot,#lvp .lvN .nm,#lvp .lvN .st{flex-shrink:0}   /* the pictures shrink (50 down to 30; 50 keeps the 128x80 thumbnails close to their own shape) instead of the column scrolling; only a screen too short even for that still scrolls */
 }
-@media (max-height:370px){.lvN .pvs{min-height:22px}.lvPath{min-height:80px}.lvDot{height:16px}.lvN{gap:2px}.lvEq .pv{height:18px}.lvEq .w13 .pv,.lvEq .w7 .pv{min-height:18px}#lvTabs button{min-height:24px}}   /* 740x360-class Android phones */
+@media (max-height:370px){#lvp .lvN .pvs{min-height:22px}.lvPath{min-height:80px}.lvDot{height:16px}.lvN{gap:2px}.lvEq .pv{height:18px}.lvEq .w13 .pv,.lvEq .w7 .pv{min-height:18px}#lvTabs button{min-height:24px}}   /* 740x360-class Android phones */
 /* v71 layout pass: shop. A preview wider than its box is scaled down by shFit() (--fz) instead of being cut; avatars with a frame keep their full height; the buttons of the detail panel stay in view */
 .shIt .ctr>*,.shPv .bx>*{zoom:var(--fz,1)}
 .shIt .ctr .cx-plate,.shPv .bx .cx-plate{max-width:none}.shPv .bx .cx-pn,.shIt .ctr .cx-pn{overflow:visible;text-overflow:clip}
