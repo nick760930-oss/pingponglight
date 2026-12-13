@@ -1,5 +1,5 @@
 // PingPongLight service worker: offline support for the static site.
-const CACHE = 'ppl-v70';
+const CACHE = 'ppl-v71';
 // instrument samples never change: their own cache, named without a version, so a new release does not throw 5.6 MB of samples away and download them again (v68)
 const SAMPLES = 'ppl-samples-1';
 const PRECACHE = [
