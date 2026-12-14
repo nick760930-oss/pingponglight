@@ -44,6 +44,13 @@ h1{margin:14px 0 4px;font-size:26px;letter-spacing:.04em;background:linear-gradi
 nav{margin:26px 0 0;font-size:13px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px}
 nav a{color:#8a93c0;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:36px}
 .code+.code{margin-top:12px}
+.wipe{margin:22px 0 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(138,147,192,.35);background:rgba(20,26,64,.5);text-align:left;font-size:13px;color:#cfd5f5}
+.wipe[hidden]{display:none}
+.wipe .h{margin:0 0 4px;font-weight:600;color:#e8ecff;font-size:14px}
+.wipe p{margin:0 0 10px}
+.wipe .r{margin:10px 0 0;color:#bff6ff}
+.wb{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,140,150,.55);background:rgba(255,120,130,.1);color:#ffd0d4;font:inherit;font-size:14px;cursor:pointer}
+.wb:disabled{opacity:.5;cursor:default}
 @media (max-width:359px){.dl{padding:0 18px;font-size:15px}}
 @media (max-height:480px){.ic{width:56px;height:56px;border-radius:13px}h1{margin:6px 0 0;font-size:22px}.tag{margin:0 0 12px;font-size:14px}.code{margin-top:14px;padding:10px 14px}.code .v{font-size:22px;margin-bottom:6px}.note{margin-top:12px}nav{margin-top:12px}}
 </style>
@@ -61,6 +68,12 @@ nav a{color:#8a93c0;text-underline-offset:3px;display:inline-flex;align-items:ce
 <button class="cp" id="cp" type="button" aria-live="polite"></button>
 </section>
 <p class="note" id="note">目前僅提供 iPhone 與 iPad 版本。</p>
+<section class="wipe" id="wipe" hidden aria-labelledby="wH">
+<p class="h" id="wH"></p>
+<p id="wT"></p>
+<button class="wb" id="wB" type="button"></button>
+<p class="r" id="wR" aria-live="polite"></p>
+</section>
 <nav id="nav"><a data-d="privacy" href="privacy.html">隱私權政策</a><a data-d="terms" href="terms.html">服務條款</a><a data-d="tokushoho" href="tokushoho.html">日本法規標示</a><a data-d="credits" href="credits.html">曲目來源</a></nav>
 </main>
 <script src="get.js"></script>
