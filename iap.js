@@ -151,6 +151,24 @@ window.PPLIAP={ready,reload,
   buy,restore};
 
 try{if(cap&&cap.addListener)cap.addListener('PPLIAP','tx',onTx);else if(cap&&cap.Plugins&&cap.Plugins.PPLIAP&&cap.Plugins.PPLIAP.addListener)cap.Plugins.PPLIAP.addListener('tx',onTx)}catch(e){}
+// promoted in-app purchase (1.1.3): the player tapped the product on the App Store page (iOS 16.4+, PurchaseIntent). The native side keeps the event
+// until this listener is there (cold start). The purchase goes through the shop's normal path: nickname and consent first, then the store, then the server check.
+let intentPid=null,intentTries=0;
+function onIntent(d){const pid=d&&d.id;if(typeof pid!=='string')return;intentPid=pid;intentTries=0;ready.then(intentGo,intentGo)}
+function intentGo(){
+  if(!intentPid)return;const S=window.PPLSHOP;
+  if(!S||!S.KNOWN||S.mode()!=='iap'||typeof S.buy!=='function'){if(++intentTries<40)setTimeout(intentGo,500);else intentPid=null;return}   // the shop is not ready yet: wait up to 20 s
+  if(typeof G.intentBusy==='function'&&G.intentBusy()){setTimeout(intentGo,1000);return}   // a run, a room, a duel, the tutorial or a result screen: the purchase waits until the player is back (nothing is lost)
+  const pid=intentPid;intentPid=null;
+  const it=(C.items||[]).find(x=>x.pid===pid&&x.how==='buy');const T=window.TX||(x=>x);
+  if(!it){G.toast(T('此品項尚未開放'));return}
+  try{if(typeof G.showHome==='function')G.showHome()}catch(e){}   // from any other screen (sky, star cards, settings): the shop opens on top, as from the home screen
+  const single=['orb','trail','hit','frame','bg'],vis=['plate','avatar','title'];   // single items live under a sub tab: open the one the item is in
+  let tab=it.cat;try{if(single.includes(it.cat)){S.UI.sub.single=it.cat;tab='single'}else if(vis.includes(it.cat)){S.UI.sub.vis=it.cat;tab='vis'}}catch(e){}
+  try{S.openCat(tab)}catch(e){}
+  if(C.state&&C.state.own&&C.state.own.has(it.id)){G.toast(it.id==='full'?T('您已擁有完整版。'):T('已擁有'));return}
+  S.buy(it)}
+try{if(cap&&cap.addListener)cap.addListener('PPLIAP','intent',onIntent);else if(cap&&cap.Plugins&&cap.Plugins.PPLIAP&&cap.Plugins.PPLIAP.addListener)cap.Plugins.PPLIAP.addListener('intent',onIntent)}catch(e){}
 const prevMe=G.onMe;
 G.onMe=()=>{if(typeof prevMe==='function')prevMe();processUnfinished()};
 ready.then(()=>{processUnfinished();const S=window.PPLSHOP;if(S&&S.render&&document.querySelector('#shop')&&!document.querySelector('#shop').classList.contains('hidden'))S.render()});

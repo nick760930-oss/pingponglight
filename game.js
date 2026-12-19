@@ -4263,10 +4263,29 @@ function skySpr(kind,col,ha){
   const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),rg=g.createRadialGradient(64,64,0,64,64,64);
   if(kind==='u'){rg.addColorStop(0,'rgba(225,232,255,.35)');rg.addColorStop(1,'rgba(200,215,255,0)')}          // a star not cleared yet
   else if(kind==='w'){rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)')}       // the white heart of SS / SSS
+  else if(kind==='e'){rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.12,'rgba(255,250,240,.7)');rg.addColorStop(.35,col+'66');rg.addColorStop(.7,col+'1a');rg.addColorStop(1,col+'00')}   // soft beam: squashed into a long ellipse, it fades at both ends (no point)
+  else if(kind==='b'){rg.addColorStop(0,'rgba(255,246,232,.55)');rg.addColorStop(.35,col+'52');rg.addColorStop(1,col+'00')}   // warm-white bloom around the core
   else if(kind==='h'){rg.addColorStop(0,col+'00');rg.addColorStop(.4,col+'00');rg.addColorStop(.76,col);rg.addColorStop(1,col+'00')}   // SSS outer ring (hard, expert)
   else{rg.addColorStop(0,col);rg.addColorStop(.25,col+Math.round(255*ha).toString(16).padStart(2,'0'));rg.addColorStop(1,col+'00')}   // the glow: ha is its mid-stop alpha
   g.fillStyle=rg;g.fillRect(0,0,128,128);skySprs.set(key,c);return c}
-function skyRay(g,x,y,r,n,l1,l2,c,lw){g.strokeStyle=c;g.lineWidth=lw;g.beginPath();for(let q=0;q<n;q++){const a=q*6.2832/n,L=q%2&&l2?l2:l1,ca=Math.cos(a),sa=Math.sin(a);g.moveTo(x+ca*r*.7,y+sa*r*.7);g.lineTo(x+ca*L,y+sa*L)}g.stroke()}
+// a cleared star (2026-12-19 design "B3"): real starlight with soft beams that fade out instead of sharp rays; white-hot core, warm bloom,
+// coloured halo, a hair of red/blue fringe; from SS on, faint diagonal beams and a diffraction ring; from S on, a few twinkling dust grains
+function skyBeam(g,x,y,L,w,a,col,al){if(al<=0)return;g.save();g.translate(x,y);g.rotate(a);g.scale(L,w);g.globalAlpha=al;g.drawImage(skySpr('e',col),-1,-1,2,2);g.restore()}
+function skyStarB3(g,x,y,r,rk,col,al,hr,t,motion){
+  const q=rk/8,sc=motion?.9+.06*Math.sin(t/430+x*.9)+.04*Math.sin(t/195+y*1.7):.95,   // scintillation, 80 % to 100 %
+    core=r*.62,L=r*(3.4+3*q)*sc,w=r*(.34+.1*q),op=g.globalCompositeOperation;
+  g.globalCompositeOperation='lighter';
+  { const R=r*hr*1.7;g.globalAlpha=al*.5;g.drawImage(skySpr('g',col,.2),x-R,y-R,R*2,R*2) }   // wide coloured halo
+  { const R=core*4.2;g.globalAlpha=al;g.drawImage(skySpr('b',col),x-R,y-R,R*2,R*2) }          // warm bloom
+  skyBeam(g,x,y,L,w,0,col,al*.85);skyBeam(g,x,y,L*.92,w,1.5708,col,al*.85);
+  skyBeam(g,x,y,L*.8,w*1.6,0,'#ffd27a',al*.08);skyBeam(g,x,y,L*.75,w*1.6,1.5708,'#8ab4ff',al*.08);   // a touch of rainbow in the beams
+  if(rk>=7){skyBeam(g,x,y,L*.5,w*.85,.7854,col,al*.35);skyBeam(g,x,y,L*.5,w*.85,-.7854,col,al*.35);
+    const R=core*5.8*(1+.03*Math.sin(t/770));g.globalAlpha=al*.3;g.drawImage(skySpr('h',col),x-R,y-R,R*2,R*2)}   // diffraction ring
+  { const dx=core*.5,R=core*2.4;g.globalAlpha=al*.3;g.drawImage(skySpr('g','#ff7a8c',.35),x+dx-R,y-R,R*2,R*2);g.drawImage(skySpr('g','#7ab8ff',.35),x-dx-R,y-R,R*2,R*2) }   // fringe
+  if(rk>=6){g.fillStyle='#fff';for(let i=0,n=4+(rk-5)*2;i<n;i++){const a=i*2.399+x,rr=core*(3+((i*37)%11)*.55),tw=motion?.5+.5*Math.sin(t/(650-i*40)+i):.5;
+    g.globalAlpha=al*(.08+.22*tw);g.beginPath();g.arc(x+Math.cos(a)*rr,y+Math.sin(a)*rr,core*.16*(.6+.4*tw),0,6.28);g.fill()}}   // star dust
+  { const R=core*1.4;g.globalAlpha=al*.95;g.drawImage(skySpr('w'),x-R,y-R,R*2,R*2);g.globalAlpha=al;g.fillStyle='#fff';g.beginPath();g.arc(x,y,core*.45,0,6.28);g.fill() }   // white-hot core
+  g.globalCompositeOperation=op}
 const skyHsl=(h,a)=>'hsla('+(((h%360)+360)%360)+',100%,72%,'+(a==null?1:a)+')';
 function skyRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 const SKY_BADGE=['','S','SS','SSS',TX('專家 SSS')];
@@ -4494,14 +4513,9 @@ function skyPaint(t){
       const {v,ul}=skyStar(p.i);
       if(v.lit){lit++;
         const rk=v.r,sss=rk>=8,d=v.d,col=SKY_C[d],r=(.9+p.mag*1.25+rk*.1)*k*(sss?1:tw),al=SKY_RA[rk]*(sss||!motion?1:.8+.2*br);
-        let hr=3,ha=.6,ph=.5;   // glow radius (in r), glow mid alpha, breathing phase: SSS swells with its difficulty; still at the middle value when motion is off
-        if(sss){if(motion)ph=.5+.5*Math.sin(t/(480+d*45)+p.x*.37+p.y*.21);hr=3*(1+SKY_AMP[d]*ph);ha=Math.round((.5+.25*ph)*20)/20}
-        if(sss&&d>=3){const R=r*hr*1.6;g.globalAlpha=al*(d===4?.16:.09)*(.4+.6*ph);g.drawImage(skySpr('h',col),p.x-R,p.y-R,R*2,R*2)}
-        { const R=r*hr;g.globalAlpha=al;g.drawImage(skySpr('g',col,ha),p.x-R,p.y-R,R*2,R*2) }
-        if(rk>=7){const R=r*1.5;g.globalAlpha=al*.55;g.drawImage(skySpr('w'),p.x-R,p.y-R,R*2,R*2)}
-        g.globalAlpha=al;g.fillStyle='#fff';g.beginPath();g.arc(p.x,p.y,r*(rk>=7?.6:.5),0,6.28);g.fill();
-        if(rk===6)skyRay(g,p.x,p.y,r,4,r*2.4,0,col+'73',.6/s);   // S: four fine rays in the star's colour
-        else if(rk>=7)skyRay(g,p.x,p.y,r,8,r*2.8,r*1.5,'rgba(255,255,255,.5)',.6/s);   // SS / SSS: eight white rays, long and short
+        let hr=3,ph=.5;   // halo radius (in r) and breathing phase: SSS swells with its difficulty; still at the middle value when motion is off
+        if(sss){if(motion)ph=.5+.5*Math.sin(t/(480+d*45)+p.x*.37+p.y*.21);hr=3*(1+SKY_AMP[d]*ph)}
+        skyStarB3(g,p.x,p.y,r,rk,col,al,hr,motion?t:0,motion);
         g.globalAlpha=1}
       else{const r=(.45+p.mag*.95)*k*tw,R=r*3.2;g.globalAlpha=(ul?1:.45)*ba;   // not cleared: plain white, still brighter than the background
         g.drawImage(skySpr('u'),p.x-R,p.y-R,R*2,R*2);
@@ -4872,7 +4886,7 @@ try{if(sessionStorage.getItem('ppl-reopen')){sessionStorage.removeItem('ppl-reop
 {const e=$('#tkJ');if(e)e.hidden=!isJP()}   // the Japanese law notice link in the settings
 try{PPLI18N.back()}catch(e){}   // the page stayed hidden until now (i18n.js), so the home screen never shows for a moment before the settings
 // hooks for shop.js (shop, collection, trial run); the game itself never depends on it
-window.PPLG={needNick,needAgree,payBusy:busy,consentTxt,nmLoad,get NM(){return NM},lvFrom:o=>lvFrom(o),lvLoad:f=>lvLoad(f),api,apiPk:(p,b,ms)=>api(p,Object.assign({pk:pkey()},b),ms),APP,PF,SET,saveSet,lsGet,lsSet,toast,initAudio,esc,get ME(){return ME},showHome,back:lvBack,seen:lvSeen,get lvRet(){return LVRET},set lvRet(v){LVRET=!!v},get navRet(){return NAVRET},set navRet(v){NAVRET=v},isJP,onTryEnd:null,onMe:null,roomSend(o){if(DU.joined)dsend(o)},busy:()=>st==='play'||st==='ready'||st==='over'||st==='done'||mode==='duel',
+window.PPLG={intentBusy:()=>pushBusy()||!!(RSEL&&RSEL.on)||!!(DU&&DU.ws),needNick,needAgree,payBusy:busy,consentTxt,nmLoad,get NM(){return NM},lvFrom:o=>lvFrom(o),lvLoad:f=>lvLoad(f),api,apiPk:(p,b,ms)=>api(p,Object.assign({pk:pkey()},b),ms),APP,PF,SET,saveSet,lsGet,lsSet,toast,initAudio,esc,get ME(){return ME},showHome,back:lvBack,seen:lvSeen,get lvRet(){return LVRET},set lvRet(v){LVRET=!!v},get navRet(){return NAVRET},set navRet(v){NAVRET=v},isJP,onTryEnd:null,onMe:null,roomSend(o){if(DU.joined)dsend(o)},busy:()=>st==='play'||st==='ready'||st==='over'||st==='done'||mode==='duel',
   lvLight:()=>lvLight(),lvPassTxt:()=>lvPassTxt(LV.st),LI,
   cover:()=>busyNow()||st==='over'||st==='done'||['#end','#lvup','#fcl','#sky','#shop','#shDlg','#agDlg','#cfDlg','#chv','#pause'].some(q=>{const e=$(q);return e&&!e.classList.contains('hidden')}),   // screens the achievement notice must not sit on top of (U-05): it waits
   startTry(tr){if(!COS)return;initAudio();tryKeep={si,di};COS.state.trial=tr||null;COS.bump();mode='try';startRun(0)}};

@@ -35,6 +35,7 @@ public class PPLIAPPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let store = PPLTxStore()
     private var updatesTask: Task<Void, Never>?
+    private var intentTask: Task<Void, Never>?
 
     // Purchases that finish outside the app (Ask to Buy approved later, a purchase made on another device, a renewal) arrive here.
     override public func load() {
@@ -46,9 +47,19 @@ public class PPLIAPPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.notifyListeners("tx", data: ["jws": v.jwsRepresentation, "txid": String(t.id)])
             }
         }
+        // Promoted in-app purchases (iOS 16.4+): the player tapped the product on the App Store page. The page starts the purchase itself
+        // (nickname and consent come first), so only the product id goes over; retained until the page's listener is there (cold start).
+        if #available(iOS 16.4, *) {
+            intentTask = Task { [weak self] in
+                for await intent in PurchaseIntent.intents {
+                    guard let self = self else { return }
+                    self.notifyListeners("intent", data: ["id": intent.product.id], retainUntilConsumed: true)
+                }
+            }
+        }
     }
 
-    deinit { updatesTask?.cancel() }
+    deinit { updatesTask?.cancel(); intentTask?.cancel() }
 
     // products({ ids: [String] }) -> { products: [{ id, displayPrice }] }
     @objc func products(_ call: CAPPluginCall) {
