@@ -4271,20 +4271,20 @@ function skySpr(kind,col,ha){
 // a cleared star (2026-12-19 design "B3"): real starlight with soft beams that fade out instead of sharp rays; white-hot core, warm bloom,
 // coloured halo, a hair of red/blue fringe; from SS on, faint diagonal beams and a diffraction ring; from S on, a few twinkling dust grains
 function skyBeam(g,x,y,L,w,a,col,al){if(al<=0)return;g.save();g.translate(x,y);g.rotate(a);g.scale(L,w);g.globalAlpha=al;g.drawImage(skySpr('e',col),-1,-1,2,2);g.restore()}
-function skyStarB3(g,x,y,r,rk,col,al,hr,t,motion){
+function skyStarB3(g,x,y,r,rk,col,al,hr,t,motion,cr,ca,bl){   // r/al: the breathing outer light; cr/ca: the steady core; bl: beam length
   const q=rk/8,sc=motion?.9+.06*Math.sin(t/430+x*.9)+.04*Math.sin(t/195+y*1.7):.95,   // scintillation, 80 % to 100 %
-    core=r*.62,L=r*(3.4+3*q)*sc,w=r*(.34+.1*q),op=g.globalCompositeOperation;
+    core=r*.62,L=r*(3.4+3*q)*sc*(bl||1),w=r*(.34+.1*q),op=g.globalCompositeOperation;
   g.globalCompositeOperation='lighter';
   { const R=r*hr*1.7;g.globalAlpha=al*.5;g.drawImage(skySpr('g',col,.2),x-R,y-R,R*2,R*2) }   // wide coloured halo
-  { const R=core*4.2;g.globalAlpha=al;g.drawImage(skySpr('b',col),x-R,y-R,R*2,R*2) }          // warm bloom
-  skyBeam(g,x,y,L,w,0,col,al*.85);skyBeam(g,x,y,L*.92,w,1.5708,col,al*.85);
+  { const R=core*4.2;g.globalAlpha=al*.7;g.drawImage(skySpr('b',col),x-R,y-R,R*2,R*2) }          // warm bloom
+  skyBeam(g,x,y,L,w,0,col,al*.6);skyBeam(g,x,y,L*.92,w,1.5708,col,al*.6);
   skyBeam(g,x,y,L*.8,w*1.6,0,'#ffd27a',al*.08);skyBeam(g,x,y,L*.75,w*1.6,1.5708,'#8ab4ff',al*.08);   // a touch of rainbow in the beams
-  if(rk>=7){skyBeam(g,x,y,L*.5,w*.85,.7854,col,al*.35);skyBeam(g,x,y,L*.5,w*.85,-.7854,col,al*.35);
+  if(rk>=7){skyBeam(g,x,y,L*.5,w*.85,.7854,col,al*.25);skyBeam(g,x,y,L*.5,w*.85,-.7854,col,al*.25);
     const R=core*5.8*(1+.03*Math.sin(t/770));g.globalAlpha=al*.3;g.drawImage(skySpr('h',col),x-R,y-R,R*2,R*2)}   // diffraction ring
   { const dx=core*.5,R=core*2.4;g.globalAlpha=al*.3;g.drawImage(skySpr('g','#ff7a8c',.35),x+dx-R,y-R,R*2,R*2);g.drawImage(skySpr('g','#7ab8ff',.35),x-dx-R,y-R,R*2,R*2) }   // fringe
   if(rk>=6){g.fillStyle='#fff';for(let i=0,n=4+(rk-5)*2;i<n;i++){const a=i*2.399+x,rr=core*(3+((i*37)%11)*.55),tw=motion?.5+.5*Math.sin(t/(650-i*40)+i):.5;
     g.globalAlpha=al*(.08+.22*tw);g.beginPath();g.arc(x+Math.cos(a)*rr,y+Math.sin(a)*rr,core*.16*(.6+.4*tw),0,6.28);g.fill()}}   // star dust
-  { const R=core*1.4;g.globalAlpha=al*.95;g.drawImage(skySpr('w'),x-R,y-R,R*2,R*2);g.globalAlpha=al;g.fillStyle='#fff';g.beginPath();g.arc(x,y,core*.45,0,6.28);g.fill() }   // white-hot core
+  { const c0=(cr||r)*.62,a0=ca==null?al:ca,R=c0*1.4;g.globalAlpha=a0*.52;g.drawImage(skySpr('w'),x-R,y-R,R*2,R*2);g.globalAlpha=a0*.55;g.fillStyle='#fff';g.beginPath();g.arc(x,y,c0*.29,0,6.28);g.fill() }   // white-hot core
   g.globalCompositeOperation=op}
 const skyHsl=(h,a)=>'hsla('+(((h%360)+360)%360)+',100%,72%,'+(a==null?1:a)+')';
 function skyRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
@@ -4512,10 +4512,10 @@ function skyPaint(t){
       if(p.i<0){const r=(.35+p.mag*.6)*k*tw;g.globalAlpha=ba;g.fillStyle='rgba(220,228,255,.5)';g.beginPath();g.arc(p.x,p.y,r*.75,0,6.28);g.fill();g.globalAlpha=1;continue}   // part of the shape, no song
       const {v,ul}=skyStar(p.i);
       if(v.lit){lit++;
-        const rk=v.r,sss=rk>=8,d=v.d,col=SKY_C[d],r=(.9+p.mag*1.25+rk*.1)*k*(sss?1:tw),al=SKY_RA[rk]*(sss||!motion?1:.8+.2*br);
+        const rk=v.r,sss=rk>=8,d=v.d,col=SKY_C[d],r0=(.9+p.mag*1.25+rk*.1)*k,a0=SKY_RA[rk],bo=motion?.5+.5*Math.sin(t/510+p.x*.37+p.y*.21):.5,r=r0*(.85+.3*bo),al=a0*(motion?.55+.45*bo:1);   // 1.1.4: the outer light breathes (~3.2 s), the core stays put
         let hr=3,ph=.5;   // halo radius (in r) and breathing phase: SSS swells with its difficulty; still at the middle value when motion is off
-        if(sss){if(motion)ph=.5+.5*Math.sin(t/(480+d*45)+p.x*.37+p.y*.21);hr=3*(1+SKY_AMP[d]*ph)}
-        skyStarB3(g,p.x,p.y,r,rk,col,al,hr,motion?t:0,motion);
+        if(sss){if(motion)ph=bo;hr=3*(1+SKY_AMP[d]*ph)}
+        skyStarB3(g,p.x,p.y,r,rk,col,al,hr,motion?t:0,motion,r0,a0,.88+.24*bo);
         g.globalAlpha=1}
       else{const r=(.45+p.mag*.95)*k*tw,R=r*3.2;g.globalAlpha=(ul?1:.45)*ba;   // not cleared: plain white, still brighter than the background
         g.drawImage(skySpr('u'),p.x-R,p.y-R,R*2,R*2);
