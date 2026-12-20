@@ -930,16 +930,17 @@ function bumpH(o){
   const out=o.age>o.life?Math.max(0,1-(o.age-o.life)/.4):1;
   return o.Rm*Math.max(0,e)*out;
 }
-// obstacles are round meteors (the player's choice, 2026-11-25; the bounce rule of 2026-12-20 is in rockOut): the ball always goes on
-// forward at the angle it came in, mirrored about the meteor's upright middle line. Two rules keep it humanly playable; a touch that
-// would break one lets the ball pass straight through and the meteor dims for a moment instead (so does a way out cut by the top or bottom wall):
+// obstacles are round meteors (the player's choice, 2026-11-25; the bounce rule of 2026-12-20 is in rockOut): the ball bounces off the
+// round face where it touched (angle out = angle in about that normal); a bounce that would send it back is mirrored about the meteor's
+// upright middle line and leaves from the far side. Three rules keep it humanly playable; a touch that would break one lets the ball pass
+// straight through and the meteor dims for a moment instead (so does a way out steeper than 70° or cut by the top or bottom wall):
 //   at least MIR_T s before the beat · speed after at most 1.4x before and 3x V0 (speed still comes from ballWant, so it stays on time)
 const MIR_T=.6;
-// a bounce looks like a gulp (the player's choice, 2026-12-05, reworked 2026-12-07): on the touch the rock shrinks while the ball is drawn
-// into its centre and shrinks away, both on one curve, for SUCK_T s (the ball stands still meanwhile; ballWant then makes up the held time,
-// so it is still on time); then the rock springs back a little bigger and the ball is spat out along the mirrored way POP_S times its size,
-// shrinking back over POP_T s, and a spinning orb look spins up as on a perfect hit. A few grains of dust fly where it struck.
-const SUCK_T=.12,POP_T=.12,POP_S=.4,ROCK_IN=.18,ROCK_BACK=.18;
+const angDiff=(a,b)=>{let d=(a-b)%6.2832;if(d>3.1416)d-=6.2832;else if(d<-3.1416)d+=6.2832;return d};
+// a bounce (2026-12-20: no gulp any more) gives the rock a small knock: it dents in by ROCK_IN over SUCK_T s and springs back a little past
+// its size over ROCK_BACK s; the ball itself shows the equipped hit effect (rockFx). SUCK_T / POP_* also time the old gulp code still in
+// updateBall / drawBalls, which no longer runs (b.hold stays 0).
+const SUCK_T=.08,POP_T=.12,POP_S=.4,ROCK_IN=.08,ROCK_BACK=.2;
 const easeOut=p=>1-(1-p)*(1-p);
 // how big the struck rock is drawn e s after the blow: it shrinks as it swallows, then springs back a little past its size as it spits
 function rockKick(o){
@@ -947,23 +948,33 @@ function rockKick(o){
   if(e<SUCK_T)return{s:1-ROCK_IN*easeOut(e/SUCK_T)};
   const u=(e-SUCK_T)/ROCK_BACK;return{s:1+.08*Math.sin(u*Math.PI)*(1-u)};   // snaps back at the spit, a small swell (about +5%) as in the approved draft
 }
-// the way out (1.1.5, the player's rule 2026-12-20): the meteor is cut in half by an upright line through its centre and the two halves
-// mirror each other, so the way out is the way in mirrored across that line (the angle in equals the angle out, the ball keeps going
-// forward). A ball that touches the near half leaves from the mirrored point on the far half (a ball that meets the side of a meteor
-// comes out of the other side); one already past the middle line (a touch is found a frame late) leaves where it touched, not a step back.
-function rockOut(dx,dy){return{ox:dx,oy:-dy}}
+// the way out (the player's rule, 2026-12-20): a real bounce off the round face with normal (nx,ny), angle out = angle in. One that would
+// go back toward the ball's own side is mirrored about the meteor's upright middle line: it leaves from the mirrored point on the far
+// side, at the same angle, going on forward (no angle limit of its own; a way steeper than 70° passes through, see rockHit).
+function rockOut(dx,dy,nx,ny,fw){
+  const dn=dx*nx+dy*ny;let ox=dx-2*dn*nx,oy=dy-2*dn*ny;const back=ox*fw<0;
+  if(back)ox=-ox;
+  return{ox,oy,back};
+}
+// the bounce shows the player's equipped hit effect where the ball leaves the rock (the default rings and sparks without one)
+function rockFx(b,x,y,dir){
+  if(COS&&!COS.look().hit.def){cosHit({x,y,fx:b.fx},x,dir);return}
+  const T=TIERS[0];for(let i=0;i<2;i++)rings.push({x,y,r0:BR*(1+i*.4),life:.45+i*.1,max:.45+i*.1,hue:T.hue+i*20,w:3.5-i*.8});
+  burst(x,y,T.hue,Math.round(T.part*.6),BR*12,.6);
+}
 function rockHit(b,o,h,nx,ny){
-  const r=rockOut(b.dx,b.dy);
-  let ok=b.ti>=0&&!b.away&&!b.laps&&tT(b.ti)-GB()>=MIR_T;
+  const fw=b.side===1?1:-1,r=rockOut(b.dx,b.dy,nx,ny,fw);
+  let ok=b.ti>=0&&!b.away&&!b.laps&&tT(b.ti)-GB()>=MIR_T&&Math.abs(r.oy)<=.94;
   const sx=b.x,sy=b.y,sdx=b.dx,sdy=b.dy,v0=b.v;
   let px=o.x+nx*(h+BR+.5),py=o.y+ny*(h+BR+.5);
-  const mir=nx*b.dx<0;if(mir)px=2*o.x-px;                         // out of the far side, at the mirrored point
+  const mir=r.back;if(mir)px=2*o.x-px;                           // out of the far side, at the mirrored point
   if(py<FR.y+BR||py>FR.y+FR.h-BR)ok=false;                       // the way out is cut by a wall: pass through instead
   if(ok){b.x=px;b.y=py;b.dx=r.ox;b.dy=r.oy;const v=ballWant(b);   // same limits as before (a bounce stays as common as it was); after the gulp updateBall makes up the held time
     if(v>1.4*v0+1||v>3*V0){b.x=sx;b.y=sy;b.dx=sdx;b.dy=sdy;ok=false}else b.v=v}
   if(!ok){o.dim=time;return false}                               // passes straight through
-  b.win=null;b.hold=SUCK_T;b.em=0;b.suck={hx:sx,hy:sy,cx:o.x,cy:o.y,nx,ny,o};b.trail.length=0;if(b.ct)b.ct.length=0;if(b.fx)b.fx.sp.length=0;   // the trail goes at once: a bright ribbon left behind hid the shrinking ball (2026-12-06)   // swallowed: drawn into the centre as the rock shrinks, then spat out (see updateBall / drawBalls)
-  o.st=time;o.kex=r.ox;o.key=r.oy;o.ktw=(sdx*ny-sdy*nx)<0?-1:1;burst(o.x+nx*h,o.y+ny*h,35,8,BR*7,.45);o.hx=o.x+nx*h;o.hy=o.y+ny*h;o.ex=mir?2*o.x-o.hx:o.hx;o.ey=o.hy;o.odx=b.dx;o.ody=b.dy;
+  b.win=null;   // no gulp any more (2026-12-20): it simply bounces off the face; out of the far side the trail starts afresh (no streak across the rock)
+  if(r.back){b.trail.length=0;if(b.ct)b.ct.length=0;if(b.fx)b.fx.sp.length=0;if(b.arcTr)b.arcTr.pts.length=0}
+  o.st=time;o.kex=r.ox;o.key=r.oy;o.ktw=(sdx*ny-sdy*nx)<0?-1:1;rockFx(b,b.x,b.y,b.dx<0?-1:1);
   shake=Math.max(shake,3);
   return true;
 }
@@ -972,9 +983,8 @@ function ballAt(b,t){const v=b.v||ballWant(b),lo=FR.y+BR,L=FR.h-2*BR;let u=(b.y+
 function spawnBump(){
   // solo: meteors are put on a ball's way (the player's choice, 2026-11-24: a whole song with hardly any bounce is dull), where it
   // will be 0.6 s from now or later (the meteor has grown by then) and at least MIR_T s before its beat, placed so the bounce sends the
-  // ball on forward mirrored across the meteor's upright centre line (see rockOut): the meteor sits right below (or above) the ball's way,
-  // so the ball touches its top (or bottom) and leaves at the same angle on the other side. A ball within 10° of level is passed over
-  // (its mirrored way would hardly show a bounce).
+  // ball on forward at a random angle of the difficulty's range (D.mr, degrees from level) that differs from its own way by 10° or more:
+  // half of them a glancing touch (a plain bounce), half a head-on one that is mirrored out of the far side (see rockOut).
   // A duel keeps plain random places: both phones must make the same meteors from the shared seed (the same RNG calls as before).
   const way=mode!=='duel'?balls.filter(b=>b.ti>=0&&!b.away&&!b.laps):[];
   for(let tries=0;tries<12;tries++){
@@ -982,9 +992,13 @@ function spawnBump(){
     const Rm=Math.min(FR.w,FR.h)*srand(.07,.12);
     // solo: always on a ball's way (a random one is mostly met too close to the beat and only passed through)
     if(way.length&&tries<9){const b=way[Math.floor(RNG()*way.length)],t1=Math.min(2.4,tT(b.ti)-GB()-MIR_T-.1);if(t1<.6)continue;
-      const tp=srand(.6,t1),p=ballAt(b,tp),q=ballAt(b,tp+.03),sy=Math.sin(Math.atan2(q.y-p.y,q.x-p.x));
-      if(Math.abs(sy)<.17)continue;
-      x=p.x;y=p.y+(sy>0?1:-1)*(Rm+BR);aim=b;                     // the ball touches the meteor's top (bottom) where it is at p
+      const tp=srand(.6,t1),p=ballAt(b,tp),q=ballAt(b,tp+.03),ai=Math.atan2(q.y-p.y,q.x-p.x),fw=b.side===1?1:-1;
+      const R=(D&&D.mr)||[15,30];let phi=srand(R[0],R[1])*Math.PI/180*(RNG()<.5?-1:1),ao=fw>0?phi:Math.PI-phi;
+      if(Math.abs(angDiff(ao,ai))<.175){phi=-phi;ao=fw>0?phi:Math.PI-phi}
+      if(Math.abs(angDiff(ao,ai))<.175)continue;
+      // the real bounce wanted: ao itself (glancing), or ao turned back (head-on, then mirrored forward); its normal is along out − in
+      const back=RNG()<.5,rx=back?-Math.cos(ao):Math.cos(ao),ry=Math.sin(ao),mx=rx-Math.cos(ai),my=ry-Math.sin(ai),ml=Math.hypot(mx,my)||1;
+      x=p.x-mx/ml*(Rm+BR);y=p.y-my/ml*(Rm+BR);aim=b;             // the ball touches the meteor where it is at p
       if(x<FR.x+FR.w*.2||x>FR.x+FR.w*.8||y<FR.y+FR.h*.1||y>FR.y+FR.h*.9)continue}
     if(mode!=='duel'&&!aim)continue;   // solo: no mirror this time rather than one in a random place
     let ok=true;
@@ -1419,22 +1433,6 @@ function drawBumps(x){
       x.strokeStyle=`hsla(30,10%,75%,${.35*a})`;x.lineWidth=1;x.beginPath();x.arc(cx,cy,cr,3.6,5.6);x.stroke()}
     }
     if(dm<.45){x.setLineDash([4,4]);x.strokeStyle=`hsla(205,50%,85%,${.6*(1-dm/.45)})`;x.lineWidth=1.5;x.beginPath();x.arc(o.x,o.y,h+3,0,6.283);x.stroke();x.setLineDash([])}
-    if(e<.35){   // a soft glow where it was swallowed
-      const t=e/.35;
-      const fg=x.createRadialGradient(o.hx,o.hy,0,o.hx,o.hy,BR*3);fg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*.7*a})`);fg.addColorStop(1,'transparent');
-      x.fillStyle=fg;x.beginPath();x.arc(o.hx,o.hy,BR*3,0,6.283);x.fill();
-    }
-    const e2=e-SUCK_T;   // the way out: after the gulp, where it comes out
-    if(e2>=0&&e2<.35){
-      const t=e2/.35,dl=Math.hypot(o.odx,o.ody)||1,ux=o.odx/dl,uy=o.ody/dl;
-      x.lineCap='round';
-      if(Math.abs(o.ex-o.hx)>BR){const eg=x.createRadialGradient(o.ex,o.ey,0,o.ex,o.ey,BR*3);eg.addColorStop(0,`hsla(45,100%,92%,${(1-t)*a})`);eg.addColorStop(1,'transparent');
-        x.fillStyle=eg;x.beginPath();x.arc(o.ex,o.ey,BR*3,0,6.283);x.fill()}
-      x.strokeStyle=`hsla(45,100%,82%,${(1-t)*a})`;x.lineWidth=2.5;                             // the ray along the new way
-      const r0=BR*.5+h*2.4*t,r1=BR*.5+h*2.4*Math.min(1,t+.35);
-      x.beginPath();x.moveTo(o.ex+ux*r0,o.ey+uy*r0);x.lineTo(o.ex+ux*r1,o.ey+uy*r1);x.stroke();
-      x.strokeStyle=`hsla(45,100%,75%,${(1-t)*.8*a})`;x.lineWidth=2*(1-t)+1;x.beginPath();x.arc(o.ex,o.ey,BR*(1+1.8*t),0,6.283);x.stroke();
-    }
     x.restore();
   }
   x.restore();
@@ -1618,7 +1616,7 @@ function tutTexts(k){
     :k===1?{t:UD,s:TX('本拍請觸碰光球上方。'),need:'up'}
     :k===2?{t:UD,s:TX('本拍請觸碰光球下方。'),need:'down'}
     :k===3?{t:TX('判定越精準、球速越快、連擊越長，得分越高。'),s:'',btn:1}
-    :k===4?{t:TX('光球撞擊隕石後，將以與進入時相同的角度對稱向前彈出，並準時觸及擊球線。'),s:TX('距離節拍過近時，光球將直接穿過隕石。'),btn:1}
+    :k===4?{t:TX('光球撞擊隕石時將依入射角反彈；若將彈回，則從隕石另一側以相同角度彈出，並準時觸及擊球線。'),s:TX('距離節拍過近時，光球將直接穿過隕石。'),btn:1}
     :k===5?{t:TX('護盾：光球穿過即可取得，可抵銷一次失誤，並可累積。'),s:TX('持有護盾時，光球外圍將顯示一圈光環。'),btn:1}
     :k===6?{t:TX('星星：光球穿過即可取得，其後 8 秒內得分加倍。'),s:'',btn:1}
     :k===7?{t:TX('放大：光球穿過即可取得，其後 9 秒內點擊範圍擴大，較易觸碰。'),s:'',btn:1}

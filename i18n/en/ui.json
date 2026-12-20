@@ -868,7 +868,7 @@
  "本拍請觸碰光球上方。": "On this beat, touch above the orb.",
  "本拍請觸碰光球下方。": "On this beat, touch below the orb.",
  "判定越精準、球速越快、連擊越長，得分越高。": "The more accurate the timing, the faster the orb, and the longer the combo, the higher the score.",
- "光球撞擊隕石後，將以與進入時相同的角度對稱向前彈出，並準時觸及擊球線。": "When the orb hits a meteor, it bounces forward at the same angle at which it came in, and still reaches the hit line on time.",
+ "光球撞擊隕石時將依入射角反彈；若將彈回，則從隕石另一側以相同角度彈出，並準時觸及擊球線。": "The orb bounces off a meteor at the angle at which it struck; if it would bounce back, it leaves from the other side of the meteor at the same angle, and still reaches the hit line on time.",
  "距離節拍過近時，光球將直接穿過隕石。": "When the beat is too close, the orb passes straight through the meteor.",
  "護盾：光球穿過即可取得，可抵銷一次失誤，並可累積。": "Shield: pass through it to collect. It cancels one miss, and shields stack.",
  "持有護盾時，光球外圍將顯示一圈光環。": "While you hold a shield, a ring of light surrounds the orb.",
