@@ -420,11 +420,12 @@ const TRAIL={
  // glows with two flowing streamers, twinkling grains, and a gentle coma; no hard edges
  comet(x,H,r,T,t,s,b){const n=H.length;if(n<4)return;x.save();x.globalCompositeOperation='lighter';x.lineCap='round';x.lineJoin='round';
   const p0=H[Math.max(0,n-5)];let ux=p0.x-b.x,uy=p0.y-b.y;const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
-  // the tail runs straight back along the ball's current heading (no droop); each point sits at its path distance behind the ball
-  const px0=-uy,py0=ux,DS=[];let acc=0;for(let i=n-1;i>=0;i--){if(i<n-1)acc+=Math.hypot(H[i+1].x-H[i].x,H[i+1].y-H[i].y);DS[i]=acc}
-  const D=H.map((p,i)=>{pseed(p,t);const f=(n-1-i)/n,o=Math.sin(t*1.6+p.bt*3)*r*.15*f;return[b.x+ux*DS[i]+px0*o,b.y+uy*DS[i]+py0*o,f,p]});
+  // the tail follows the way the ball actually came (the player's choice, 2026-12-21: a tail held straight back looked stiff), its corners
+  // (walls, meteors) softened by a short weighted average; the newest point stays on the ball
+    const SM=H.map((p,i)=>{if(i===n-1)return{x:p.x,y:p.y};let sx=0,sy=0,w=0;for(let k=-3;k<=3;k++){const j=Math.min(n-1,Math.max(0,i+k)),q=4-Math.abs(k);sx+=H[j].x*q;sy+=H[j].y*q;w+=q}return{x:sx/w,y:sy/w}});
+  const D=H.map((p,i)=>{pseed(p,t);const f=(n-1-i)/n,[qx,qy]=nrm(SM,i),o=Math.sin(t*1.6+p.bt*3)*r*.15*f;return[SM[i].x+qx*o,SM[i].y+qy*o,f,p,qx,qy]});
   D.forEach(([cx,cy,f])=>{const R=r*(.7+2.7*sstep(f)),al=.34*Math.pow(1-f,1.1),g=x.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,244,215,${al})`);g.addColorStop(.45,`rgba(255,222,160,${al*.55})`);g.addColorStop(1,'rgba(255,200,130,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,TAU);x.fill()});
-  D.forEach(([cx,cy,f,p])=>{if(p.q>.6)return;const R=r*(.7+2.7*sstep(f))*(p.q2*2-1)*.7,nx=px0,ny=py0,tw=.5+.5*Math.sin(t*6+p.q*50);x.fillStyle=`rgba(255,240,215,${.7*(1-f)*tw})`;x.beginPath();x.arc(cx+nx*R,cy+ny*R,.5+.6*tw,0,TAU);x.fill()});
+  D.forEach(([cx,cy,f,p,nx,ny])=>{if(p.q>.6)return;const R=r*(.7+2.7*sstep(f))*(p.q2*2-1)*.7,tw=.5+.5*Math.sin(t*6+p.q*50);x.fillStyle=`rgba(255,240,215,${.7*(1-f)*tw})`;x.beginPath();x.arc(cx+nx*R,cy+ny*R,.5+.6*tw,0,TAU);x.fill()});
   // ion tail: follows the dust tail's centre line and carries on past its end, so the blue streamers trail behind the gold dust
   const Q=D.slice().reverse().map(d=>[d[0],d[1]]),o0=Q[Q.length-1],o1=Q[Math.max(0,Q.length-4)];let ex=o0[0]-o1[0],ey=o0[1]-o1[1];const el=Math.hypot(ex,ey)||1;ex/=el;ey/=el;for(let m=1;m<=7;m++)Q.push([o0[0]+ex*r*m,o0[1]+ey*r*m]);
   const QL=Q.length,QA=u=>{const fi=u*(QL-1),i=Math.min(QL-2,fi|0),k=fi-i,a=Q[i],c=Q[i+1];let dx=c[0]-a[0],dy=c[1]-a[1];const l2=Math.hypot(dx,dy)||1;return[a[0]+dx*k,a[1]+dy*k,-dy/l2,dx/l2]},U0=.38;
@@ -841,7 +842,7 @@ const ORBS=[['circle','光點','default','預設外觀，顏色隨連擊變化�
 ORBS.forEach(([k,n,h,d,x])=>I('orb.'+k,'orb',n,d,h,h==='buy'?P30:0,x));
 // ---- trails ----
 const TRAILS=[['ribbon','光帶','default','預設外觀，顏色隨連擊變化。',{}],['braid','編織光絲','buy','三條細絲相互纏繞。',{c1:'#7cf0ff',c2:'#ff6fb5'}],['spark','火花','buy','火星向外甩出並受重力落下，僅留下一條細線。',{c1:'#ffd36b',also:'ach:十全'}],['flame','火舌','buy','搖曳的火焰，伴隨飄起的火星。',{c1:'#ff5a1f',c2:'#ffd36b'}],
- ['comet','彗尾','buy','沿光球前進方向向正後方延伸的金白色塵埃尾，後方伴隨飄動的藍色離子光條。',{c1:'#7cf0ff',c2:'#ffffff',also:'ach:疾風勁草'}],['lightning','閃電','buy','每一格畫面重新繪製的鋸齒狀電弧，帶有分岔。',{c1:'#b9a4ff',c2:'#7cf0ff'}],['ghost','殘影','buy','光球輪廓逐圈留下後淡出。',{c1:'#7cf0ff',c2:'#c9b6ff'}],
+ ['comet','彗尾','buy','沿光球行進路線延伸的金白色塵埃尾，後方伴隨飄動的藍色離子光條。',{c1:'#7cf0ff',c2:'#ffffff',also:'ach:疾風勁草'}],['lightning','閃電','buy','每一格畫面重新繪製的鋸齒狀電弧，帶有分岔。',{c1:'#b9a4ff',c2:'#7cf0ff'}],['ghost','殘影','buy','光球輪廓逐圈留下後淡出。',{c1:'#7cf0ff',c2:'#c9b6ff'}],
  ['bubble','氣泡','buy','無光帶，僅有搖曳上升的泡泡。',{c1:'#5fe0ff'}],['petal','花藤','buy','沿路徑生長藤蔓，越往後花朵越大，偶爾飄落花瓣。',{c1:'#ff9fd0',c2:'#ffe0f0'}],['snow','霜晶','buy','路徑上凝結出彎曲的羽狀冰霜，尖端微微閃光，冰屑向下飄落。',{c1:'#bfefff'}],
  ['pixel','像素階梯','buy','對齊格線的方塊，排列成階梯狀。',{c1:'#8fe388',c2:'#ff6f95'}],['note','五線譜','buy','隨光球彎曲的五線譜，音符位於譜線上。',{c1:'#c9b6ff',c2:'#ffd36b'}],
  ['ink','墨跡','ach:墨上聽潮','如毛筆般的墨跡。',{}],['meteor','流星','ach:流星雨','金色的彗尾。',{c1:'#ffd36b',k:'comet',limited:true}]];

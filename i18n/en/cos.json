@@ -201,7 +201,7 @@
  },
  "trail.comet": {
   "name": "Trail: Comet Tail",
-  "desc": "A tail of gold-white dust stretching straight back from the orb’s direction of travel, with a blue ion streak drifting behind it."
+  "desc": "A tail of gold-white dust that follows the orb’s path, with a blue ion streak drifting behind it."
  },
  "trail.lightning": {
   "name": "Trail: Lightning",
