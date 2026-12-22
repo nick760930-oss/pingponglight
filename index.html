@@ -53,7 +53,7 @@ h1{margin:0;font-size:17px;letter-spacing:.08em;font-weight:800;background:linea
 .sub{font-size:var(--f-xs);color:var(--dim);letter-spacing:.05em;white-space:nowrap}
 #prog{flex:1 1 auto;height:8px;border-radius:4px;background:#1b2148;overflow:hidden;align-self:center}
 #pf{height:100%;width:0;background:linear-gradient(90deg,#7cf0ff,#b794ff,#ff8fd1);box-shadow:0 0 10px #b794ff;transition:width .25s}
-.hr{flex:0 0 222px;min-width:0;text-align:right}.hr #combo{margin-left:-320px}#score{font-variant-numeric:tabular-nums}
+.hr{flex:0 0 222px;min-width:0;text-align:right;text-shadow:0 0 3px rgba(5,7,26,.95),0 0 9px rgba(5,7,26,.85)}.hr #combo{margin-left:-320px}#score{font-variant-numeric:tabular-nums}
 .hud button{pointer-events:auto}
 
 #score{font-size:18px;font-weight:800;letter-spacing:.04em}
@@ -272,7 +272,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .hm3 button{background:none;border-color:transparent;color:var(--dim);font-size:var(--f-md);padding:6px 12px;min-height:var(--bh-l);border-radius:var(--r-m)}
 .hm3 button+button{border-left-color:var(--ln);border-radius:0}
 .hm3 button:hover,html:not(.ptr) .hm3 button:focus-visible{color:#e8ecff}
-.hm3 .bugb,#bBugP{color:#ffd36b}
+#bBugP{color:#ffd36b}
 /* English and Japanese: the labels are longer than the Chinese ones, so the buttons take the width of their text */
 html[lang="en"] .home,html[lang="ja"] .home{max-width:640px}
 html[lang="en"] .hm2 button,html[lang="ja"] .hm2 button{flex:0 1 auto;padding-left:11px;padding-right:11px}
@@ -594,7 +594,7 @@ button.tog:focus-visible{outline:none}button.tog:focus-visible::before{outline:2
 .mpk.on{opacity:1;animation:mpLk .5s infinite alternate}@keyframes mpLk{to{border-color:#ffd36b;filter:drop-shadow(0 0 4px #ff6f95)}}
 .lrw .gp{position:absolute;left:30px;top:21px;font-size:10px;font-weight:800;line-height:12px;white-space:nowrap;display:flex;gap:6px}.lrw.me .cb{display:none}
 .lrw .gp .cool{color:#7cf0ff}.lrw .gp .hot{color:#ff6f95;text-shadow:0 0 8px rgba(255,80,130,.8)}.mplad.cmp .lrw .gp{top:18px;font-size:10px;line-height:10px}
-.mplad.cmp .lrw .cb,.mplad.cmp .lrw .gp{top:auto;bottom:1px}.mplad.cmp .lrw .bar{left:78px;right:56px;bottom:5px}.mplad.cmp .lrw.me .bar{left:86px}.mplad.cmp .lrw .jd{top:auto;bottom:4px;font-size:10px;line-height:10px}.mplad.cmp .lrw .nm,.mplad.cmp .lrw .ss{top:2px;font-size:11.5px;line-height:14px}
+.mplad.cmp .lrw .cb,.mplad.cmp .lrw .gp{top:auto;bottom:3px}.mplad.cmp .lrw .bar{left:78px;right:56px;bottom:5px}.mplad.cmp .lrw.me .bar{left:86px}.mplad.cmp .lrw .jd{top:auto;bottom:4px;font-size:10px;line-height:10px}.mplad.cmp .lrw .nm,.mplad.cmp .lrw .ss{top:2px;font-size:11.5px;line-height:14px}
 .mpsp{position:absolute;left:0;top:0;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 4px 1px var(--pc);opacity:0}
 .mpsp.big{width:4px;height:4px;background:var(--pc);box-shadow:0 0 6px var(--pc)}
 .mpfr{position:fixed;pointer-events:none;border-radius:8px;opacity:0;box-shadow:0 0 0 2px rgba(255,95,162,.85),0 0 30px rgba(255,95,162,.5)}
@@ -890,6 +890,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .fcb{font-size:var(--f-2xl);font-weight:900;margin:8px 0 4px}.fcb.msg{font-size:var(--f-lg);font-weight:700}
 #end.tutdone .rcard{margin:10px auto 0;padding:10px 18px;border:1px solid var(--ln);border-radius:var(--r-m);background:rgba(255,255,255,.05);max-width:340px}
 #end.tutdone .rcard .rk1{font-size:var(--f-sm);color:var(--dim)}#end.tutdone .rcard .rk2{font-size:var(--f-xl);font-weight:800;margin-top:2px}#end.tutdone .rcard .rk2 small{font-size:var(--f-md);color:var(--dim);font-weight:400;margin-left:6px}
+#end.tutdone .rcard .rk3{font-size:var(--f-md);color:var(--dim);margin-top:4px}
 #end.tutdone .ffl{font-size:var(--f-lg);color:#e8ecff}#end.tutdone .ffl b{color:var(--accent);font-size:var(--f-xl)}
 #end.tutdone .ffbar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;width:min(360px,80%);margin:8px auto}#end.tutdone .ffbar i{display:block;height:100%;background:linear-gradient(90deg,#5fe0ff,#9b7bff)}
 /* level-up card and the small notice */
@@ -1095,7 +1096,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .lbl .lbrow .nmc .who{flex-wrap:wrap;column-gap:5px;row-gap:1px;white-space:normal}.lbl .lbrow .nmc .who .cx-tt{margin-left:0;flex:0 0 auto;max-width:100%;overflow:visible;text-overflow:clip}   /* the title moves under the nickname when the row is narrow (it ended in …) */
 .freq>div{flex-wrap:wrap}.freq>div>span{flex:1 1 100%;white-space:normal;overflow:visible}
 html[lang] body .fr .mt{white-space:normal;overflow:visible}
-.hl .sub{white-space:normal;overflow:visible;line-height:1.25}
+.hl .sub{white-space:normal;overflow:visible;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
 html[lang="en"] #nkIn::placeholder,html[lang="ja"] #nkIn::placeholder{font-size:var(--f-sm)}
 #dCode{width:7.2em}
 .hrec{overflow:visible;white-space:normal;line-height:1.25;padding-top:4px;padding-bottom:4px}
@@ -1127,7 +1128,7 @@ html[lang="en"] #lbD{grid-template-columns:1.3fr 1fr 1.1fr 1fr 1.05fr}
 .shIt .ctr.wr *,.shPv .bx.wr *{white-space:normal!important;flex-wrap:wrap;text-align:center}.shPv .bx.wr{flex-wrap:wrap}
 .lvEq .w7 .pv .cx-tt{padding-left:4px;padding-right:4px}
 @media (max-height:480px){.lvMain{overflow-x:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}.lvList.lvPW{overflow-x:clip}}
-.bugb svg.i .ib{fill:#ffd36b}
+.bugb svg.i .ib{fill:currentColor}
 @media (max-height:430px){#end:not(.duel) .res{padding:8px 16px}#end:not(.duel) #rank{font-size:clamp(40px,12vh,56px)!important}#end:not(.duel) .resrow{gap:14px;margin-top:4px}#end:not(.duel) #rgap{display:none}#end:not(.duel) .res>.row{margin-top:6px}.rsh h2{font-size:var(--f-lg)}}   /* a phone on its side: the experience row still fits without scrolling */
 #docv{z-index:9}   /* terms and privacy open over the level page and the nickname page too */
 #nick .ag{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin:4px 0;font-size:var(--f-sm);line-height:1.45;color:#cfd5f5;cursor:pointer;text-align:left}
@@ -1367,7 +1368,7 @@ html[lang="en"] #lbD{grid-template-columns:1.3fr 1fr 1.1fr 1fr 1.05fr}
 </div></div>
 
 <div class="ov hidden" id="chv"><div class="card chc" role="dialog" aria-modal="true" aria-labelledby="chK">
-  <div class="chK" id="chK"></div><div class="chS" id="chS"></div><div class="chG" id="chG">分數超過即挑戰成功。</div><div class="chT" id="chT" hidden>首次遊玩將先進行約 1 分鐘的新手教學。</div>
+  <div class="chK" id="chK"></div><div class="chS" id="chS"></div><div class="chG" id="chG">分數超過即挑戰成功。</div><div class="chT" id="chT" hidden>首次遊玩將先進行約 30 秒的新手教學。</div>
   <div class="row"><button class="pri" id="chGo">接受挑戰</button><button id="chNo">返回主畫面</button></div>
 </div></div>
 

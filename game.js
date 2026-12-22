@@ -489,7 +489,7 @@ function prepare(s){
     bkV[i]=Math.max(.4,1/Math.sqrt(c));
   }
   tg=pickTargets(melList,D.gap).map(i=>({t:melList[i][0]/100,mi:i,mend:0}));
-  if(mode==='tut')tg=tg.slice(0,TUTN);else if(mode==='try')tg=tg.slice(0,TRYN);
+  if(mode==='tut')tg=tg.slice(0,tutFull?TUTN:TUTS);else if(mode==='try')tg=tg.slice(0,TRYN);
   tg.forEach((x,i)=>{x.mend=i+1<tg.length?tg[i+1].mi:melList.length});
 }
 
@@ -505,10 +505,13 @@ const DU={ws:null,rel:{},says:{},relIds:'',code:'',you:0,host:0,players:[],cfg:{
 let mode='normal',D=null,life=30,lifeMax=30,resumeCD=0,lastRes=null,freezeG=0;
 const LIFE0=30;   // every run opens with 30 HP, which is also the cap (levels never add life: the player's choice, 2026-11-24)
 const lifeP=()=>Math.round(life/lifeMax*100);   // percent, as the room and spectator protocol expects
-const TRYN=40,TUTN=30,TUTD={n:TX('教學'),nb:1,gap:1.25,spd:.9,dmg:0,bm:1.4,hm:1.4,wm:1.3,ob:.5,noSmall:1,mr:[10,20]};
+const TRYN=40,TUTN=30,TUTS=10,TUTD={n:TX('教學'),nb:1,gap:1.25,spd:.9,dmg:0,bm:1.4,hm:1.4,wm:1.3,ob:.5,noSmall:1,mr:[10,20]};
 // tutorial stops (mode 'tut'): tutHold = the stop now on screen (the game clock, music, ball and effects are frozen),
 // tutE = timing error forced on the perfect hit that answers stop 1/2/3, tutDn = which of the 11 stops already happened
 let tutHold=null,tutE=null,tutDn=[0,0,0,0,0,0,0,0,0,0,0],tutN=0,tutMiss=false,tutHitAt=-9,tutLast=-9,tutIt=0;   // tutHitAt: game time of the 8th beat's hit; tutLast: beats settled when the last stop began; tutIt: how many of the 4 tutorial items were laid out
+// two lengths (1.1.5): the first run of a new player is the short one (tutFull false: TUTS beats, stops 1-3 only, no meteor or item); the home button "新手教學" is the full one (TUTN beats, all 11 stops)
+let tutFull=false,tutDi=3;   // tutDi: the level the end card recommends (3 beginner, 0 easy)
+const tutAt=()=>tutFull?[0,3,7]:[0,2,4];   // the beats of stops 1/2/3
 const tutOn=()=>!!tutHold&&st==='play'&&!tutHold.menu;
 let st='home',si=0,offset=0,nt=0,resolved=0,nb=1,bi=0,tickQ=[],endAt=0,paused=false,exitT=0;
 let score=0,combo=0,maxCombo=0,tierCount=[0,0,0,0],time=0,ts=1,gAC=0,gT=0,cp={ti:0,score:0},lastCents=0;
@@ -581,12 +584,14 @@ const shown=i=>!isRw(i)||rwOpen(CONS[CON_OF[i][0]]);
 const fixDi=i=>isRw(i)?CONS[CON_OF[i][0]].rdi:null;   // a reward song is played at its constellation's difficulty only
 let diPref=null;   // the player's own difficulty, kept while a reward song holds it fixed
 function diSync(){const f=fixDi(si);if(f!=null){if(diPref==null)diPref=di;di=f}else if(diPref!=null){di=diPref;diPref=null}}
+// signature songs (1.1.5, the player's choice of 2026-12-22): open from the start and part of the free version, whatever their place in the constellation. In the order they are recommended
+const SIG=['canon','elise','turkish'],isSig=i=>!!SONGS[i]&&SIG.includes(SONGS[i].key);
 // the full-version lock: outside the free test period, each regular constellation plays only its first 30% (rounded up) until the full version is owned (shop.js: PPLSHOP.mode / ownsFull, read at call time)
-const fullLocked=i=>{const S=window.PPLSHOP;if(!S||isRw(i)||!CON_OF[i]||!S.lockOn()||S.ownsFull()||cleared(i))return false;const c=CON_OF[i];return c[1]>=openN(c[0])};   // a cleared song is never held back by the full-version lock (cleared(i) above)
+const fullLocked=i=>{const S=window.PPLSHOP;if(!S||isRw(i)||isSig(i)||!CON_OF[i]||!S.lockOn()||S.ownsFull()||cleared(i))return false;const c=CON_OF[i];return c[1]>=openN(c[0])};   // a cleared song is never held back by the full-version lock (cleared(i) above)
 const openFullShop=back=>{if(RSEL.on){toast(TX('本曲為完整版曲目，離開房間後可於商城取得完整版'));return}   // in a room: stay in it (leaving the screen without duelLeave would keep the connection open)
   if(window.PPLSHOP){if(!APP&&window.PPLSHOP.mode&&window.PPLSHOP.mode()==='web'){toast(TX('本曲為完整版曲目，請於 iOS App 內取得完整版。網頁版可免費遊玩部分曲目。'));return}   // the web version has no shop: say so here instead of leaving the song page (U-17)
     const fromMenu=!$('#menu').classList.contains('hidden'),sky=SELSKY;showHome();window.PPLSHOP.openCat('full');if(typeof back==='function')NAVRET=back;else if(fromMenu)NAVRET=()=>{showSelect();SELSKY=sky}}};   // back from the shop returns to the song list, not the home screen
-const unlocked=i=>{if(isRw(i))return rwOpen(CONS[CON_OF[i][0]]);if(cleared(i))return true;if(fullLocked(i))return false;if(!LOCKS)return true;const c=CON_OF[i];return !c||c[1]<1+conCleared(c[0])};   // a cleared song is always open (also without the full version: the full-version lock only holds back songs not yet cleared); only the first song of each constellation is open at the start; each song cleared there opens one more
+const unlocked=i=>{if(isRw(i))return rwOpen(CONS[CON_OF[i][0]]);if(cleared(i)||isSig(i))return true;if(fullLocked(i))return false;if(!LOCKS)return true;const c=CON_OF[i];return !c||c[1]<1+conCleared(c[0])};   // a cleared song is always open (also without the full version: the full-version lock only holds back songs not yet cleared); only the first song of each constellation is open at the start; each song cleared there opens one more
 const TIERS=[
   {n:TX('完美'),hue:48,m:3,ring:3,part:28,shake:5,vol:.4},
   {n:TX('極佳'),hue:185,m:2,ring:2,part:15,shake:3,vol:.37},
@@ -666,14 +671,14 @@ if(SP.on)specOff(false);DU.wn=0;tutHold=null;tutE=null;tutDn=[0,0,0,0,0,0,0,0,0,
   bi=bkList.findIndex(n=>n[0]/100>=offset);if(bi<0)bi=bkList.length;
   resolved=from;nt=from+nb;score=from?cp.score:0;if(!from)cp={ti:0,score:0};
   combo=0;maxCombo=0;tierCount=[0,0,0,0];shake=0;exitT=0;easeT=0;starT=0;shield=0;rangeT=0;rangeMul=1;paused=false;resumeCD=0;lifeMax=LIFE0;life=LIFE0;missCount=0;runFrom=from;flash.a=0;edgeGlow=[0,0,0,0];
-  bumps=[];items=[];rings=[];floats=[];parts=[];aims=[];hfx=[];spawnT=5;itemT=9;tickQ=[];cutAll();mlv=0;mgrow=0;mlBan=null;
+  TIP=null;bumps=[];items=[];rings=[];floats=[];parts=[];aims=[];hfx=[];spawnT=5;itemT=9;tickQ=[];cutAll();mlv=0;mgrow=0;mlBan=null;
   balls=[];for(let j=0;j<nb;j++)if(from+j<tg.length)balls.push(newBall(from+j));
   failTi=-1;
   RUN=(mode==='normal'||mode==='duel')&&!from&&(ME||mode==='normal')?{log:new Array(tg.length).fill(null),star:new Uint8Array(tg.length),seq:[],ended:false,ok:!TAINT,ticket:null,key:song.key,d:di,duel:mode==='duel',sent:false,m:mode==='normal'?lvEffM():1}:null;   // a player without a nickname gets a ticket too (the server counts experience for them, nothing else)   // only full solo runs can enter the leaderboard; a duel run (duel:true) is only sent to the room (duelLog)
   endAt=mode==='tut'||mode==='try'?timeOf(tg[tg.length-1].t)+2:timeOf(song.dur)+1.2;
   runPaused=false;runMute0=SET.mel===0&&SET.bk===0;
   st='ready';hudShow(true);preloadSong(song);
-  $('#sub').textContent=(mode==='tut'?TX('新手教學'):mode==='try'?TX('外觀試玩'):TX('第 {n} 關',{n:si+1}))+(mode==='tut'?'':' · '+D.n)+' · '+TX('{n} 拍',{n:tg.length})+(nb>1?' · '+BALLS[nb]:'')+(from?' · '+TX('自第 {n} 拍',{n:from+1}):'')+' · '+TX('《{song}》',{song:song.name});   // the song name goes last: when the line is too long it is the name that is cut, not the difficulty or the beat count (U-14)
+  $('#sub').textContent=(mode==='tut'?TX('新手教學'):mode==='try'?TX('外觀試玩'):TX('第 {n} 關',{n:si+1}))+(mode==='tut'?'':' · '+D.n)+' · '+TX('{n} 拍',{n:tg.length})+(nb>1?' · '+BALLS[nb]:'')+(from?' · '+TX('自第 {n} 拍',{n:from+1}):'')+' · '+NBS(TX('《{song}》',{song:song.name}));   // NBS: a wrapped line breaks before the name, not inside it. The song name goes last: when the line is too long it is the name that is cut, not the difficulty or the beat count (U-14)
   bt2Start(from);
   hud();
   for(const o of['#home','#menu','#end','#pause','#set','#cal','#shop'])$(o).classList.add('hidden');
@@ -744,6 +749,7 @@ function holdMusic(){
   cutAll();freezeG=G();
   const t=offset+(freezeG-LEADIN)*SPD;bi=bkList.findIndex(n=>n[0]/100>=t-.01);if(bi<0)bi=bkList.length;
 }
+const NBS=s=>innerWidth>=620&&[...s].length<=26?s.replace(/ /g,'\u00a0'):s;   // a short song name is not broken at its spaces (English); not on the narrowest screens, where the name would be pushed out of the two lines
 function pauseGame(){
   if(mode==='duel')return;
   if(tutHold&&st==='play'){if(!tutHold.menu){tutHold.menu=true;showPauseMenu()}return}   // already frozen by a tutorial stop: just show the menu over it
@@ -911,7 +917,7 @@ function miss(b){
   if(mlOn()){if(mlv>0)mlSet(mlv-1,false);else mgrow=0}
   const old=b.side,nx=old===1?-1:1,sh=shield>0;
   if(RUN&&b.ti>=0&&b.ti<RUN.log.length){RUN.star[b.ti]=starT>0?1:0;RUN.seq.push(b.ti);if(sh)RUN.log[b.ti]=0}   // a miss the shield absorbed is 0 in the log (null = a miss that cost life)
-  if(sh)shield--;else life=Math.max(0,life-(D.dmg||0))   // a plain miss stays silent
+  if(sh)shield--;else{life=Math.max(0,life-(D.dmg||0));if(D.dmg>0)tipOnce('life',W-200,FR.y+26)}   // a plain miss stays silent
   vib(sh?20:[40,30,40]);
   floats.push({x:b.x+nx*40,y:b.y,text:sh?TX('護盾抵銷'):TX('失誤'),hue:sh?190:350,life:1,max:1,size:1.2});
   const hue=sh?190:350;
@@ -1061,7 +1067,14 @@ function tryEnd(){   // back to the shop after a trial run (nothing is recorded:
   for(const o of['#end','#pause'])$(o).classList.add('hidden');
   if(window.PPLG&&window.PPLG.onTryEnd)window.PPLG.onTryEnd();else showHome();
 }
-const recSong=()=>{const i=SONGS.findIndex((_,k)=>CON_OF[k]&&!isRw(k)&&shown(k)&&unlocked(k));return i<0?0:i};   // the first open song: what the tutorial's end card recommends
+// what the tutorial's end card recommends: the first signature song not cleared yet, then the first open song not cleared yet
+const recSong=()=>{const o=SONGS.map((_,k)=>k).filter(k=>CON_OF[k]&&!isRw(k)&&shown(k)&&unlocked(k)),n=o.filter(k=>!cleared(k)),g=SIG.map(songIdx).find(k=>n.includes(k));return g!=null?g:n.length?n[0]:o.length?o[0]:0};
+// the recommended level: easy when the beats hit without help (the stops' forced hits do not count) had no miss and at least 5 in 7 perfect or great, else beginner
+function tutLevel(){const own=Math.max(1,tg.length-3),good=tierCount[0]+tierCount[1]-3;tutDi=missCount===0&&good*7>=own*5?0:3;tutOwn()}
+function tutOwn(){if(lsGet('pmb6-di')!=null||SONGS.some((_,i)=>cleared(i)))return;lsSet('pmb6-di',String(tutDi));if(diPref!=null)diPref=tutDi;else di=tutDi}   // a new player who never picked a level: the song list starts on the recommended one
+// the song the result card goes on to: the next one in order, or (when that one is still locked) a signature song not cleared yet; -1 = none
+const nextUp=()=>{if(mode!=='normal')return -1;if(si+1<SONGS.length&&unlocked(si+1))return si+1;const g=SIG.map(songIdx).find(k=>k>=0&&k!==si&&!cleared(k));return g==null?-1:g};
+const nextTxt=(i,seq)=>i===si+1?seq:TX('下一首：《{song}》',{song:SONGS[i].name});
 function showResult(ok,msg){
   if(mode==='try'){tryEnd();return}
   hud();   // st is no longer 'play': clears the music-layer meter behind the result card
@@ -1073,7 +1086,7 @@ function showResult(ok,msg){
   const failAt=!ok&&mode==='normal'&&!CHT?Math.min((failTi>=0?Math.max(failTi,resolved):resolved)+1,tg.length):null,ff=failAt!=null&&!lsGet('ppl-first-fail'),fcP=ok&&mode==='normal'&&!CHT&&!lsGet('ppl-first-clear');   // CHT writes and shows nothing of the first-fail / first-clear / practice kind. failAt: the beat (counted from 1) the run failed on, null when it did not fail - shown on the card; ff: the first failure ever gets an encouraging card; fcP: the first clear ever
   const skyB=ok&&mode==='normal'&&!CHT?starOf(si):null,skyC=CON_OF[si]?CONS[CON_OF[si][0]]:null,skyCB=!!skyC&&skyDone(skyC),noteB=!!skyB&&regDone();
   srcPlay();   // v70: the first song of a browser that came from a tagged link (once)
-  if(mode==='tut'){lsSet('ppl-tut','1');evA('tut')}
+  if(mode==='tut'){lsSet('ppl-tut',tutFull?'1':'2');tutLevel();evA('tut')}
   else if(ok&&mode==='normal'&&!CHT){
     lsSet(KEY_CL(si),'1');
     {const lp='ppl-lp-'+SONGS[si].key,last=parseInt(lsGet(lp)||'0',10)||0;lsSet(lp,String(Date.now()));
@@ -1093,7 +1106,8 @@ function showResult(ok,msg){
   $('#end').classList.toggle('fail',!ok);$('#end').classList.toggle('tutdone',mode==='tut'||ff);   // the tutorial's end card is only a title, one line and the buttons (index.html: #end.tutdone)
   const done=Math.min(resolved,tg.length)-runFrom,tutCh=mode==='tut'&&CHA&&CHW&&!chBlock(songIdx(CHA.k))?CHA:null;   // tutCh: the tutorial was started by a challenge link: its end card names that song and level instead of the recommendation
   $('#rbest').innerHTML=newBest?'<span class="badge">'+TX('新紀錄')+'</span>':'';
-  $('#rnew').innerHTML=mode==='tut'?'<div class="sub">'+TX('每個星座先開放第 1 首，通關一首即開放下一首。免費版可遊玩各星座的部分曲目，取得完整版後可依序開放其餘曲目。')+'</div><div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:SONGS[tutCh?songIdx(tutCh.k):recSong()].name}))+'<small>'+DIFFS[tutCh?tutCh.d:3].n+'</small></div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
+  const tq=mode==='tut'?SONGS[tutCh?songIdx(tutCh.k):recSong()]:null,td=tq?DIFFS[tutCh?tutCh.d:tutDi]:null;
+  $('#rnew').innerHTML=tq?(SONGS.some((_,i)=>cleared(i))?'':'<div class="sub">'+TX('接下來，請演奏您的第一首曲目。')+'</div>')+'<div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:tq.name}))+'</div><div class="rk3">'+esc(tq.composer)+' · '+td.n+' · '+TX('約 {t}',{t:durTxt({dur:Math.round(tq.dur/td.spd/10)*10})})+'</div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
   const cell=(l,v,c)=>'<div><i style="color:'+c+'">'+l+'</i><b>'+v+'</b></div>';
   $('#rjg').innerHTML=cell(TX('完美'),tierCount[0],'#ffd36b')+cell(TX('極佳'),tierCount[1],'#7cf0ff')+cell(TX('良好'),tierCount[2],'#8fe388')+cell(TX('尚可'),tierCount[3],'#9aa3c7')+cell(TX('失誤'),missCount,'#ff7a93');
   $('#rst').innerHTML='<span>'+TX('最高連擊')+'<b>'+maxCombo+'</b></span><span>'+TX('精準度')+'<b>'+pct(bp)+'</b></span><span>'+TX('完成度')+'<b>'+done+' / '+N+'</b></span>';
@@ -1104,16 +1118,17 @@ function showResult(ok,msg){
     rs.textContent=found.length?(note?TX('✦ 新的星座現身了：{list}；星空中也浮現了音符座',{list:found.map(c=>c.name).join(TX('、'))}):TX('✦ 新的星座現身了：{list}',{list:found.map(c=>c.name).join(TX('、'))})):note?TX('✦ 所有星座都點亮了，星空中浮現了音符座'):full?TX('✦ {name} 完成',{name:skyC.name}):!skyB.lit?TX('✦ 《{song}》在星空中亮起了',{song:song.name}):(a.d>skyB.d||a.r>skyB.r)?TX('✦ 《{song}》在星空中更亮了',{song:song.name}):'';
     rs.hidden=!rs.textContent;
     if(rs.textContent){const tx=rs.textContent;rs.textContent='';const sp=document.createElement('span');sp.className='skt';sp.textContent=tx;rs.appendChild(sp)}   // the text in its own span: only it is clamped to two lines, the arrow (::after) stays beside it
+    if(full)rvMark('con');
     if(full||note||found.length)setTimeout(()=>{if(AC&&!$('#end').classList.contains('hidden'))[62,66,69,74].forEach((p,k)=>voice(p,k*.06,1.6,.12,0,true,busFx))},1500)}
   countUp($('#rscore'),score);
-  const hasNext=mode==='tut'||(mode==='normal'&&ok&&si+1<SONGS.length&&unlocked(si+1));
-  $('#bNext').style.display=hasNext?'':'none';$('#bNext').textContent=mode==='tut'?TX('開始'):TX('下一關');
+  const nx=ok?nextUp():-1;
+  $('#bNext').style.display=mode==='tut'||nx>=0?'':'none';$('#bNext').textContent=mode==='tut'?TX('開始演奏'):nx>=0?nextTxt(nx,TX('下一關')):'';
   $('#bShare').style.display=mode==='tut'||!ok||!shareOK()?'none':'';
   const cb=$('#bCont');if(!ok&&cp.ti>0){cb.style.display='';cb.textContent=TX('從第 {n} 拍繼續',{n:cp.ti+1})}else cb.style.display='none';
   $('#end').classList.toggle('duel',mode==='duel');
   if(mode==='duel')duelFinish(ok,rank,acc);
   else for(const id of['bRetry','bSel'])$('#'+id).style.display='';
-  $('#bRetry').textContent=ff?TX('再試一次'):TX('再挑戰一次');$('#bSel').textContent=mode==='tut'?TX('返回主畫面'):TX('關卡選擇');
+  $('#bRetry').textContent=ff?TX('再試一次'):TX('再挑戰一次');$('#bSel').textContent=mode==='tut'?TX('選擇其他曲目'):TX('關卡選擇');
   if(mode==='tut')$('#bRetry').style.display='none';
   if(ff){for(const id of['bSel','bShare','bNext'])$('#'+id).style.display='none'}   // the first-failure card keeps only 'try again' and 'continue from the checkpoint' (every result sets these buttons again, so the next one is back to normal)
   if(ff)lsSet('ppl-first-fail','1');
@@ -1124,7 +1139,20 @@ function showResult(ok,msg){
   else if(!ok&&mode==='normal'&&!runFrom&&RUN&&RUN.ok&&RUN.endP){LBP=RUN.endP;lvFail(RUN)}
   RUN=null;
   if(ok)jingleWin(rank);else jingleLose();
+  if(ok&&mode==='normal'&&!CHT){if(rkAtLeastS(rank))rvMark('s');rvAsk()}
   if(window.PPLA)window.PPLA.flush();   // achievements earned during the run show up with the result
+}
+/* ---- App Store rating (1.1.5, app only): Apple's own rating sheet (native plugin PPLReview), asked for on the result card after the first S or better and after the first finished constellation.
+   At most once per app version (the plugin compares versions); whether the sheet really shows is up to iOS. No reward, no page of our own. ppl-rv-p: a milestone is waiting to be asked about ---- */
+function rvMark(k){if(!APP||lsGet('ppl-rv-'+k))return;lsSet('ppl-rv-'+k,'1');lsSet('ppl-rv-p','1')}
+function rvAsk(){
+  if(!APP||lsGet('ppl-rv-p')!=='1')return;const tk=lastRes;let n=0;
+  const go=()=>{
+    if(lastRes!==tk||$('#end').classList.contains('hidden')||document.hidden)return;   // the player has moved on: the next result card asks
+    if(FCP||[...document.querySelectorAll('.ov:not(.hidden)')].some(o=>o.id!=='end')){if(n++<30)setTimeout(go,1000);return}   // never on top of another page (first clear, also one still waiting for the server; level up, nickname)
+    capCall('PPLReview','ask',{last:lsGet('ppl-rv-v')||''}).then(r=>{if(!r||r.asked===false)return;lsSet('ppl-rv-p','0');if(typeof r.v==='string'&&r.v)lsSet('ppl-rv-v',r.v.slice(0,20))}).catch(()=>{});
+  };
+  setTimeout(go,2500);
 }
 function over(msg){
   $('#pause').classList.add('hidden');setMedia(false);st='over';exitT=1.2;cutAll();
@@ -1273,7 +1301,7 @@ function updateBall(b,dt){
       hud();burst(it.x,it.y,hue,22,BR*16,.9);flash.a=.2;flash.hue=hue;
       rings.push({x:it.x,y:it.y,r0:8,life:.6,max:.6,hue,w:4},{x:it.x,y:it.y,r0:6,life:.8,max:.8,hue:hue+25,w:3});
       floats.push({x:it.x,y:it.y-18,text:txt,hue,life:1,max:1,size:1.2});
-      keyBell(.1);
+      keyBell(.1);tipOnce(it.type,it.x,it.y+26);
     }
   }
   // hit window around the target line
@@ -1314,9 +1342,9 @@ function update(dt){
   if(starT>0){starT-=dt;if(starT<=0)hud()}
   const prog=tg.length?resolved/tg.length:0;
   const bm=D&&D.ob!=null?D.ob:1,tut=mode==='tut';
-  spawnT-=dt;if(spawnT<=0&&Gn>LEADIN&&bm>0&&(!tut||(resolved>=10&&!tutDn[4]))){if(bumps.length<(tut?1:(1+Math.floor(prog*3))*bm))spawnBump();spawnT=Math.max(1.8,4.5-prog*2.6)/bm*srand(.8,1.2)}
+  spawnT-=dt;if(spawnT<=0&&Gn>LEADIN&&bm>0&&(!tut||(tutFull&&resolved>=10&&!tutDn[4]))){if(bumps.length<(tut?1:(1+Math.floor(prog*3))*bm))spawnBump();spawnT=Math.max(1.8,4.5-prog*2.6)/bm*srand(.8,1.2)}
   itemT-=dt;if(itemT<=0&&Gn>LEADIN&&!tut){if(items.length<1)spawnItem();itemT=srand(8,12)}
-  for(let i=bumps.length-1;i>=0;i--){const o=bumps[i];o.age+=dt;if(o.age>o.life+.4)bumps.splice(i,1)}
+  for(let i=bumps.length-1;i>=0;i--){const o=bumps[i];o.age+=dt;if(o.age>=.5&&!o.tip){o.tip=1;const up=o.y-o.Rm*1.5-24;tipOnce('met',o.x,up>FR.y+20?up:o.y+o.Rm*1.5+24)}if(o.age>o.life+.4)bumps.splice(i,1)}
   for(let i=items.length-1;i>=0;i--){const it=items[i];it.age+=dt;if(it.age>it.life)items.splice(i,1)}
   if(tut&&tutCheck())return;
   for(const b of balls){updateBall(b,dt);if(st!=='play')return}
@@ -1576,6 +1604,20 @@ function drawBalls(x){
     }finally{b.x=rx0;b.y=ry0}
   }
 }
+/* ---- one-time tips (1.1.5): what the short tutorial leaves out is said in one line, about 3 s, beside the thing itself, the first time it happens in a normal run. The music and the ball go on.
+   Only for players of the short tutorial (ppl-tut '2'); each tip once (ppl-tip-<k>). While one is showing, another waits for its next occasion. ---- */
+const TIPS=TXO({met:'隕石：光球撞擊後將改變路線',life:'失誤將扣除生命值，歸零即挑戰失敗',shield:'護盾：可抵銷一次失誤',star:'星星：8 秒內得分加倍',big:'放大：9 秒內較易觸碰光球',small:'縮小：9 秒內觸碰須更加精準'}),TIP_S=PPLI18N.lang==='en'?4.5:3.4;   // the English lines are longer to read
+let TIP=null;const TIPD={};   // TIPD: shown in this session (also when the storage cannot be written)
+function tipOnce(k,x,y){if(TIP||mode!=='normal'||lsGet('ppl-tut')!=='2'||TIPD[k]||lsGet('ppl-tip-'+k))return;TIPD[k]=1;lsSet('ppl-tip-'+k,'1');TIP={k,x,y,t:time}}
+function drawTip(x){
+  if(!TIP)return;const e=time-TIP.t;if(e>TIP_S||st!=='play'){TIP=null;return}
+  const s=TIPS[TIP.k],sa=SA,lo=sa.l+8,hi=W-sa.r-8;let fs=16,w;
+  do{x.font='700 '+fs+'px '+FF;w=x.measureText(s).width+28}while(w>hi-lo&&--fs>=12);
+  const px=clamp(TIP.x,lo+w/2,Math.max(lo+w/2,hi-w/2)),py=clamp(TIP.y,FR.y+20,FR.y+FR.h-20);
+  x.save();x.globalAlpha=Math.max(0,Math.min(1,e/.18,(TIP_S-e)/.4));
+  rr(x,px-w/2,py-17,w,34,17);x.fillStyle='rgba(14,18,48,.94)';x.fill();x.lineWidth=1.5;x.strokeStyle='rgba(255,211,107,.8)';x.stroke();
+  x.fillStyle='#ffe7a8';x.textAlign='center';x.textBaseline='middle';x.fillText(s,px,py+.5);x.restore();
+}
 function drawFx(x){
   drawHfx(x);
   x.save();x.globalCompositeOperation='lighter';
@@ -1602,7 +1644,7 @@ function drawAttract(x){
   x.restore();x.fillStyle='#fff';const b=attractPos(time);x.beginPath();x.arc(b[0],b[1],BR*.7,0,6.283);x.fill();
 }
 /* ---- tutorial stops (mode 'tut') ----
-   Eleven stops, each once per run, numbered in the order they normally come (the n / 11 on screen counts the ones that really happened; k10, the field's four edges, is numbered last but comes first,
+   The full tutorial (tutFull) has eleven stops, each once per run, numbered in the order they normally come (the n / 11 on screen counts the ones that really happened; k10, the field's four edges, is numbered last but comes first,
    before the first ball nears the line): 1/2/3 the ball is ON the line (tau <= 0.02, v65) on beats
    1, 4 and 8 (touch it / above it / below it); 4 score, 0.4 s after beat 8 was settled; 5 the first meteor is on the field; 6-9 the four items (shield, star, grow, shrink), laid out one at
    a time by tutItem(); 10 the first miss (or, if there was none, 3 beats after the last item) explains life. A stop freezes the game clock, music (cutAll + the backing scheduler
@@ -1610,6 +1652,9 @@ function drawAttract(x){
    A touch that answers stop 1/2/3 is settled as a PERFECT hit at once, with the touch's up/down offset (the ball is already on the line). Before such a stop a touch is ignored (tutSoon). */
 const TUT_ITEMS=['shield','star','big','small'];
 function tutTexts(k){
+  if(!tutFull)return k===0?{t:TX('光球觸及亮起的擊球線時，請點擊光球。'),s:''}
+    :k===1?{t:TX('觸碰光球上方，光球將向下反彈。'),s:'',need:'up'}
+    :{t:TX('觸碰光球下方，光球將向上反彈。'),s:'',need:'down'};
   const UD=TX('觸碰光球上方時，光球將向下反彈；觸碰下方時，光球將向上反彈。');
   return k===10?{t:TX('左右兩側的亮線為擊球線。光球觸及擊球線的瞬間，請點擊光球。'),s:TX('上下兩側為牆面，光球觸及後將反彈。'),btn:1}
     :k===0?{t:TX('光球觸及亮起的擊球線時，外圈將收縮至光球上，該瞬間即為節拍。'),s:TX('現在，請點擊光球。')}
@@ -1647,19 +1692,18 @@ function tutItem(b,tau){
       items.push({x:p.x,y:p.y,type:TUT_ITEMS[tutIt],age:0,life:999,tut:tutIt,tb:resolved});tutIt++;return;
     }
 }
-const tutSoon=b=>{const k=b.ti===0?0:b.ti===3?1:b.ti===7?2:-1;return k>=0&&!tutDn[k]};   // a beat that has a stop of its own and has not stopped yet: a touch before the ball is on the line must not settle it
+const tutSoon=b=>{const k=tutAt().indexOf(b.ti);return k>=0&&!tutDn[k]};   // a beat that has a stop of its own and has not stopped yet: a touch before the ball is on the line must not settle it
 function tutCheck(){   // called every sub-step while playing the tutorial; true = a stop has just begun
   const b=balls[0];if(!b)return false;
   const Gn=GB();
   if(b.ti<0)return false;
   for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.tut!=null&&resolved>it.tb){items.splice(i,1);tutIt=it.tut}}   // an item the ball went past without eating (a miss changed its way): laid out again
   const tau=tT(b.ti)-Gn;
-  if(!tutDn[10]&&b.ti===0&&tau>.3)return tutStart(10,b);   // first of all, before the first ball nears the line: the field's four edges
+  if(tutFull&&!tutDn[10]&&b.ti===0&&tau>.3)return tutStart(10,b);   // first of all, before the first ball nears the line: the field's four edges
   if(tau<=.02){   // the ball is on the line (v65). The sub-steps are at most 1/120 s long, so tau cannot jump over this; the clock stops where it stands
-    if(!tutDn[0]&&b.ti===0)return tutStart(0,b);
-    if(!tutDn[1]&&b.ti===3)return tutStart(1,b);
-    if(!tutDn[2]&&b.ti===7)return tutStart(2,b);
+    const k=tutAt().indexOf(b.ti);if(k>=0&&!tutDn[k])return tutStart(k,b);
   }
+  if(!tutFull)return false;   // the short one ends here: meteors, items and life are explained the first time they come up (tipOnce)
   if(tau>.8){
     if(!tutDn[3]&&tutDn[2]&&tutHitAt>0&&Gn-tutHitAt>=.4)return tutStart(3,b);
     if(!tutDn[4]){const o=bumps.find(o=>o.age>=.6&&bumpH(o)>=o.Rm*.9);if(o)return tutStart(4,b,o)}
@@ -1820,9 +1864,9 @@ function drawTutHold(x){
   else h.btn=null;
   x.textAlign='right';x.textBaseline='alphabetic';x.font='700 14px '+FF;x.fillStyle='rgba(232,236,255,.85)';{const cw=62,cx0=W-14-sa.r-cw,cy0=H-10-sa.b-16;   // the n / 11 counter moves to the left corner when the spotlight circle would sit on it
     const hit=sp.c&&Math.hypot(sp.x-Math.max(cx0,Math.min(sp.x,cx0+cw)),sp.y-Math.max(cy0,Math.min(sp.y,cy0+18)))<sp.r+6;
-    const tx0=hit?14+sa.l:W-14-sa.r,tw=x.measureText(h.n+' / 11').width;   // a dark chip under the number, so the wall's dashed line does not run through it (U-15)
+    const tx0=hit?14+sa.l:W-14-sa.r,tw=x.measureText(h.n+' / '+(tutFull?11:3)).width;   // a dark chip under the number, so the wall's dashed line does not run through it (U-15)
     x.save();rr(x,hit?tx0-6:tx0-tw-6,H-10-sa.b-16,tw+12,22,8);x.fillStyle='rgba(5,6,16,.82)';x.fill();x.restore();x.fillStyle='rgba(232,236,255,.85)';
-    if(hit){x.textAlign='left';x.fillText(h.n+' / 11',tx0,H-10-sa.b)}else x.fillText(h.n+' / 11',tx0,H-10-sa.b)}
+    if(hit){x.textAlign='left';x.fillText(h.n+' / '+(tutFull?11:3),tx0,H-10-sa.b)}else x.fillText(h.n+' / '+(tutFull?11:3),tx0,H-10-sa.b)}
   x.restore();
 }
 function draw(){
@@ -1832,7 +1876,7 @@ function draw(){
   ctx.save();
   if(shake>0&&!SET.lowFx)ctx.translate(rand(-shake,shake)*.5,rand(-shake,shake)*.5);
   if(st==='home')drawAttract(ctx);
-  else if(st!=='menu'){drawField(ctx);drawBumps(ctx);drawItems(ctx);if(SP.on){const c0=combo;combo=SP.c;drawBalls(ctx);combo=c0}else drawBalls(ctx);if(SHA)drawShade(ctx);drawFx(ctx)}
+  else if(st!=='menu'){drawField(ctx);drawBumps(ctx);drawItems(ctx);if(SP.on){const c0=combo;combo=SP.c;drawBalls(ctx);combo=c0}else drawBalls(ctx);if(SHA)drawShade(ctx);drawFx(ctx);drawTip(ctx)}
   ctx.restore();
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const scx=(SA.l+W-SA.r)/2,smw=Math.max(120,W-SA.l-SA.r-24);   // centre and widest line of the free width between the safe areas (notch / island sides)
@@ -2839,7 +2883,7 @@ async function nickGo(){
   if(j.error==='name'&&j.why==='card'){NM.known=true;NM.free=0;NM.cards=0;nmSet(j);nickInfo();msg.textContent=APP?TX('改名需使用 1 張改名卡，可於商城購買。'):TX('改名需使用 1 張改名卡（限 App 版購買）。');$('#nkShop').hidden=!APP;return}
   if(j.error==='name')msg.textContent=j.why==='taken'?(IOS&&!standalone?TX('此暱稱已有人使用，請更換。若這是您在主畫面遊戲使用的暱稱，請改從主畫面開啟遊戲。'):TX('此暱稱已有人使用，請更換。')):j.why==='empty'?TX('暱稱須包含至少一個文字或數字。'):TX('暱稱含有不當字詞，請更換。');
   else if(j.error==='slow')msg.textContent=TX('操作太頻繁，請稍等 1 分鐘後再次嘗試。');
-  else{msg.textContent=nickMode==='first'?TX('目前無法連線至伺服器。您可以先離線遊玩單人模式，下次開啟時再設定暱稱。'):TX('目前無法連線至伺服器，請稍後再試。');$('#nkSkip').hidden=false}
+  else{msg.textContent=nickMode==='first'?TX('目前無法連線至伺服器。您可以先離線遊玩單人模式，稍後再設定暱稱。'):TX('目前無法連線至伺服器，請稍後再試。');$('#nkSkip').hidden=false}
 }
 // v68: a nickname over the limit (16 width units: 8 Chinese characters or 16 letters, the v64 rule above) is no longer cut silently: it stays as typed, a message says how long it is, and OK is off until it fits
 function nickCheck(){const el=$('#nkIn'),v=dName(el.value,64).replace(/\s+/g,' '),w=nameW(v),over=w>NAME_MAX;
@@ -2878,15 +2922,15 @@ $('#nkIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('#nkSkip').onclick=()=>nickClose(false);
 async function netBoot(){
   let back=false;
-  if(!ME&&APP&&PKRE.test(lsGet('ppl-pk')||'')){   // R-1: a key came back from the Keychain (reinstall) but this copy has no nickname: ask the server whose key it is before the welcome dialog. A failed call keeps the key (nothing is cleared); the dialog then opens as before
+  if(!ME&&APP&&PKRE.test(lsGet('ppl-pk')||'')){   // R-1: a key came back from the Keychain (reinstall) but this copy has no nickname: ask the server whose key it is before going on without one. A failed call keeps the key (nothing is cleared)
     const j=await api('/lb/me',{pk:pkey()});
     if(j&&j.me&&typeof j.me==='object'&&typeof j.me.name==='string'){setMe({id:dInt(j.me.id,1,1e12),name:dName(j.me.name)||'?'});nmSet(j);back=true;lvLoad(true)}
   }
   if(FD.pend&&!ME){if(IOS&&!standalone){$('#fcC').textContent=fcode(FD.pend);$('#fcM').textContent='';$('#fcv').classList.remove('hidden')}else nickOpen('friends');return}
-  if(!ME){nickOpen('first');return}
+  if(!ME)return;   // 1.1.5: no nickname page at launch: it opens where a nickname is needed (result card, online play, friends, purchases, star card)
   if(back){frConnect();frBadge(true);invAuto();if(FD.pend)frOpen();return}
   const j=await api('/lb/me',{pk:pkey()});
-  if(j.me===null){setMe(null);nickOpen('first');return}   // the server no longer knows this key (records deleted)
+  if(j.me===null){setMe(null);return}   // the server no longer knows this key (records deleted)
   if(j.me&&typeof j.me==='object'&&typeof j.me.name==='string')setMe({id:dInt(j.me.id,1,1e12),name:dName(j.me.name)||ME.name});
   nmSet(j);
   frConnect();frBadge(true);invAuto();
@@ -2909,12 +2953,12 @@ var LBP=null;   // the last run's /lb/submit or /lb/end: a new ticket waits for 
 let FCP=false;
 function fcShow(s){
   if(!FCP||lsGet('ppl-first-clear'))return;FCP=false;lsSet('ppl-first-clear','1');
-  const up=!!(s&&s.from&&s.lv>s.from.lv),nx=mode==='normal'&&si+1<SONGS.length&&unlocked(si+1);
+  const up=!!(s&&s.from&&s.lv>s.from.lv),nx=nextUp();
   $('#fcK').textContent=TX('首次通關');$('#fcB').textContent=up?TX('升到 {lv}',{lv:lvTxt(s.lv)}):TX('恭喜完成首次通關。');$('#fcB').hidden=false;$('#fcB').classList.toggle('msg',!up);   // without level data the card still says something (U-26)
-  $('#fcGo').textContent=nx?TX('前往下一關'):TX('確定');$('#fcl').classList.remove('hidden');
+  $('#fcGo').textContent=nx>=0?nextTxt(nx,TX('前往下一關')):TX('確定');$('#fcl').classList.remove('hidden');
 }
 $('#fcGo').onclick=()=>{$('#fcl').classList.add('hidden');lvUpClose();
-  if(!$('#end').classList.contains('hidden')&&mode==='normal'&&si+1<SONGS.length&&unlocked(si+1)){initAudio();si++;diSync();startRun(0)}};
+  const n=nextUp();if(!$('#end').classList.contains('hidden')&&n>=0){initAudio();si=n;diSync();startRun(0)}};
 $('#fcl').addEventListener('click',e=>{if(e.target.id==='fcl')$('#fcl').classList.add('hidden')});
 async function lbSubmit(R){
   const t=$('#rlbT'),b=$('#rlbB'),tok=lastRes;if(ME){const rl=$('#rlb');rl.hidden=false;b.hidden=true;rl.classList.add('hold');rl.style.minWidth=rl.style.minHeight='';
@@ -3071,7 +3115,7 @@ function lvInvHTML(){
     +'</div></div>';
 }
 $('#ivBody').addEventListener('click',e=>{
-  if(e.target.closest('#ivNick')){nickOpen('first');return}
+  if(e.target.closest('#ivNick')){nickOpen('set');return}
   if(e.target.closest('#ivOk')){invRedeem();return}
   if(e.target.closest('#ivShare')&&INV.d){shareLink(ivLink(INV.d.code));return}
   if(e.target.closest('#ivCopy')&&INV.d){
@@ -3085,7 +3129,7 @@ $('#ivBody').addEventListener('keydown',e=>{if(e.target.id==='ivIn'&&e.key==='En
 const ivOn=()=>!$('#ivDlg').classList.contains('hidden');
 function ivRender(){const b=$('#ivBody');if(!b)return;const iv=$('#ivIn');if(iv)INV.draft=iv.value;b.innerHTML=lvInvHTML()+(ME?'<p class="ivCnt">'+lvInvCount()+'</p>':'')}
 const ivRefresh=()=>{if(ivOn())ivRender()};
-function ivOpen(){if(!ME){nickOpen('first');return}$('#ivDlg').classList.remove('hidden');INV.err=false;ivRender();invLoad();try{$('#ivX').focus()}catch(e){}}
+function ivOpen(){if(!ME){nickOpen('set');return}$('#ivDlg').classList.remove('hidden');INV.err=false;ivRender();invLoad();try{$('#ivX').focus()}catch(e){}}
 function ivClose(){$('#ivDlg').classList.add('hidden')}
 $('#frInv').onclick=ivOpen;$('#ivX').onclick=ivClose;$('#ivDlg').addEventListener('click',e=>{if(e.target.id==='ivDlg')ivClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ivOn()&&$('#docv').classList.contains('hidden'))ivClose()});
@@ -3582,7 +3626,7 @@ function lvRewardsHTML(s){
     return'<div class="lvN'+(got?' got':nx?' next':' lock')+'"><div class="lvDot"><b>Lv '+n+'</b></div><div class="pvs">'+its.map(lvPvHTML).join('')+'</div><div class="nm">'+(its.length>1?its.map(i=>esc(lvShortTxt(i))).join(PPLI18N.lang==='en'?' + ':'＋'):esc(its[0].cat==='avatar'?its[0].name:lvCatTxt(its[0])))+'</div><div class="st">'+(got?LV_CHECK+TX('已獲得'):nx?TX('尚差 {n} 級',{n:n-lv}):LV_LOCK)+'</div></div>'}).join('');
   return'<div class="lvPath">'+nodes+'</div>';
 }
-$('#lvSide').addEventListener('click',e=>{if(e.target.closest('#lvNick')){nickOpen('first');return}const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='ach')lvOpenAch();else lvOpenColl('')}});
+$('#lvSide').addEventListener('click',e=>{if(e.target.closest('#lvNick')){nickOpen('set');return}const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='ach')lvOpenAch();else lvOpenColl('')}});
 $('#lvTop').addEventListener('click',e=>{
   if(e.target.closest('[data-xb]')){lvOpenShop();return}   // the top-up button (and the vial) open the shop's light page
   {const q=e.target.closest('[data-eq]');if(q)lvOpenColl(q.dataset.eq)}
@@ -4591,7 +4635,7 @@ function skyCardShow(i,cname){
     add('p','',TX('本曲為完整版曲目。')).style.margin='10px 0';
     const row=add('div','row');add('button','pri',TX('取得完整版'),row).onclick=()=>{const S=window.PPLSHOP;if(!APP&&S&&S.mode&&S.mode()==='web'){openFullShop();return}skyClose(true);openFullShop(()=>skyOpen('home'))};   // the web version only explains (stays on the sky); the app returns to the sky from the shop   // back from the shop returns to the sky
   }else{
-    const c=CON_OF[i],need=c[1]+1-conCleared(c[0]);
+    const c=CON_OF[i],need=Math.max(1,c[1]-conCleared(c[0]));   // the same rule as unlocked(): c[1] counts from 0
     add('p','',TX('在「{con}」再通過 {n} 首曲目後開放。',{con:CONS[c[0]].name,n:need})).style.margin='10px 0';
   }
   if(ul){const row=add('div','row');add('button','pri',TX('挑戰這首'),row).onclick=()=>{
@@ -4616,18 +4660,19 @@ $('#sky').addEventListener('click',e=>{if(!e.target.closest('#skyCard'))$('#skyC
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&skyOn()){if(!$('#skyCard').hidden)$('#skyCard').hidden=true;else skyClose()}});   // same as the back button
 navTap('#skyBk',()=>skyClose());
 $('#rsky').onclick=()=>skyOpen('end');
+// ppl-tut: '1' = the full tutorial (or any tutorial before 1.1.5), '2' = the short one or skipped: only '2' gets the one-time tips
 const tutDone=()=>!!lsGet('ppl-tut')||SONGS.some((_,i)=>cleared(i));
-function startTut(){mode='tut';startRun(0)}
+function startTut(full){tutFull=!!full;mode='tut';startRun(0)}
 $('#bStart').onclick=()=>{initAudio();goFs();if(!tutDone())startTut();else showSelect()};
 $('#bRec').onclick=()=>{const i=+$('#bRec').dataset.i;if(!(i>=0&&i<SONGS.length))return;initAudio();goFs();si=i;showSelect()};   // into the song list, on that song
-$('#bTut').onclick=()=>{initAudio();goFs();startTut()};
+$('#bTut').onclick=()=>{initAudio();goFs();startTut(true)};
 function onPress(el,fn){let t=-1e9;
   el.addEventListener('pointerup',e=>{e.stopPropagation();t=performance.now();fn()});
   el.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-t>600)fn()});}
 onPress($('#bPause'),()=>{if(paused&&!resumeCD&&!tutOn())resumeGame();else pauseGame()});
 $('#bResume').onclick=resumeGame;
 $('#bRestart').onclick=()=>{$('#pause').classList.add('hidden');lbEnd('quit');doResume();startRun(0)};
-function skipTut(){CHA=null;CHW=false;tutHold=null;lsSet('ppl-tut','1');$('#pause').classList.add('hidden');doResume();showSelect()}
+function skipTut(){CHA=null;CHW=false;tutHold=null;if(!lsGet('ppl-tut'))lsSet('ppl-tut','2');tutDi=3;tutOwn();if(!SONGS.some((_,i)=>cleared(i)))si=recSong();$('#pause').classList.add('hidden');doResume();showSelect()}
 
 // in the tutorial, 離開 is the way out of it (marked done, on to the songs); the HUD has no separate skip button
 $('#bQuit').onclick=()=>{if(mode==='tut'){skipTut();return}if(mode==='try'){$('#pause').classList.add('hidden');tryEnd();return}
@@ -4754,7 +4799,7 @@ $('#bShare').onclick=()=>{
 /* ---- bug reports: "回報問題" on the home screen and in the pause menu (which attaches the paused game screen).
    The text is optional, but a report needs text or an image. Images are shrunk to JPEG here (long side 1280 px, < 400 KB).
    The device details sent along (bugMeta) are all listed in the dialog before sending. A report that fails to send stays as a draft. */
-const BUILD='v68';   // v68 (2026-12-02): shown in a problem report as the version
+const BUILD='v69';   // v69 (1.1.5, 2026-12-22): shown in a problem report as the version
 const BUGK=[['bug',TX('遊戲錯誤')],['gfx',TX('畫面異常')],['audio',TX('聲音／節奏不準')],['net',TX('連線／對戰')],['friend',TX('好友／訊息')],['idea',TX('建議')],['other',TX('其他')]];
 const BUG={kind:'bug',imgs:[],from:'',busy:false,conv:false,auto:null,shut:0};   // auto: the pause screenshot now in imgs
 const bugDev=()=>{const u=navigator.userAgent;return /iPad/.test(u)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'其他'};
@@ -4830,10 +4875,10 @@ $('#bugF').addEventListener('change',async e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#bugv').classList.contains('hidden'))bugClose()});
 navTap('#bGo',()=>{if(RSEL&&RSEL.on){mpSelGo();return}if(!unlocked(si))return;initAudio();goFs();
   mode='normal';startRun(0)});
-$('#bNext').onclick=()=>{initAudio();if(mode==='tut'&&CHA&&CHW){CHW=false;chStart(CHA);return}if(mode==='tut'){mode='normal';si=recSong();if(fixDi(si)==null){if(diPref==null)diPref=di;di=3}else diSync();startRun(0)}else if(si+1<SONGS.length&&unlocked(si+1)){si++;diSync();startRun(0)}};   // the card's run is on the beginner level; the player's own level (pmb6-di) is not touched, and diPref puts it back when the next song is picked
+$('#bNext').onclick=()=>{initAudio();if(mode==='tut'&&CHA&&CHW){CHW=false;chStart(CHA);return}if(mode==='tut'){mode='normal';si=recSong();if(fixDi(si)==null){if(diPref==null)diPref=di;di=tutDi}else diSync();startRun(0)}else{const n=nextUp();if(n>=0){si=n;diSync();startRun(0)}}};   // the card's run is on the recommended level (tutDi); the player's own level (pmb6-di) is not touched, and diPref puts it back when the next song is picked
 $('#bRetry').onclick=()=>{initAudio();startRun(0)};
 $('#bCont').onclick=()=>{initAudio();startRun(cp.ti)};
-$('#bSel').onclick=()=>{if(mode==='tut')showHome();else showSelect()};   // (both clear a waiting challenge)
+$('#bSel').onclick=()=>{if(mode==='tut')si=recSong();showSelect()};   // (both clear a waiting challenge)
 $('#bFs').onclick=toggleFs;
 // Every button fires on touchend, not on the delayed synthetic click (a quick second tap was being eaten).
 // Bound in the bubble phase so navTap's own touchend runs first; a drag of more than 10px is a scroll, not a tap.

@@ -83,5 +83,6 @@ class PPLViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PPLIAPPlugin())   // StoreKit 2 purchases (PPLIAPPlugin.swift)
         bridge?.registerPluginInstance(PPLPushPlugin())   // offline friend-invite notifications (PPLPush.swift)
         bridge?.registerPluginInstance(PPLKeychainPlugin())   // the player's key in the Keychain (PPLKeychain.swift)
+        bridge?.registerPluginInstance(PPLReviewPlugin())   // Apple's rating sheet (PPLReview.swift)
     }
 }

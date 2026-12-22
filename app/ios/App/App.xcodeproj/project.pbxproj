@@ -19,6 +19,7 @@
 		7A3F1C2D2FEA00010072D4E8 /* PPLIAPPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F1C2D2FEA00020072D4E8 /* PPLIAPPlugin.swift */; };
 		7A3F1C2D2FEA000B0072D4E8 /* PPLPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F1C2D2FEA000A0072D4E8 /* PPLPush.swift */; };
 		7A3F1C2D2FEA00210072D4E8 /* PPLKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F1C2D2FEA00200072D4E8 /* PPLKeychain.swift */; };
+		7A3F1C2D2FEA00310072D4E8 /* PPLReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F1C2D2FEA00300072D4E8 /* PPLReview.swift */; };
 		7A3F1C2D2FEA00040072D4E8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A3F1C2D2FEA00030072D4E8 /* PrivacyInfo.xcprivacy */; };
 		7A3F1C2D2FEA00060072D4E8 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7A3F1C2D2FEA00050072D4E8 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
@@ -38,6 +39,7 @@
 		7A3F1C2D2FEA00020072D4E8 /* PPLIAPPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPLIAPPlugin.swift; sourceTree = "<group>"; };
 		7A3F1C2D2FEA000A0072D4E8 /* PPLPush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPLPush.swift; sourceTree = "<group>"; };
 		7A3F1C2D2FEA00200072D4E8 /* PPLKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPLKeychain.swift; sourceTree = "<group>"; };
+		7A3F1C2D2FEA00300072D4E8 /* PPLReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PPLReview.swift; sourceTree = "<group>"; };
 		7A3F1C2D2FEA000C0072D4E8 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7A3F1C2D2FEA000D0072D4E8 /* AppDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AppDebug.entitlements; sourceTree = "<group>"; };
 		7A3F1C2D2FEA00030072D4E8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -84,6 +86,7 @@
 				7A3F1C2D2FEA00020072D4E8 /* PPLIAPPlugin.swift */,
 				7A3F1C2D2FEA000A0072D4E8 /* PPLPush.swift */,
 				7A3F1C2D2FEA00200072D4E8 /* PPLKeychain.swift */,
+				7A3F1C2D2FEA00300072D4E8 /* PPLReview.swift */,
 				7A3F1C2D2FEA000C0072D4E8 /* App.entitlements */,
 				7A3F1C2D2FEA000D0072D4E8 /* AppDebug.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -188,6 +191,7 @@
 				7A3F1C2D2FEA00010072D4E8 /* PPLIAPPlugin.swift in Sources */,
 				7A3F1C2D2FEA000B0072D4E8 /* PPLPush.swift in Sources */,
 				7A3F1C2D2FEA00210072D4E8 /* PPLKeychain.swift in Sources */,
+				7A3F1C2D2FEA00310072D4E8 /* PPLReview.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -346,7 +350,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.4;
+				MARKETING_VERSION = 1.1.5;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.nocticat.pingponglight;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -369,7 +373,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.4;
+				MARKETING_VERSION = 1.1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nocticat.pingponglight;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
