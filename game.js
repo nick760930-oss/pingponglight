@@ -3814,7 +3814,7 @@ function buildChips(){
     for(const i of ii){const s=SONGS[i];
     const ul=unlocked(i),rk=rkOf(i,di);
     h+='<button class="sr'+(i===si?' on':'')+(fullLocked(i)||!ul&&!(RSEL&&RSEL.on&&!DU.cfg.vote&&!mpHost())?' lock':'')+'" data-i="'+i+'"><span class="no">'+(CON_OF[i][1]+1)+'</span>'
-      +'<span class="tx"><span class="nm">'+esc(s.name)+'</span><span class="mt">'+esc(s.year+' · '+s.composer)+'<i>'+starTxt(STARS[i])+'</i>'+(RSEL&&RSEL.on?mpTag(s.key):'')+'</span></span>'
+      +'<span class="tx"><span class="nm">'+esc(s.name)+(isSig(i)?'<em class="sg">'+TX('精選')+'</em>':'')+'</span><span class="mt">'+esc(s.year+' · '+s.composer)+'<i>'+starTxt(STARS[i])+'</i>'+(RSEL&&RSEL.on?mpTag(s.key):'')+'</span></span>'
       +(RSEL&&RSEL.on?mpVoters(s.key):'')+'<span class="pips" aria-label="'+TX('已通關難度')+'">'+DORD.map(d=>'<i class="'+(rkOf(i,d)?'l'+LVL[d]:'')+'"></i>').join('')+'</span>'
       +(fullLocked(i)?'<span class="rk fl">'+TX('完整版')+'</span>':'<span class="rk'+rsssCls(rk)+'"'+(rk?rkColorAttr(rk):'')+'>'+(rk||'—')+'</span>')+'</button>';
   }}
@@ -4557,7 +4557,8 @@ function skyPaint(t){
         g.fillStyle='rgba(248,250,255,.95)';g.beginPath();g.arc(p.x,p.y,r*.75,0,6.28);g.fill();g.globalAlpha=1}
       const la=clamp((p.nn*s-40)/12,0,1)*clamp((zl-1.5)/.5,0,1);   // a song's name appears once its star has room around it on screen
       if(la>0){const tr=PPLI18N.song(SONGS[p.i].key);let lab=tr&&tr.sky?tr.sky:skyCut(SKY_SHORT[SONGS[p.i].key]||SONGS[p.i].name);
-        g.globalAlpha=la*(ul?1:.6);g.font=(11/s)+'px system-ui';g.textAlign='center';g.fillStyle=v.lit?'rgba(220,228,255,.92)':'rgba(160,170,215,.85)';g.fillText(lab,p.x,p.y+18/s);g.globalAlpha=1}
+        g.globalAlpha=la*(ul?1:.6);g.font=(11/s)+'px system-ui';g.textAlign='center';g.fillStyle=v.lit?'rgba(220,228,255,.92)':isSig(p.i)?'rgba(255,211,107,.95)':'rgba(160,170,215,.85)';g.fillText(lab,p.x,p.y+18/s);if(isSig(p.i)&&!v.lit){g.font=(8.5/s)+'px system-ui';g.fillStyle='rgba(255,211,107,.8)';g.fillText(TX('精選'),p.x,p.y+29/s);g.strokeStyle='rgba(255,211,107,.6)';g.lineWidth=.9/s;g.beginPath();g.arc(p.x,p.y,7/s,0,7);g.stroke()}   // open from the start, out of order: say why
+       g.globalAlpha=1}
     }
     // pulled back past the overview the names shrink, then fade out, so the groups of stars read as tiny in a wide sky
     const na=clamp((zl-.4)/.35,0,1);if(na<=0)continue;
