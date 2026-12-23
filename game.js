@@ -3890,9 +3890,9 @@ function frStatus(force){   // what friends see: home / choosing a song / playin
   const s=mode==='duel'?'duel':playing?'play':!$('#duel').classList.contains('hidden')?'duel':!$('#menu').classList.contains('hidden')?'menu':'home';
   const sg=s==='play'&&mode!=='tut'&&mode!=='try'&&song?song.key:null,k=s+'|'+sg;if(!force&&k===FD.last)return;FD.last=k;frSend({t:'st',s,song:sg});
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden||UPD)frDisconnect();else{frConnect();pushOpened()}});   // a closed or backgrounded game shows as offline
+document.addEventListener('visibilitychange',()=>{if(document.hidden||UPD)frDisconnect();else{frConnect();pushOpened();if(LK.on)lkOpened()}});   // a closed or backgrounded game shows as offline
 setInterval(()=>{frSend({t:'ping'})},30000);
-setInterval(()=>{frStatus();if(FD.inv)invShow();else if($('#invT').dataset.k==='inv')$('#invT').hidden=true;if(PUSH.open)pushRun();if($('#invT').dataset.k==='end'&&pushBusy()){$('#invT').hidden=true;FD.end=null}if(!$('#home').classList.contains('hidden'))frBadge()},1000);
+setInterval(()=>{frStatus();if(FD.inv)invShow();else if($('#invT').dataset.k==='inv')$('#invT').hidden=true;if(PUSH.open)pushRun();if(LK.q)lkRun();if($('#invT').dataset.k==='end'&&pushBusy()){$('#invT').hidden=true;FD.end=null}if(!$('#home').classList.contains('hidden'))frBadge()},1000);
 function frOn(d){
   if(d.t==='hi'){FD.back=0;frStatus(true);return}
   const who=f=>dName(f&&typeof f==='object'?f.name:'')||TX('好友');
@@ -4075,6 +4075,43 @@ const pushNote=(j,name,tail)=>tail
 try{const cap=window.Capacitor;if(APP&&PF==='ios'){
   if(cap&&cap.addListener){cap.addListener('PPLPush','open',pushOpened);cap.addListener('PPLPush','push',pushFg)}else if(cap&&cap.Plugins&&cap.Plugins.PPLPush&&cap.Plugins.PPLPush.addListener){cap.Plugins.PPLPush.addListener('open',pushOpened);cap.Plugins.PPLPush.addListener('push',pushFg)}
   pushCall('status').then(()=>{PUSH.can=true;syncSet();pushOpened();pushBoot()}).catch(()=>{})}}catch(e){}   // an app without the native plugin simply has no switch
+/* ---- links that open the app (Universal Links, iOS app only; native side: app/ios/App/App/PPLLink.swift) ----
+   A shared link (?room= / ?fc= / ?inv= / ?ch=) tapped on an iPhone with the app opens the app instead of the download page. The page takes the address here
+   (PPLLink.takeOpened: once) and does what the address did on the web version: fills in the code, or shows the challenge card. Nothing is joined, sent or played by itself.
+   While something is running (a run, its result, a room, the tutorial, a payment) the link waits, with a toast, until that has ended. */
+const LK={q:null,t:0,on:false};
+const lkBusy=()=>busyNow()||st==='done'||st==='over'||mode==='tut'||mode==='try'||mode==='duel'||!!CHW||!!(SP&&SP.on)||!!(RSEL&&RSEL.on)||!!DU.ws||!!DU.matching||busyN>0
+  ||['#end','#cal','#agDlg','#cfDlg','#nick'].some(q=>!$(q).classList.contains('hidden'));   // (the lobby itself is not busy: a friend's room code often arrives while waiting there)
+function lkRead(url){   // only this site's two addresses, and only one of the four things it can carry; anything else is null (the app has simply been opened)
+  let u;try{u=new URL(url)}catch(e){return null}
+  if(typeof url!=='string'||url.length>1000||u.protocol!=='https:'||u.host!==new URL(SITE).host||!/^\/(get)?$/.test(u.pathname))return null;
+  const q=u.searchParams,cl=k=>(q.get(k)||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(PUSH_ROOM.test(cl('room')))return{k:'room',v:cl('room')};
+  if(cl('fc').length===8)return{k:'fc',v:cl('fc')};
+  if(ivClean(q.get('inv')))return{k:'inv',v:ivClean(q.get('inv'))};
+  const o=q.get('ch')?chDecode(q.get('ch')):null;return o?{k:'ch',v:o}:null;
+}
+function lkOpened(){capCall('PPLLink','takeOpened',{}).then(r=>{if(r&&typeof r.url==='string')lkGot(r.url)}).catch(()=>{})}   // (an app without the native plugin: nothing)
+function lkGot(url){
+  const q=lkRead(url);if(!q||UPD)return;
+  LK.q=q;LK.t=Date.now();
+  if(lkBusy())toast(TX('已收到連結，將於目前的畫面結束後開啟。'));else lkRun();
+}
+function lkRun(){   // also tried again every second while a link waits
+  const q=LK.q;if(!q||UPD||lkBusy())return;
+  LK.q=null;if(Date.now()-LK.t>1800000&&q.k==='room')return;   // a room lives 30 minutes at most without players
+  $('#set').classList.add('hidden');$('#chv').classList.add('hidden');$('#duel').classList.add('hidden');if(st!=='home'||$('#home').classList.contains('hidden'))showHome();
+  if(q.k==='ch'){CHP=q.v;chOpen();return}
+  if(q.k==='room'){DU.pend=q.v;duelOpen();if(ME){$('#dCode').value=DU.pend;DU.pend=''}return}   // the code is filled in; joining is the player's tap
+  if(q.k==='fc'){FD.pend=q.v;frOpen();return}   // the same: filled in, sent by the player
+  if(ivCleared()){toast(TX('邀請碼限尚未通關任何曲目的新玩家使用。'));return}
+  lsSet('ppl-inv-pend',q.v);if(ME){invAuto();ivOpen()}else nickOpen('set',ivOpen);   // entered by itself once there is a nickname; the invitation page shows the result
+}
+function lkBoot(){   // after the network start: a reinstalled app may just have got its nickname back
+  if(!APP||PF!=='ios'||LK.on)return;LK.on=true;
+  try{const cap=window.Capacitor;if(cap&&cap.addListener)cap.addListener('PPLLink','open',lkOpened);else if(cap&&cap.Plugins&&cap.Plugins.PPLLink&&cap.Plugins.PPLLink.addListener)cap.Plugins.PPLLink.addListener('open',lkOpened)}catch(e){}
+  lkOpened();
+}
 const fcode=c=>c.slice(0,4)+'-'+c.slice(4);
 const ago=ms=>{if(!ms)return '';const s=(Date.now()-ms)/1000;return s<3600?TX('{n} 分鐘前',{n:Math.max(1,Math.round(s/60))}):s<86400?TX('{n} 小時前',{n:Math.round(s/3600)}):TX('{n} 天前',{n:Math.round(s/86400)})};
 function frOpen(){
@@ -4825,7 +4862,7 @@ $('#bShare').onclick=()=>{
 /* ---- bug reports: "回報問題" on the home screen and in the pause menu (which attaches the paused game screen).
    The text is optional, but a report needs text or an image. Images are shrunk to JPEG here (long side 1280 px, < 400 KB).
    The device details sent along (bugMeta) are all listed in the dialog before sending. A report that fails to send stays as a draft. */
-const BUILD='v70';   // v70 (1.1.6, 2026-12-23): shown in a problem report as the version
+const BUILD='v71';   // v71 (1.1.7): shown in a problem report as the version
 const BUGK=[['bug',TX('遊戲錯誤')],['gfx',TX('畫面異常')],['audio',TX('聲音／節奏不準')],['net',TX('連線／對戰')],['friend',TX('好友／訊息')],['idea',TX('建議')],['other',TX('其他')]];
 const BUG={kind:'bug',imgs:[],from:'',busy:false,conv:false,auto:null,shut:0};   // auto: the pause screenshot now in imgs
 const bugDev=()=>{const u=navigator.userAgent;return /iPad/.test(u)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'其他'};
@@ -4941,7 +4978,7 @@ if(APP){$('#bFs').style.display='none';
   setTimeout(()=>{if(!document.hidden&&st==='home'){try{initAudio()}catch(e){}}},400)}   // the app web view may play without a tap: menu music starts on its own
 else if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));hudShow(false);$('#fsHint').style.display=(!(DE.requestFullscreen||DE.webkitRequestFullscreen)&&!standalone)?'block':'none';
 requestAnimationFrame(frame);
-{const boot2=()=>{try{netBoot()}catch(e){}try{lvBoot()}catch(e){showErr(e)}};if(APP)kcInit().then(boot2);else boot2()}   // in the app the network start waits for the Keychain read (it decides which key every request carries)
+{const boot2=()=>{const nb=netBoot().catch(()=>{});if(ME)lkBoot();else nb.then(lkBoot);try{lvBoot()}catch(e){showErr(e)}};if(APP)kcInit().then(boot2);else boot2()}   // in the app the network start waits for the Keychain read (it decides which key every request carries)
 // a language chosen in the settings loaded the page again: back to the settings, where the player was (not when a room or friend link is waiting).
 // The audio has not started yet (menuWake starts it on the first touch): once it has, the panel is filled in again, for the delay it could not show.
 try{if(sessionStorage.getItem('ppl-reopen')){sessionStorage.removeItem('ppl-reopen');if(st==='home'&&!DU.pend&&!FD.pend){syncSet();$('#home').classList.add('hidden');$('#set').classList.remove('hidden');

@@ -85,5 +85,6 @@ class PPLViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PPLKeychainPlugin())   // the player's key in the Keychain (PPLKeychain.swift)
         bridge?.registerPluginInstance(PPLHapticsPlugin())   // the taps felt on every hit (PPLHaptics.swift)
         bridge?.registerPluginInstance(PPLReviewPlugin())   // Apple's rating sheet (PPLReview.swift)
+        bridge?.registerPluginInstance(PPLLinkPlugin())   // shared links that open the app (PPLLink.swift)
     }
 }

@@ -5,6 +5,8 @@
 # Since 1.1 (offline friend-invite notifications) the app has the Push Notifications capability (App.entitlements: aps-environment = production), so the profile in the dashboard
 # must be one generated WITH Push (in the dashboard: Code signing identities, keep only the new profile, e.g. "ppl-appstore-push"). An old profile without Push makes
 # "Signing profiles" / "Build ipa" fail with an entitlement mismatch (it never builds an app that silently has no push).
+# Since 1.1.7 (shared links open the app) the same holds for Associated Domains: switch it on for the App ID in the Apple Developer portal, generate the profile again, and
+# replace it in the dashboard before building.
 workflows:
   ios-testflight:
     name: iOS → TestFlight
@@ -31,6 +33,7 @@ workflows:
           node server/scripts/catalog.mjs --check
           node tools/stars.mjs --check
           node tools/achdata.mjs --check
+          node tools/get-songs.mjs --check
       - name: Bundle the game files into the app
         script: cd app && npm ci && npm run sync
       - name: Signing profiles

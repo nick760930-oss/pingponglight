@@ -13,6 +13,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         // a notification tapped while the app was not running: the scene gets it here (the notification centre's delegate may get it too: PPLPushStore handles each identifier once)
         if let r = connectionOptions.notificationResponse { PPLPushStore.shared.tapped(r) }
+        // a shared link that launched the app (Universal Links, PPLLink.swift)
+        for a in connectionOptions.userActivities { PPLLinkStore.shared.got(a) }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
@@ -22,6 +24,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        PPLLinkStore.shared.got(userActivity)
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 }
