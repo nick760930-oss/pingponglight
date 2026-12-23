@@ -1,5 +1,6 @@
 // v74: the download page (get.html) that replaced the web version. Picks the language, and when the visitor came from a
-// shared link (?room= / ?fc= / ?inv=) shows the code to enter in the app. Challenge links (?ch=) only show the page.
+// shared link (?room= / ?fc= / ?inv=) shows the code to enter in the app. A challenge link (?ch=) shows who sent it, the song,
+// the level and the score (v76; the song names come from get-songs.js, loaded only then).
 (function () {
   'use strict';
   var T = {
@@ -9,6 +10,8 @@
       room: ['好友邀請您對戰', '安裝 App 後，請在「線上對戰」輸入房號：'],
       fc: ['好友邀請您加為好友', '安裝 App 後，請在「好友」頁面輸入好友碼：'],
       inv: ['好友邀請您加入 PingPongLight', '安裝 App 後，請輸入好友的邀請碼：'],
+      ch: { h: '{n} 向您發出挑戰', s: '《{s}》・{d}', v: '{p} 分', t: '安裝 App 後，請選擇同一首曲目與難度，挑戰更高的分數。', who: '好友', d: ['簡單', '普通', '困難', '入門', '專家'],
+        k: ['', '依序通關同一星座中較前面的曲目後，即可開放本曲。', '本曲為完整版曲目，未購買時亦可試聽，並可免費試玩前 30 秒。', '本曲為獎勵曲目，達成指定條件後開放。'] },
       wipe: { h: '網頁版的線上資料', t: '網頁版已於 2026 年 12 月 14 日停止提供，網頁版的進度無法移轉到 App。這個瀏覽器仍保有您在網頁版使用的裝置金鑰{name}，可以在這裡從伺服器永久刪除網頁版的暱稱、排行榜成績、好友與訊息、等級與經驗等線上資料。',
         name: '（暱稱：{n}）', b: '刪除網頁版的線上資料', ask: '確定要從伺服器永久刪除網頁版的線上資料嗎？這個瀏覽器中的遊戲資料（包括單人模式的進度）也會一併清除，刪除後無法復原。', busy: '刪除中⋯',
         done: '已刪除。伺服器上網頁版的線上資料與這個瀏覽器中的遊戲資料均已清除。', fail: '刪除失敗，請確認網路連線後再次嘗試。', busyS: '目前無法刪除，請稍後再次嘗試。' },
@@ -20,6 +23,8 @@
       room: ['A friend invited you to a match', 'After installing the app, enter this room code in Online Match:'],
       fc: ['A friend wants to add you', 'After installing the app, enter this friend code on the Friends page:'],
       inv: ['A friend invited you to PingPongLight', "After installing the app, enter your friend's invite code:"],
+      ch: { h: '{n} challenges you', s: '“{s}” · {d}', v: '{p} pts', t: 'After installing the app, choose the same song and difficulty, and aim for a higher score.', who: 'A friend', d: ['Easy', 'Normal', 'Hard', 'Beginner', 'Expert'],
+        k: ['', 'This song opens once you have cleared the songs before it in its constellation.', 'This is a Full Version song. Without the Full Version, you can listen to it and try the first 30 seconds for free.', 'This is a bonus song. It opens once its condition is met.'] },
       wipe: { h: 'Your Web Version Online Data', t: 'The web version was discontinued on 14 December 2026, and progress made on it cannot be transferred to the app. This browser still holds the device key you used on the web version{name}. Here you can permanently delete the online data of the web version from the server, including your nickname, leaderboard scores, friends and messages, and level and EXP.',
         name: ' (nickname: {n})', b: 'Delete Web Version Online Data', ask: 'Permanently delete the online data of the web version from the server? The game data in this browser (including single-player progress) will also be removed. This cannot be undone.', busy: 'Deleting…',
         done: 'Deleted. The online data of the web version on the server and the game data in this browser have been removed.', fail: 'Deletion failed. Please check your connection and try again.', busyS: 'Deletion is not available right now. Please try again later.' },
@@ -31,6 +36,8 @@
       room: ['フレンドから対戦の招待が届いています', 'アプリをインストール後、「オンライン対戦」でルームコードを入力してください：'],
       fc: ['フレンド追加の招待が届いています', 'アプリをインストール後、「フレンド」ページでフレンドコードを入力してください：'],
       inv: ['PingPongLight への招待が届いています', 'アプリをインストール後、フレンドの招待コードを入力してください：'],
+      ch: { h: '{n}さんからの挑戦状', s: '『{s}』・{d}', v: '{p}点', t: 'アプリをインストール後、同じ曲と難易度を選び、より高いスコアに挑戦してください。', who: 'フレンド', d: ['イージー', 'ノーマル', 'ハード', 'ビギナー', 'エキスパート'],
+        k: ['', 'この曲は、同じ星座の前の曲を順番にクリアすると開放されます。', 'この曲は完全版の曲です。未購入の場合も試聴でき、最初の30秒を無料で体験プレイできます。', 'この曲はボーナス曲です。条件を満たすと開放されます。'] },
       wipe: { h: 'Web 版のオンラインデータ', t: 'Web 版は 2026 年 12 月 14 日に提供を終了しました。Web 版の進行状況はアプリに引き継げません。このブラウザには Web 版で使用していた端末キー{name}が残っています。ここから、Web 版のニックネーム、ランキング成績、フレンドとメッセージ、レベルと経験値などのオンラインデータをサーバーから完全に削除できます。',
         name: '（ニックネーム：{n}）', b: 'Web 版のオンラインデータを削除', ask: 'Web 版のオンラインデータをサーバーから完全に削除しますか？このブラウザ内のゲームデータ（1 人用モードの進行状況を含む）も消去されます。削除後は元に戻せません。', busy: '削除中…',
         done: '削除しました。サーバー上の Web 版のオンラインデータと、このブラウザ内のゲームデータを消去しました。', fail: '削除できませんでした。ネットワーク接続を確認して、もう一度お試しください。', busyS: '現在削除できません。しばらくしてから、もう一度お試しください。' },
@@ -74,6 +81,55 @@
     el.hidden = false;
     if (n) tpl.parentNode.insertBefore(el, $('note'));
   });
+  // the sender's name, or '' (then "a friend" is shown). The game's server allows no markup, invisible characters, web addresses or names that pose as
+  // the staff in a nickname (server/src/names.js), so a name with any of these was not written by the game: it is dropped whole, never shown in part.
+  function chName(s) {
+    if (s.length > 200) return '';
+    // invisible, control and direction characters go; the joiner (200d), the emoji style mark (fe0f) and the keycap (20e3) stay: emoji are made with them
+    var n = s.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0e\ufeff\uffa0\ufff0-\uffff]|\udb40[\udc00-\udfff]/g, '').replace(/^[\s\u200d\ufe0f\u20e3]+/, '').trim();
+    var c = n.normalize('NFKC'), f = c.replace(/[\s._\-\u2010-\u2015\u2022\u30fb\u00b7|*~!()\[\]{}\u3008-\u3011\u3014-\u301b]/g, '');   // f: without spaces and separators, so 官 方 and 官.方 count too
+    if (/[<>&"'`\\\/]|www\.|[a-z0-9-][.\u3002][a-z]{2,}|\d{8,}/i.test(c) || /\d{8,}/.test(f)) return '';
+    if (/官方|官網|官网|管理[員员者人]|客服|[開开][發发]者|系[統统]|公告|公式|運営|サポート|スタッフ|admin|official|support|moderator|pingpong/i.test(f) || /(^|[^a-z])(apple|staff)([^a-z]|$)/i.test(c)) return '';
+    var a = Array.from(n), w = a.reduce(function (t, ch) {   // the width as the game counts it: full-width 2, half-width 1, joining parts 0
+      var p = ch.codePointAt(0);
+      return t + (p === 0x200d || p === 0xfe0f || p === 0x20e3 || (p >= 0x1f3fb && p <= 0x1f3ff) ? 0 : p >= 0x2e80 || (p >= 0x231a && p <= 0x2bff) || (p >= 0x1100 && p <= 0x115f) ? 2 : 1);
+    }, 0);
+    return w > 24 || a.length > 64 ? '' : n;   // a nickname is 16 wide at most; one kept from the old 12-character rule can be 24
+  }
+  // a challenge link: ?ch=<base64url JSON {k: song key, d: level, s: score, n: name}> (game.js #bChal). Anyone can write one, so every
+  // field is checked against what the game can send and only ever shown as plain text; anything else leaves the ordinary page.
+  function chRead(c) {
+    try {
+      if (!c || c.length > 600 || !/^[A-Za-z0-9_-]+$/.test(c)) return null;
+      var o = JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/')))));
+      if (!o || typeof o !== 'object' || typeof o.k !== 'string' || !/^[a-z0-9]{2,16}$/.test(o.k)) return null;
+      var S = window.PPLSONGS, g = S && Object.prototype.hasOwnProperty.call(S, o.k) ? S[o.k] : null;
+      if (!g || !Number.isInteger(o.d) || o.d < 0 || o.d > 4 || !Number.isInteger(o.s) || o.s < 1 || o.s > 999999999) return null;
+      if (g.length > 4 && g[4] !== o.d) return null;   // a bonus song has one level only
+      var n = typeof o.n === 'string' ? chName(o.n) : '';
+      return { g: g, d: o.d, s: o.s, n: n };
+    } catch (e) { return null; }
+  }
+  var chc = q.get('ch');
+  if (chc && !cards.length) {
+    var sc = document.createElement('script');
+    sc.src = 'get-songs.js';
+    sc.onload = function () {
+      var o = chRead(chc), x = t.ch; if (!o) return;
+      var put = function (s, k, v) { return s.replace(k, function () { return v; }); };
+      var li = lang === 'zh' ? 0 : lang === 'en' ? 1 : 2;
+      tpl.id = 'chal'; tpl.className = 'code chal';
+      tpl.querySelector('.h').textContent = put(x.h, '{n}', o.n || x.who);
+      tpl.querySelector('.t').textContent = put(put(x.s, '{s}', o.g[li]), '{d}', x.d[o.d]);
+      tpl.querySelector('.v').textContent = put(x.v, '{p}', o.s.toLocaleString('en-US'));
+      var p = document.createElement('p'); p.className = 'u'; p.textContent = x.t + (lang === 'en' && x.k[o.g[3]] ? ' ' : '') + x.k[o.g[3]];
+      tpl.replaceChild(p, tpl.querySelector('.cp'));
+      tpl.setAttribute('aria-labelledby', 'cH');
+      $('dl').parentNode.insertBefore(tpl, $('dl'));   // the challenge first, then the download button
+      tpl.hidden = false;
+    };
+    document.head.appendChild(sc);
+  }
   // v75: a visitor who played the closed web version in this browser still has its device key (localStorage 'ppl-pk', same origin):
   // the online data kept for that key can be deleted here (/lb/delete, the same call as 「刪除我的線上資料」 in the game's settings),
   // since the game screen with that button is gone. The key never leaves except to that call; nothing shows without a key.
