@@ -45,7 +45,7 @@ function seed(p, score, o = {}) {
 // ---- starshade: who is picked ----
 {
   const me = await player(), a = await player(), b = await player(), c = await player(), noLog = await player(), hid = await player(), off = await player(), cut = await player();
-  seed(me, 5000); seed(a, 1000); seed(b, 4800); seed(c, 9000);
+  seed(me, 5000); seed(a, 1000); seed(b, 4800); await new Promise(r => setTimeout(r, 5)); seed(c, 9000);   // c is the newer one: a tie goes to it
   seed(noLog, 5001, { log: null }); seed(hid, 5002); seed(off, 5003); seed(cut, 5004, { log: JSON.stringify(goodLog().slice(1)) });
   sql.prepare('UPDATE players SET hidden = 1 WHERE id = ?').run(hid.id);
   await post('/lb/shadeset', { pk: off.pk, v: 0 });

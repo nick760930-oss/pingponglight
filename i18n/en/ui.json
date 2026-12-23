@@ -155,7 +155,7 @@
  "目前無法驗證購買，請稍後再試": "Purchases cannot be verified right now. Please try again later.",
  "購買正等待核准，核准後將自動發放": "The purchase is awaiting approval. The item will be granted automatically once it is approved.",
  "✦ 已解鎖完整版": "✦ Full Version Unlocked",
- "感謝您的支持。完整版曲目已開放，可依序通關解鎖。": "Thank you for your support. The Full Version songs are now open and unlock in order as you clear them.",
+ "感謝您的支持。完整版曲目已全部開放，可依任意順序遊玩。": "Thank you for your support. All Full Version songs are now open and can be played in any order.",
  "恢復購買尚未就緒": "Restore Purchases is not ready yet.",
  "請先設定暱稱再恢復購買": "Please set a nickname before restoring purchases.",
  "恢復購買未完成": "Restoring purchases could not be completed.",
@@ -193,7 +193,7 @@
  "贊助取得": "Supporter",
  "預設": "Default",
  "小光": "Lumi",
- "<b>完整版・{price}</b><br>開放所有星座的全部曲目，依序通關即可解鎖。一次性購買，非訂閱制，無廣告。未來新增的曲目需另行購買，不包含於完整版內。": "<b>Full Version · {price}</b><br>Opens every song in every constellation, unlocked in order as each song is cleared. One-time purchase. No subscription and no advertisements. Songs added in the future are sold separately and are not included in the Full Version.",
+ "<b>完整版・{price}</b><br>購買後立即開放目前收錄的全部正式曲目（不含獎勵星座），可依任意順序遊玩。一次性購買，非訂閱制，無廣告。未來新增的曲目需另行購買，不包含於完整版內。": "<b>Full Version · {price}</b><br>Opens every regular song currently included at once (bonus constellations excepted), to be played in any order. One-time purchase. No subscription and no advertisements. Songs added in the future are sold separately and are not included in the Full Version.",
  "測試期間免費": "Free during the test period",
  "尚未開放": "Not Available Yet",
  "取得": "Get",
@@ -212,7 +212,7 @@
  "謝謝您": "Thank You",
  "贊助不會讓遊戲變簡單，也不影響排行榜。稱號與外觀僅發放一次，之後的贊助為純粹的支持。": "Supporting does not make the game easier or affect the leaderboards. The title and items are given only once; anything after that is pure support.",
  "購買後": "After Purchase",
- "完整版曲目與其他曲目相同，通關前一首後即開放下一首。": "Full Version songs open in the same way as other songs: each opens after the previous song is cleared.",
+ "完整版曲目立即全部開放，不需依序通關。星座仍於通關後點亮，成就仍須通關後取得。購買前可先於曲目頁試聽，並免費試玩前 30 秒。": "All Full Version songs open at once, with no need to clear them in order. Constellations are still lit, and achievements still earned, by clearing songs. Before purchasing, you can listen to each song on its song page and try the first 30 seconds for free.",
  "您已擁有完整版。": "You own the Full Version.",
  "光球、尾跡、打擊特效、框線與背景將全部恢復為預設外觀。": "The orb, trail, hit effect, frame and background will all be restored to their default look.",
  "使用": "Use",
@@ -1050,7 +1050,7 @@
  "星輝框": "Starlight Frame",
  "我已閱讀並同意服務條款與隱私權政策，包含禁止行為與違規停權的規定。": "I have read and agree to the Terms of Service and the Privacy Policy, including the rules on prohibited conduct and suspension.",
  "請先勾選同意服務條款與隱私權政策。": "Please tick the box to agree to the Terms of Service and the Privacy Policy first.",
- "每個遊戲日最多使用 200 點光能；當日遊玩超過 1 小時後，獲得的經驗減半。": "Up to 200 points of Light can be used per game day; after more than 1 hour of play in a day, the EXP you earn is halved.",
+ "每個遊戲日最多使用 200 點光能（含定時回復的光能）。當日遊玩超過 1 小時後，獲得的經驗減半；使用購買的光能或朔望之光發放的光能的場次不減半。光能依定時回復、朔望之光發放、購買的順序使用。": "Up to 200 points of Light, including Light restored over time, can be used per game day. After more than 1 hour of play in a day, the EXP you earn is halved, except in runs that use purchased Light or Light granted by Moon Cycle Light. Light is used in this order: Light restored over time, Light granted by Moon Cycle Light, then purchased Light.",
  "日本法規標示（特定商取引法・資金決済法）": "Japan legal notices (Specified Commercial Transactions Act · Payment Services Act)",
  "此筆購買已入帳至另一位玩家，如有疑問，請與我們聯絡": "This purchase has already been credited to another player. Please contact us if you have questions.",
  "通知尚未允許": "Notifications are not allowed",
@@ -1116,5 +1116,55 @@
  "放大：9 秒內較易觸碰光球": "Grow: the orb is easier to touch for 9 seconds.",
  "縮小：9 秒內觸碰須更加精準": "Shrink: touch the orb more precisely for 9 seconds.",
  "目前無法連線至伺服器。您可以先離線遊玩單人模式，稍後再設定暱稱。": "Cannot connect to the server. You can play single-player offline for now and set a nickname later.",
- "精選": "Featured"
+ "精選": "Featured",
+ "試玩前 30 秒": "30-Second Trial",
+ "試玩結束，成績不列入紀錄。": "The trial has ended. The result is not recorded.",
+ "本場使用購買或朔望之光發放的光能，經驗不減半。": "This run used purchased Light or Moon Cycle Light, so the EXP is not halved.",
+ "本曲為完整版曲目，可先試聽，並免費試玩前 30 秒。購買完整版後，完整版曲目立即全部開放。": "This is a Full Version song. You can listen to it and try the first 30 seconds for free. The Full Version opens all of its songs at once.",
+ "試聽與試玩": "Listen and Try",
+ "試玩 30 秒": "Try 30 Seconds",
+ "✦ 已取得整套外觀": "✦ Theme Set Obtained",
+ "您已取得「{name}」的 {n} 件單件，整套外觀已免費開放。": {
+  "one": "You now have {n} Single Item of “{name}”, so the whole set is yours for free.",
+  "other": "You now have {n} Single Items of “{name}”, so the whole set is yours for free."
+ },
+ "✦ 可免費兌換單件外觀": "✦ Free Single Items Available",
+ "本次購買包含您先前已購買的外觀，可免費兌換 {n} 件任選單件外觀。兌換沒有期限。": {
+  "one": "This purchase includes cosmetics you had already bought. You may choose {n} Single Item for free. There is no time limit.",
+  "other": "This purchase includes cosmetics you had already bought. You may choose {n} Single Items for free. There is no time limit."
+ },
+ "前往選擇": "Choose Now",
+ "稍後再選": "Choose Later",
+ "免費兌換單件外觀": "Free Single Item",
+ "確定兌換「{name}」？兌換後無法更換。目前可兌換 {n} 件。": {
+  "one": "Get “{name}” for free? The choice cannot be changed afterwards. {n} free choice available.",
+  "other": "Get “{name}” for free? The choice cannot be changed afterwards. {n} free choices available."
+ },
+ "確定兌換": "Get for Free",
+ "目前沒有可兌換的件數。": "There are no free choices available at the moment.",
+ "可免費兌換": "Free Choice",
+ "免費兌換": "Get for Free",
+ "您可免費兌換 {n} 件任選單件外觀，沒有期限。": {
+  "one": "You may choose {n} Single Item for free. There is no time limit.",
+  "other": "You may choose {n} Single Items for free. There is no time limit."
+ },
+ "。每個遊戲日最多使用 {m} 點，全部用完至少需 {d} 天。": {
+  "one": ". Up to {m} pts can be used per game day, so using all of it takes at least {d} day.",
+  "other": ". Up to {m} pts can be used per game day, so using all of it takes at least {d} days."
+ },
+ "今日使用上限尚餘 {n} 點。": {
+  "one": "{n} point of today’s limit remains.",
+  "other": "{n} points of today’s limit remain."
+ },
+ "已購買此套組的 {n} 件單件；單件滿 {m} 件即免費取得整套。": {
+  "one": "You have bought {n} Single Item of this set. With {m}, the whole set is yours for free.",
+  "other": "You have bought {n} Single Items of this set. With {m}, the whole set is yours for free."
+ },
+ "購買此套組的單件滿 {m} 件，即免費取得整套。": "Buy {m} Single Items of this set, and the whole set is yours for free.",
+ "現在購買整套，可另外免費兌換 {n} 件任選單件外觀。": {
+  "one": "Buy the set now, and you may also choose {n} Single Item for free.",
+  "other": "Buy the set now, and you may also choose {n} Single Items for free."
+ },
+ "屬於「{name}」：單件滿 {m} 件即免費取得整套（目前 {n} 件）。": "Part of “{name}”: with {m} Single Items, the whole set is yours for free (currently {n}).",
+ "已免費取得「{name}」。": "You have obtained “{name}” for free."
 }

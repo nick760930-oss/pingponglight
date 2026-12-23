@@ -821,7 +821,7 @@ function I(id,cat,name,desc,how,price,x){
   if(byId[id])throw new Error('duplicate item '+id);i18nItem(it);items.push(it);byId[id]=it;return it}
 const P30=30,P90=90;
 // ---- full version and sponsorship (shop sections, not equippable) ----
-{const f=I('full','full','完整版','開放所有星座的全部曲目，依序通關即可解鎖。一次性購買，非訂閱制，無廣告。未來新增的曲目需另行購買，不包含於完整版內。','buy',50);f.pid=PFX+'full';f.k='full'}
+{const f=I('full','full','完整版','購買後立即開放目前收錄的全部正式曲目（不含獎勵星座），可依任意順序遊玩。一次性購買，非訂閱制，無廣告。未來新增的曲目需另行購買，不包含於完整版內。','buy',50);f.pid=PFX+'full';f.k='full'}
 [['sponsor.30','請喝咖啡',30,'贊助者稱號「點燈人」'],['sponsor.90','買一張唱片',90,'稱號「點燈人」＋金冠頭像'],['sponsor.300','送一台鋼琴',300,'稱號「點燈人」＋金冠頭像＋名牌框「燈塔」']].forEach(([id,n,p,d])=>I(id,'sponsor',n,d,'buy',p,{consumable:true}));
 // ---- backgrounds ----
 const BGS=[['stars','星空','default','預設外觀：深色星空，色調隨曲目緩緩變化。'],['aurora','極光','buy','綠藍色極光於夜空中流動，雪嶺下有一片映照光芒的靜湖。'],['city','霓虹城市','buy','復古條紋夕陽、雙層天際線與閃爍的霓虹招牌，地面格線持續向前延伸。'],['sakura','櫻花夜','buy','月夜櫻花，花瓣緩緩飄落於地面。'],['sea','深海','buy','海面光束、魟魚、魚群、發光水母與珊瑚，氣泡緩緩上升。'],['lava','熔岩','buy','暗紅色岩漿與飄升的火星，以及冒煙的火山與發光的岩縫。'],['snow','雪原','buy','雪原夜空，雪頂山峰、結冰的湖泊、小木屋與飄雪。'],['grid','像素方格','buy','8-bit 像素星空、捲動的像素山脈與街機掃描線。'],['candy','夜光糖果','buy','深梅色夜晚、甜甜圈月亮、糖霜丘陵與飄落的糖粒。'],['nebula','星雲','buy','層層發光的氣體、暗色塵埃柱與新生恆星。'],['paper','墨夜山水','ach:墨上聽潮','墨色夜景與層疊遠山，一葉小舟。'],['gold','金色星座','ach:摘星者','緩緩轉動的黃道環與金色星座連線。'],['mysky','我的星圖','ach:七十一夜','以您的通關紀錄繪製的星空：已通關的曲目將化為星星。']];

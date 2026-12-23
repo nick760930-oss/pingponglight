@@ -127,14 +127,14 @@ export async function lvCatchUp(db, ph, pid, now) {
 // Settle one finished run. o: { song, d, kind: 'clear' | 'fail' | 'quit' | 'duel', m, acc (clear / duel: basis points), accSo (fail: 0..1), frac (fail: settled beats / N),
 //   mult (duel: the duel multiplier), start (ms the run began: a run that began before the last settled run ended earns nothing), noxp (this ticket was replaced by a newer one: nothing) }.
 // pid > 0 for a registered player (level rewards are granted at once), 0 for an anonymous one (granted when they register).
-// Returns the state plus { gain, base, used, cost, from, ups, rewards }, or null when the player has no row / the table is missing.
+// Returns the state plus { gain, base, used, cost, from, ups, rewards } (and whole: true when paid light kept the run from being halved), or null when the player has no row / the table is missing.
 export async function settle(db, ph, pid, now, o) {
   try { await ensureProg(db, ph, now); } catch (e) { return null; }
   for (let attempt = 0; attempt < 6; attempt++) {
     const row = await getProg(db, ph); if (!row) return null;
     const today = dayOf(now), dsec0 = row.day === today ? row.dsec : 0, dsp0 = row.day === today ? row.dspend : 0, half = dsec0 >= HALF_AFTER_S ? 0.5 : 1;
     const L = lightAt(row, now), from = levelOf(row.xp);
-    let gain = 0, base = 0, used = 1, cost = 0, secs = 0, mult = row.mult, kind = o.kind;
+    let gain = 0, base = 0, used = 1, cost = 0, secs = 0, mult = row.mult, kind = o.kind, whole = false;
     // a ticket a newer one replaced (o.noxp), or a run that started before the last experience run ended: no experience, no light
     // Overlap = the two time spans [lst, len] (the last run) and [start, end] (this one) cross, each shortened by the slack. A single run ends at now; a duel round at the end of the song
     // (the server settles it later). A run that began after the last one ended, or ended before it began, is not an overlap. lst = 0 (unknown): only the end of the last run counts.
@@ -144,7 +144,9 @@ export async function settle(db, ph, pid, now, o) {
       const m = Number.isInteger(o.m) && o.m >= 1 && o.m <= 4 ? o.m : 1, total = L.nat + row.sub + row.paid;
       for (used = m; used > 1; used--) if (MULT_COST[used] <= total && dsp0 + MULT_COST[used] <= DAY_SPEND_CAP) break;   // the highest multiplier that can be paid for (x1 is free)
       cost = MULT_COST[used]; mult = o.keepMult ? row.mult : m;   // a round with AI seats (m = 1) keeps the multiplier the player chose
-      gain = xpClear(o.song, o.d, o.acc, used, half); base = xpClear(o.song, o.d, o.acc, 1, half); secs = playSecs(o.song, o.d);
+      whole = half < 1 && cost > L.nat;                       // 1.1.6: a run that takes light the player paid for (bought, or handed out by the pass) is never halved. Natural light is always used up first, so this is a run whose cost the natural pool does not cover
+      const h = whole ? 1 : half;
+      gain = xpClear(o.song, o.d, o.acc, used, h); base = xpClear(o.song, o.d, o.acc, 1, h); secs = playSecs(o.song, o.d);
       if (from.lv === 1) { gain = Math.max(gain, needAt(1) - row.xp); if (used === 1) base = gain; }   // the first clear lifts a level-1 player to level 2 (at least): a short, low-accuracy clear still gets there
     } else if (kind === 'duel') {                              // a duel round the server judged: x2..x3.5, no light spent
       gain = base = xpClear(o.song, o.d, o.acc, o.mult, half); secs = playSecs(o.song, o.d);
@@ -163,7 +165,7 @@ export async function settle(db, ph, pid, now, o) {
     }
     const to = levelOf(n.xp), ups = []; for (let k = from.lv + 1; k <= to.lv && ups.length < 200; k++) ups.push(k);
     const next = { ...row, ...n, mult };
-    const res = { ...lvState(next, now), gain, base, used, cost, from: { lv: from.lv, cur: from.cur, need: from.need }, ups, rewards: rewardIds(from.lv, to.lv) };
+    const res = { ...lvState(next, now), gain, base, used, cost, ...(whole ? { whole: true } : {}), from: { lv: from.lv, cur: from.cur, need: from.need }, ups, rewards: rewardIds(from.lv, to.lv) };
     if (kind === 'quit') return res;                           // nothing to write
     const w = await db.prepare(`UPDATE prog SET xp = ?2, nat = ?3, nts = ?4, sub = ?5, paid = ?6, day = ?7, dsec = ?8, dspend = ?9, mult = ?10, lst = ?19, len = ?20
       WHERE ph = ?1 AND xp = ?11 AND nat = ?12 AND nts = ?13 AND sub = ?14 AND paid = ?15 AND day = ?16 AND dsec = ?17 AND dspend = ?18 AND len = ?21`)

@@ -18,6 +18,7 @@ import { CATALOG } from './catalog.js';
 import { grantStmts, sponsorSync } from './cos.js';
 import { LIGHT_PRODUCTS, lightTx } from './level.js';
 import { RENAME_PRODUCT } from './rename.js';
+import { setSync } from './sets.js';
 
 export const BUNDLE_ID = 'com.nocticat.pingponglight';
 // Apple Root CA - G3 (https://www.apple.com/certificateauthority/AppleRootCA-G3.cer), base64 of the DER file.
@@ -197,8 +198,8 @@ const srcOf = env => env === 'Sandbox' ? 'sbx' : 'iap';
 // Light (光能) products are in level.js: light.s / .m / .l go to the bought pool, every new monthly-pass transaction gives 900 to the pass pool.
 // opts: { ph (the player's key hash; looked up from pid when missing), revoke (treat every transaction as refunded: App Store notifications REFUND / REVOKE), reverse (REFUND_REVERSED: give light back) }
 export async function iapProcess(db, root, pid, list, now = Date.now(), opts = {}) {
-  const out = []; let ph = opts.ph || null;
-  for (const jws of list) {
+  const out = [], touched = new Set(); let ph = opts.ph || null;   // touched: the players whose cosmetics changed (sets.js counts again at the end)
+  try { for (const jws of list) {
     const v = await verifyJws(jws, root, now);
     if (!v.ok) { out.push({ status: 'bad', err: v.why }); continue; }
     const t = v.payload, light = LIGHT_PRODUCTS[t.productId], item = PRODUCTS[t.productId], rename = t.productId === RENAME_PRODUCT, tx = typeof t.transactionId === 'string' ? t.transactionId : t.transactionId != null ? String(t.transactionId) : '';
@@ -230,6 +231,7 @@ export async function iapProcess(db, root, pid, list, now = Date.now(), opts = {
       if (was > 0) for (const c of ['avatar', 'plate', 'title'])   // the one who lost it stops wearing it (unless it is still theirs another way)
         st.push(db.prepare(`UPDATE players SET ${c} = '' WHERE id = ?1 AND ${c} <> '' AND NOT EXISTS (SELECT 1 FROM ents e WHERE e.pid = players.id AND e.item = players.${c})`).bind(was));
       st.push(...grantStmts(db, pid, [item], src, tx, now));   // also repairs rows that were never written
+      touched.add(pid); if (was > 0) touched.add(was);
       await db.batch(st);
       out.push({ ...r, status: 'moved' }); continue;
     }
@@ -239,13 +241,16 @@ export async function iapProcess(db, root, pid, list, now = Date.now(), opts = {
       if (revoked) { out.push({ ...r, status: 'revoked' }); continue; }   // a refund seen first: nothing was ever given
     } else if (revoked && !known.revoked) {
       await db.batch([db.prepare('UPDATE iaptx SET revoked = 1 WHERE txid = ?1').bind(tx), db.prepare(`DELETE FROM ents WHERE pid = ?1 AND src IN ('iap', 'sbx') AND ref = ?2`).bind(pid, tx)]);
-      if (isSponsor(item)) await sponsorSync(db, pid, now);
+      if (isSponsor(item)) await sponsorSync(db, pid, now); else touched.add(pid);
       out.push({ ...r, status: 'revoked' }); continue;
-    } else if (known.revoked || revoked) { out.push({ ...r, status: 'revoked' }); continue; }   // once refunded, always refunded (an old copy of the receipt cannot bring it back)
+    } else if (known.revoked || revoked) { if (opts.revoke) touched.add(pid); out.push({ ...r, status: 'revoked' }); continue; }   // once refunded, always refunded (an old copy of the receipt cannot bring it back)
     // give (idempotent: also repairs a purchase whose first give was cut short)
     if (isSponsor(item)) await sponsorSync(db, pid, now);
-    else await db.batch(grantStmts(db, pid, [item], src, tx, now));
+    else { await db.batch(grantStmts(db, pid, [item], src, tx, now)); touched.add(pid); }
     out.push({ ...r, status: known ? 'dup' : 'granted' });
+  }
+  } finally {   // also when a later transaction of the same request failed: what is already refunded must not leave its free items behind
+    for (const p of touched) { try { await setSync(db, p, now); } catch (e) { out.late = true; } }   // the purchase itself is in; /shop/state counts again
   }
   return out;
 }
@@ -279,8 +284,9 @@ export async function iapNotify(db, root, signedPayload, now = Date.now(), appId
   const reverse = type === 'REFUND_REVERSED';
   let note = 'ignored';
   if (!reverse || pid > 0) {
-    const r = (await iapProcess(db, root, pid, [data.signedTransactionInfo], now, reverse ? { reverse: true } : { revoke: true }))[0];
-    note = r.status;
+    const rs = await iapProcess(db, root, pid, [data.signedTransactionInfo], now, reverse ? { reverse: true } : { revoke: true });
+    if (rs.late) throw new Error('recount');   // 503: Apple sends it again, and the free items are counted then
+    note = rs[0].status;
   }
   await db.prepare('INSERT OR IGNORE INTO iapnote (uuid, ts) VALUES (?1, ?2)').bind(n.notificationUUID, now).run();
   return { ok: true, note };

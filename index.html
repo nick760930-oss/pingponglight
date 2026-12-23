@@ -126,7 +126,8 @@ button.acc,.qp button.acc{border-color:var(--ln-acc);color:var(--accent);font-we
 .sr:active{transform:none}
 .sr.on{background:rgba(124,240,255,.09)}
 .sr.on .nm{color:var(--accent)}
-.sr.lock{opacity:.45}
+.sr.lock{opacity:.45}.sr.lock.on{opacity:.85}
+.slk{margin:0;font-size:var(--f-sm);line-height:1.5;color:#ffd36b;flex-shrink:0}
 .sr .no{width:22px;flex:0 0 auto;text-align:right;font-size:var(--f-sm);color:#6f78a8;font-variant-numeric:tabular-nums}
 .sr .tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
 .sr .nm{font-size:var(--f-lg);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1079,7 +1080,7 @@ html[lang="en"] #diffs button small,html[lang="ja"] #diffs button small{letter-s
 .shPv .bx{flex-wrap:nowrap;gap:4px}
 .shIt .ctr:has(.cx-avw){min-height:62px}.shPv .bx:has(.cx-avw){min-height:80px}
 .shIt .ctr.emr{gap:3px;font-size:14px;line-height:1}
-.shPv .btns{position:sticky;bottom:0;background:linear-gradient(rgba(14,16,40,0),rgba(14,16,40,.96) 10px)}
+.shPv .btns{position:sticky;bottom:0;background:linear-gradient(rgba(14,16,40,0),rgba(14,16,40,.96) 10px);box-shadow:0 8px 0 rgba(14,16,40,.96)}   /* the shadow covers the padding below: no text shows under the buttons */
 :lang(ja),.doc{line-break:strict}   /* ja: no ー or small kana at the start of a line */
 /* v71 layout pass: lists and small screens. Text wraps instead of ending in …; the hit areas of buttons and links are not cut by their containers */
 @media (max-width:700px){
@@ -1224,6 +1225,8 @@ html[lang="en"] #lbD{grid-template-columns:1.3fr 1fr 1.1fr 1fr 1.05fr}
 @media (max-width:700px){#menu .sdet{width:280px}}
 #menu .sdet .act{gap:6px;padding-top:1px}
 #menu .sdet .act .pri,#menu .sdet .act button{min-height:34px;padding:0 14px}
+#bGo:disabled{opacity:.4;cursor:default}#bGo:disabled:active{transform:none}   /* a song still locked by the order of its constellation */
+@media (max-width:700px){#menu .sdet .act #bGo.buy,#menu .sdet .act #bTry{font-size:var(--f-md);letter-spacing:0;padding:0 8px;white-space:nowrap}}
 #menu.room #bSay{min-height:34px}
 #menu.room .selTop{gap:8px}
 #menu.room #rseats{gap:6px 5px;padding-top:6px}
@@ -1283,6 +1286,7 @@ html[lang="en"] #lbD{grid-template-columns:1.3fr 1fr 1.1fr 1fr 1.05fr}
       <div class="ttl"><h3 id="sN"></h3><div class="kicker" id="sK"></div></div>
       <div class="mt" id="sM"></div>
       <p class="tip" id="sT"></p>
+      <p class="slk" id="sLock" hidden></p>
       <div class="seg" id="diffs"></div>
       <div class="fillw" id="fillW" hidden></div>
       <div class="rnote" id="rnote"></div>
@@ -1290,7 +1294,7 @@ html[lang="en"] #lbD{grid-template-columns:1.3fr 1fr 1.1fr 1fr 1.05fr}
       <div class="bm"><div class="best" id="sB"></div>
       <div class="mini" id="sMini"></div></div>
       <div class="grow"></div>
-      <div class="act"><button id="bSay" aria-label="快速發言" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-8l-4.5 3.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M8 10.8h.01M12 10.8h.01M16 10.8h.01" stroke-width="2.6"/></svg></button><button id="bLb">排行榜</button><button class="pri" id="bGo">開始</button></div>
+      <div class="act"><button id="bSay" aria-label="快速發言" aria-haspopup="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-8l-4.5 3.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M8 10.8h.01M12 10.8h.01M16 10.8h.01" stroke-width="2.6"/></svg></button><button id="bLb">排行榜</button><button id="bTry" hidden>試玩 30 秒</button><button class="pri" id="bGo">開始</button></div>
     </div>
   </div>
   <div class="seats" id="rseats"></div>
