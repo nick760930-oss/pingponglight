@@ -3077,7 +3077,7 @@ try{const u=new URL(location.href),c=ivClean(u.searchParams.get('inv'));   // ?i
   if(u.searchParams.has('inv')){u.searchParams.delete('inv');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
 const lvpOn=()=>!$('#lvp').classList.contains('hidden');
 async function invLoad(){
-  if(!ME||INV.busy)return;INV.busy=true;
+  if(!ME||INV.busy||INV.auto)return;INV.busy=true;   // (a code is being entered: invAuto loads the page's data itself when the answer is in)
   const j=await api('/lb/inv',{pk:pkey()});INV.busy=false;
   if(j.ok&&IVCODE.test(String(j.code))){
     INV.err=false;INV.d={code:j.code,n:dInt(j.n,0,1e6),m:dInt(j.m,0,1e6),used:j.used===true,done:j.done===true};lsSet('ppl-inv-code',j.code);
@@ -3090,11 +3090,11 @@ async function invLoad(){
 async function invAuto(){   // a code that came with the link: tried once the player has a nickname; a failure is silent (the invite page shows the result)
   const c=ivClean(lsGet('ppl-inv-pend'));if(!c||!ME||INV.auto)return;
   if(ivCleared()){lsSet('ppl-inv-pend','');return}   // a player who has cleared a song cannot use a code
-  INV.auto=true;
+  INV.auto=true;const again=()=>{if(!ivOn())return;if(INV.busy)setTimeout(again,300);else invLoad()};   // the page is open: what it shows is read after the code went in, never before
   const j=await api('/lb/redeem',{pk:pkey(),code:c});INV.auto=false;
-  if(j.error==='slow'||j.error==='net'||j.error==='noname'||j._s===0||j._s>=500)return;   // try again at the next start
+  if(j.error==='slow'||j.error==='net'||j.error==='noname'||j._s===0||j._s>=500){again();return}   // try again at the next start
   lsSet('ppl-inv-pend','');lsSet('ppl-inv-res',j.ok?'ok':String(j.error||'bad'));INV.d=null;
-  ivRefresh();
+  ivRefresh();again();
 }
 function invGot(){   // my first clear finished an invitation: the effect is in the collection now
   INV.d=null;toast(TX('「同行星芒」已加入收藏'));
@@ -3154,13 +3154,20 @@ async function shareLink(url){   // the system share sheet (the app, or a browse
 // ---- challenge links: ?ch=<base64url JSON {k: song key, d: difficulty, s: score, n: name}>; only shown, never a reward ----
 var CHP=null;   // a challenge link waiting to be answered
 const b64u={enc:s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))))};
+// Anyone can write a challenge link, so a name the server would not have allowed (a web address, a long number, posing as the staff: server/src/names.js) is not shown.
+// The same rule as the download page (get.js chName).
+function chFake(n){
+  const c=n.normalize('NFKC'),f=c.replace(/[\s._\-\u2010-\u2015\u2022\u30fb\u00b7|*~!()\[\]{}\u3008-\u3011\u3014-\u301b]/g,'');
+  return /[\/]|www\.|[a-z0-9-][.\u3002][a-z]{2,}|\d{8,}/i.test(c)||/\d{8,}/.test(f)||/(^|[^a-z])(apple|staff)([^a-z]|$)/i.test(c)
+    ||/官方|官網|官网|管理[員员者人]|客服|[開开][發发]者|系[統统]|公告|公式|運営|サポート|スタッフ|admin|official|support|moderator|pingpong/i.test(f);
+}
 function chDecode(c){
   try{
     if(typeof c!=='string'||c.length>600||!/^[A-Za-z0-9_-]+$/.test(c))return null;
     const o=JSON.parse(b64u.dec(c));
     if(!o||typeof o!=='object'||!dKey(o.k)||songIdx(o.k)<0||!Number.isInteger(o.d)||o.d<0||o.d>=DIFFS.length||!Number.isInteger(o.s)||o.s<1||o.s>999999999)return null;
     const f=fixDi(songIdx(o.k));if(f!=null&&f!==o.d)return null;   // a reward song is played at its own level only: a link with another level is ignored
-    return{k:o.k,d:o.d,s:o.s,n:dName(o.n)||TX('玩家')};
+    const n=typeof o.n==='string'?dName(o.n):'';return{k:o.k,d:o.d,s:o.s,n:n&&!chFake(n)?n:TX('玩家')};
   }catch(e){return null}
 }
 try{const u=new URL(location.href),c=u.searchParams.get('ch');
@@ -4079,30 +4086,33 @@ try{const cap=window.Capacitor;if(APP&&PF==='ios'){
    A shared link (?room= / ?fc= / ?inv= / ?ch=) tapped on an iPhone with the app opens the app instead of the download page. The page takes the address here
    (PPLLink.takeOpened: once) and does what the address did on the web version: fills in the code, or shows the challenge card. Nothing is joined, sent or played by itself.
    While something is running (a run, its result, a room, the tutorial, a payment) the link waits, with a toast, until that has ended. */
-const LK={q:null,t:0,on:false};
-const lkBusy=()=>busyNow()||st==='done'||st==='over'||mode==='tut'||mode==='try'||mode==='duel'||!!CHW||!!(SP&&SP.on)||!!(RSEL&&RSEL.on)||!!DU.ws||!!DU.matching||busyN>0
-  ||['#end','#cal','#agDlg','#cfDlg','#nick'].some(q=>!$(q).classList.contains('hidden'));   // (the lobby itself is not busy: a friend's room code often arrives while waiting there)
-function lkRead(url){   // only this site's two addresses, and only one of the four things it can carry; anything else is null (the app has simply been opened)
+const LK={q:null,t:0,on:false},LK_TX=TX('已收到連結，將於目前的畫面結束後開啟。');
+const lkBusy=()=>busyNow()||st==='done'||st==='over'||mode==='tut'||mode==='try'||mode==='duel'||!!CHW||!!(SP&&SP.on)||!!(RSEL&&RSEL.on)||!!DU.ws||!!DU.matching||!!DU.creating||busyN>0
+  ||['#end','#cal','#agDlg','#cfDlg','#nick','#shDlg','#bugv'].some(q=>!$(q).classList.contains('hidden'));   // (the lobby itself is not busy: a friend's room code often arrives while waiting there)
+function lkRead(url){   // only this site's two addresses, and only one of the four things it can carry (a room link: also the invitation code); anything else is null (the app has simply been opened)
   let u;try{u=new URL(url)}catch(e){return null}
   if(typeof url!=='string'||url.length>1000||u.protocol!=='https:'||u.host!==new URL(SITE).host||!/^\/(get)?$/.test(u.pathname))return null;
   const q=u.searchParams,cl=k=>(q.get(k)||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(PUSH_ROOM.test(cl('room')))return{k:'room',v:cl('room')};
+  if(PUSH_ROOM.test(cl('room')))return{k:'room',v:cl('room'),inv:ivClean(q.get('inv'))};   // a room link carries the host's invitation code as well
   if(cl('fc').length===8)return{k:'fc',v:cl('fc')};
   if(ivClean(q.get('inv')))return{k:'inv',v:ivClean(q.get('inv'))};
   const o=q.get('ch')?chDecode(q.get('ch')):null;return o?{k:'ch',v:o}:null;
 }
 function lkOpened(){capCall('PPLLink','takeOpened',{}).then(r=>{if(r&&typeof r.url==='string')lkGot(r.url)}).catch(()=>{})}   // (an app without the native plugin: nothing)
 function lkGot(url){
-  const q=lkRead(url);if(!q||UPD)return;
+  const q=lkRead(url);if(!q||UPD||(q.k==='room'&&DU.ws&&DU.code===q.v))return;   // (already in that room)
   LK.q=q;LK.t=Date.now();
-  if(lkBusy())toast(TX('已收到連結，將於目前的畫面結束後開啟。'));else lkRun();
+  if(!lkBusy()){lkRun();return}
+  toast(LK_TX);if($('#invT').dataset.k==='note')$('#invT').hidden=false;   // toasts stay hidden during a run, but the player has just come back from another app (the run is paused): without a word the link would seem dead
 }
 function lkRun(){   // also tried again every second while a link waits
   const q=LK.q;if(!q||UPD||lkBusy())return;
-  LK.q=null;if(Date.now()-LK.t>1800000&&q.k==='room')return;   // a room lives 30 minutes at most without players
-  $('#set').classList.add('hidden');$('#chv').classList.add('hidden');$('#duel').classList.add('hidden');if(st!=='home'||$('#home').classList.contains('hidden'))showHome();
+  LK.q=null;if($('#invT').dataset.k==='note'&&$('#invA').textContent===LK_TX)$('#invT').hidden=true;   // it opens now: the "will open" note is over
+  if(Date.now()-LK.t>1800000&&q.k==='room')return;   // a room lives 30 minutes at most without players
+  if(!$('#duel').classList.contains('hidden')){clearInterval(DU.roomsIv);mpRestore();$('#duel').classList.add('hidden')}
+  dmClose();aiClose();lvUpClose();for(const i of['#fcl','#set','#chv'])$(i).classList.add('hidden');showHome();   // everything that could lie over the page the link opens
   if(q.k==='ch'){CHP=q.v;chOpen();return}
-  if(q.k==='room'){DU.pend=q.v;duelOpen();if(ME){$('#dCode').value=DU.pend;DU.pend=''}return}   // the code is filled in; joining is the player's tap
+  if(q.k==='room'){if(q.inv&&!ivCleared()){lsSet('ppl-inv-pend',q.inv);if(ME)invAuto()}DU.pend=q.v;duelOpen();if(ME){$('#dCode').value=DU.pend;DU.pend=''}return}   // the code is filled in; joining is the player's tap
   if(q.k==='fc'){FD.pend=q.v;frOpen();return}   // the same: filled in, sent by the player
   if(ivCleared()){toast(TX('邀請碼限尚未通關任何曲目的新玩家使用。'));return}
   lsSet('ppl-inv-pend',q.v);if(ME){invAuto();ivOpen()}else nickOpen('set',ivOpen);   // entered by itself once there is a nickname; the invitation page shows the result
@@ -4832,7 +4842,8 @@ function shareImg(noIcon){
   if(S.rank)x.fillStyle=S.ink;else{const lg=x.createLinearGradient(70,0,560,0);lg.addColorStop(0,'#7cf0ff');lg.addColorStop(.5,'#b794ff');lg.addColorStop(1,'#ff8fd1');x.fillStyle=lg}
   x.font='800 64px '+F;x.fillText('PingPongLight',70,120);
   const lab=PPLI18N.lang==='ja'?r.label.replace(/ · 『/g,' ·『').replace(/』 · /g,'』· '):r.label;   // 『 』 carry their own side space: ステージ5 ·『蛍の光』· ノーマル
-  x.fillStyle=S.ink;x.font='700 40px '+F;x.fillText(lab,70,205,680);
+  x.fillStyle=S.ink;x.font='700 40px '+F;{const w=x.measureText(lab).width;if(w>680)x.font='700 '+Math.max(26,Math.floor(40*680/w))+'px '+F}   // a long name: smaller letters first, squeezed only when that is not enough
+  x.fillText(lab,70,205,680);
   x.font='800 86px '+F;x.fillText(r.score.toLocaleString(),70,322);
   x.fillStyle=S.sub;x.font='500 32px '+F;x.fillText(TX('精準度 {acc}・最高連擊 {combo}',{acc:pct(r.bp),combo:r.maxCombo}),70,384);
   const ic=!noIcon&&SHIC.complete&&SHIC.naturalWidth>0,tx=ic?184:70;   // no icon (not loaded): the two lines start at the left edge
