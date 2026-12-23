@@ -4784,29 +4784,36 @@ $('#calP').onclick=()=>{SET.lat=Math.round(latS()*1000)+10;saveSet();syncSet()};
 function closeCal(){calClicks=[];$('#cal').classList.add('hidden');syncSet();$('#set').classList.remove('hidden')}
 $('#calC').onclick=closeCal;
 $('#cal').addEventListener('click',e=>{if(e.target.id==='cal')closeCal()});
-/* ---- share result image ---- */
-function shareImg(){
+/* ---- share result image: the equipped share-card frame (cosmetics.js shareGround), and where to get the game ---- */
+const SHIC=new Image();SHIC.src='icon-192.png';   // the app icon on the download line, loaded before anyone shares
+function shareImg(noIcon){
   const r=lastRes;if(!r)return null;
   const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');
-  const g=x.createLinearGradient(0,0,1200,630);g.addColorStop(0,'#10173a');g.addColorStop(1,'#04050d');x.fillStyle=g;x.fillRect(0,0,1200,630);
-  const b=x.createRadialGradient(950,315,0,950,315,420);b.addColorStop(0,'rgba(124,240,255,.18)');b.addColorStop(1,'transparent');x.fillStyle=b;x.fillRect(0,0,1200,630);
-  const lg=x.createLinearGradient(70,0,560,0);lg.addColorStop(0,'#7cf0ff');lg.addColorStop(.5,'#b794ff');lg.addColorStop(1,'#ff8fd1');
+  const eq=COS&&COS.state.eq.share;let S={ink:'#e8ecff',sub:'#b9c1ea',dim:'#8a93c0'};
+  if(COS)S=COS.shareGround(x,eq);else{x.fillStyle='#0a0f26';x.fillRect(0,0,1200,630)}
   const F=PPLI18N.lang==='zh'?'"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif':FF;
-  x.fillStyle=lg;x.font='800 64px '+F;x.fillText('PingPongLight',70,120);
+  if(S.rank)x.fillStyle=S.ink;else{const lg=x.createLinearGradient(70,0,560,0);lg.addColorStop(0,'#7cf0ff');lg.addColorStop(.5,'#b794ff');lg.addColorStop(1,'#ff8fd1');x.fillStyle=lg}
+  x.font='800 64px '+F;x.fillText('PingPongLight',70,120);
   const lab=PPLI18N.lang==='ja'?r.label.replace(/ · 『/g,' ·『').replace(/』 · /g,'』· '):r.label;   // 『 』 carry their own side space: ステージ5 ·『蛍の光』· ノーマル
-  x.fillStyle='#e8ecff';x.font='700 40px '+F;x.fillText(lab,70,210,700);
-  x.font='800 86px '+F;x.fillText(r.score.toLocaleString(),70,340);
-  x.fillStyle='#b9c1ea';x.font='500 32px '+F;x.fillText(TX('精準度 {acc}・最高連擊 {combo}',{acc:pct(r.bp),combo:r.maxCombo}),70,410);
-  x.fillStyle='#8a93c0';x.font='400 26px '+F;x.fillText(new URL(SITE).host+' '+new Date().toLocaleDateString(PPLI18N.locale),70,560);
-  x.textAlign='center';x.shadowColor=RANK_COL[r.rank];x.shadowBlur=40;
-  if(r.rank==='SSS'){const pg=x.createLinearGradient(700,0,1200,0);pg.addColorStop(0,'#ffe8a8');pg.addColorStop(.35,'#ffffff');pg.addColorStop(.65,'#ffe8a8');pg.addColorStop(1,'#ffd36b');x.fillStyle='#ffe8a8';x.font='800 190px '+F;x.fillText(r.rank,950,390);x.shadowBlur=0;x.fillStyle=pg}else x.fillStyle=RANK_COL[r.rank];
-  x.font='800 '+(r.rank.length===3?190:r.rank.length===2?250:300)+'px '+F;x.fillText(r.rank,950,r.rank.length===3?390:420);
+  x.fillStyle=S.ink;x.font='700 40px '+F;x.fillText(lab,70,205,680);
+  x.font='800 86px '+F;x.fillText(r.score.toLocaleString(),70,322);
+  x.fillStyle=S.sub;x.font='500 32px '+F;x.fillText(TX('精準度 {acc}・最高連擊 {combo}',{acc:pct(r.bp),combo:r.maxCombo}),70,384);
+  const ic=!noIcon&&SHIC.complete&&SHIC.naturalWidth>0,tx=ic?184:70;   // no icon (not loaded): the two lines start at the left edge
+  if(ic){x.save();rr(x,70,470,92,92,21);x.clip();x.drawImage(SHIC,70,470,92,92);x.restore()}
+  x.fillStyle=S.ink;x.font='700 31px '+F;x.fillText(TX('在 App Store 搜尋「PingPongLight」'),tx,509,590);
+  x.fillStyle=S.dim;x.font='400 25px '+F;x.fillText(TX('iPhone 與 iPad 免費下載'),tx,549,590);
+  x.textAlign='right';x.fillText(new Date().toLocaleDateString(PPLI18N.locale),1130,549);
+  const n=r.rank.length,y=n===3?390:420,rc=S.rank||RANK_COL[r.rank];
+  x.textAlign='center';x.font='800 '+(n===3?190:n===2?250:300)+'px '+F;if(!S.rank){x.shadowColor=rc;x.shadowBlur=40}
+  x.fillStyle=rc;x.fillText(r.rank,950,y);
+  if(r.rank==='SSS'&&!S.rank){const pg=x.createLinearGradient(700,0,1200,0);pg.addColorStop(0,'#ffe8a8');pg.addColorStop(.35,'#ffffff');pg.addColorStop(.65,'#ffe8a8');pg.addColorStop(1,'#ffd36b');x.shadowBlur=0;x.fillStyle=pg;x.fillText(r.rank,950,y)}
   return c;
 }
 $('#bShare').onclick=()=>{
-  const c=shareImg();if(!c)return;evA('share');
-  const text=TX('我在 PingPongLight {label} 拿到 {rank}（{score} 分）',{label:lastRes.label,rank:lastRes.rank,score:lastRes.score.toLocaleString()});
-  if(APP){const data=c.toDataURL('image/png').split(',')[1];   // the app: save to the cache folder, then the system share sheet
+  let c=shareImg();if(!c)return;evA('share');
+  const text=TX('我在 PingPongLight {label} 拿到 {rank}（{score} 分）',{label:lastRes.label,rank:lastRes.rank,score:lastRes.score.toLocaleString()})+' '+APP_STORE_URL;   // the link travels in the text: with a picture, many apps drop a separate url
+  let url;try{url=c.toDataURL('image/png')}catch(e){c=shareImg(true);url=c.toDataURL('image/png')}   // a web view that will not export a picture with an image in it: once more without the icon
+  if(APP){const data=url.split(',')[1];   // the app: save to the cache folder, then the system share sheet
     capCall('Filesystem','writeFile',{path:'pingponglight-result.png',data,directory:'CACHE'}).then(r=>capCall('Share','share',{title:'PingPongLight',text,files:[r.uri]})).catch(()=>{});return}
   c.toBlob(bl=>{
     if(!bl)return;

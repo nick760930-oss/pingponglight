@@ -1201,8 +1201,50 @@ const SEATS={'plate.glow':['#3fd8ff','rgba(124,240,255,.14)'],'plate.neonflow':[
  'plate.ink':['#cfc6b0','rgba(236,229,214,.14)'],'plate.orbit':['#c9b6ff','rgba(201,182,255,.14)'],'plate.immortal':['#f6e7b4','rgba(246,231,180,.15)'],
  'plate.lv20':['#c9b6ff','rgba(201,182,255,.14)'],'plate.lv40':['#c9a35a','rgba(90,64,32,.5)'],'plate.lv60':['#ffd36b','rgba(255,211,107,.16)'],'plate.lv80':['#7a5a2a','rgba(217,199,154,.3)']};
 function seatStyle(plateId){const s=SEATS[plateId];return s?'border-color:'+s[0]+';background:'+s[1]+(s[2]?';border-radius:'+s[2]:''):''}
+// ---- share-card frames on the real result picture (game.js shareImg, 1200 x 630): ground, text colours and a small motif for each ----
+const SHST={
+ 'share.basic':{bg:['#10173a','#04050d'],glow:'rgba(124,240,255,.18)',ink:'#e8ecff',sub:'#b9c1ea',dim:'#8a93c0'},
+ 'share.aurora':{bg:['#03221a','#032a3a'],glow:'rgba(143,227,136,.20)',ink:'#e8ffe8',sub:'#b5dcc6',dim:'#8fb8a8'},
+ 'share.sakura':{bg:['#3b1838','#1a0c2a'],glow:'rgba(255,159,208,.22)',ink:'#ffe8f4',sub:'#e6bcd4',dim:'#c297b4'},
+ 'share.ink':{bg:['#ece5d6','#ece5d6'],glow:'rgba(0,0,0,0)',ink:'#1a1a1a',sub:'#3d3a35',dim:'#5e594f',rank:'#a02020'},   // paper: dark text, one red rank, no glow
+ 'share.gold':{bg:['#1a1306','#0a0710'],glow:'rgba(255,211,107,.20)',ink:'#ffe8a8',sub:'#dcc48a',dim:'#b19c68'}};
+const shr=i=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};   // the same scatter in every picture
+const shBox=(x,m,r)=>{const e=1200-m,b=630-m;x.beginPath();x.moveTo(m+r,m);x.arcTo(e,m,e,b,r);x.arcTo(e,b,m,b,r);x.arcTo(m,b,m,m,r);x.arcTo(m,m,e,m,r);x.closePath()};   // (no roundRect: iOS 15 does not have it)
+const SHMO={
+ 'share.basic'(x){x.strokeStyle='rgba(63,216,255,.75)';x.lineWidth=2;shBox(x,20,28);x.stroke()},
+ 'share.aurora'(x){
+  x.save();x.globalCompositeOperation='lighter';
+  [[70,'143,227,136',.30,0],[120,'63,216,255',.24,1.7],[165,'143,227,136',.16,3.1]].forEach(([y0,c,a,p])=>{
+   for(let i=0;i<=1200;i+=4){const y=y0+Math.sin(i/170+p)*34+Math.sin(i/67+p*2)*10,h=150+60*Math.sin(i/110+p),g=x.createLinearGradient(0,y-h*.35,0,y+h*.65);
+    const k=a*(.45+.55*Math.abs(Math.sin(i/95+p)))*(.35+.65*Math.min(1,Math.max(0,(i-260)/500)));
+    g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.42,`rgba(${c},${k})`);g.addColorStop(1,`rgba(${c},0)`);x.fillStyle=g;x.fillRect(i,y-h*.35,4,h)}});
+  for(let i=0;i<46;i++){x.fillStyle=`rgba(232,255,232,${.2+.5*shr(i+9)})`;x.beginPath();x.arc(shr(i)*1200,shr(i+50)*630,.8+shr(i+99)*1.2,0,7);x.fill()}
+  x.restore();x.strokeStyle='#8fe388';x.lineWidth=5;shBox(x,20,28);x.stroke()},
+ 'share.sakura'(x){
+  const petal=(px,py,s,r,a)=>{x.save();x.translate(px,py);x.rotate(r);x.globalAlpha=a;const g=x.createLinearGradient(0,-s,0,s);g.addColorStop(0,'#ffe3f0');g.addColorStop(1,'#ff9fd0');x.fillStyle=g;x.beginPath();x.moveTo(0,s);x.bezierCurveTo(-s*.95,s*.35,-s*.75,-s*.8,-s*.2,-s);x.lineTo(0,-s*.72);x.lineTo(s*.2,-s);x.bezierCurveTo(s*.75,-s*.8,s*.95,s*.35,0,s);x.fill();x.restore()};
+  const flower=(px,py,s,r)=>{for(let i=0;i<5;i++){const a=r+i*Math.PI*2/5;petal(px+Math.cos(a)*s*.95,py+Math.sin(a)*s*.95,s,a+Math.PI/2,.95)}x.fillStyle='#ffd36b';for(let i=0;i<7;i++){const a=i*.9;x.beginPath();x.arc(px+Math.cos(a)*s*.28,py+Math.sin(a)*s*.28,s*.07,0,7);x.fill()}};
+  x.strokeStyle='#ff9fd0';x.lineWidth=5;shBox(x,20,28);x.stroke();
+  x.save();x.strokeStyle='#8a4a6e';x.lineCap='round';x.lineWidth=9;x.beginPath();x.moveTo(1200,46);x.quadraticCurveTo(1090,52,985,96);x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(1105,58);x.quadraticCurveTo(1080,110,1096,150);x.stroke();x.restore();
+  flower(990,92,25,.2);flower(1058,70,29,.8);flower(1090,148,23,.5);flower(1128,82,26,1.4);
+  for(let i=0;i<20;i++)petal(640+shr(i)*530,150+shr(i+30)*440,7+shr(i+60)*8,shr(i+90)*6.3,.35+.45*shr(i+120))},
+ 'share.ink'(x){
+  for(let i=0;i<900;i++){x.fillStyle=`rgba(90,70,40,${.03+.05*shr(i)})`;x.fillRect(shr(i+7)*1200,shr(i+3)*630,1+shr(i+5)*2,1)}
+  const hill=(y,a,amp,p,f)=>{const g=x.createLinearGradient(0,y-amp,0,630);g.addColorStop(0,`rgba(26,26,26,${a})`);g.addColorStop(f,'rgba(26,26,26,0)');x.fillStyle=g;x.beginPath();x.moveTo(520,630);for(let i=520;i<=1200;i+=6){const e=Math.min(1,(i-520)/260);x.lineTo(i,630-(630-(y-amp*(.5+.5*Math.sin(i/120+p))*(.7+.3*Math.sin(i/47+p*2))))*e)}x.lineTo(1200,630);x.fill()};
+  x.save();shBox(x,29,6);x.clip();hill(500,.20,130,1.2,.62);hill(545,.30,100,3.4,.6);hill(590,.42,70,.4,.8);x.restore();
+  x.strokeStyle='#1a1a1a';x.lineWidth=5;shBox(x,18,10);x.stroke();x.lineWidth=2;shBox(x,29,6);x.stroke()},
+ 'share.gold'(x){
+  const P=[[640,90],[735,150],[850,96],[965,132],[1060,84],[1130,170],[1135,436],[1080,498],[985,470],[880,506]],line=Q=>{x.beginPath();Q.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()};
+  x.strokeStyle='rgba(255,211,107,.42)';x.lineWidth=2;line(P.slice(0,6));line(P.slice(6));
+  P.forEach(([a,b],i)=>{const s=9+5*shr(i);x.save();x.shadowColor='#ffd36b';x.shadowBlur=18;x.fillStyle='#ffe8a8';x.beginPath();for(let k=0;k<8;k++){const q=k*Math.PI/4,d=k%2?s*.32:s;x.lineTo(a+Math.cos(q)*d,b+Math.sin(q)*d)}x.fill();x.restore()});
+  for(let i=0;i<70;i++){x.fillStyle=`rgba(255,226,150,${.12+.4*shr(i+4)})`;x.beginPath();x.arc(shr(i)*1200,shr(i+70)*630,.7+shr(i+33)*1.3,0,7);x.fill()}
+  const g=x.createLinearGradient(0,0,1200,630);g.addColorStop(0,'#fff0c0');g.addColorStop(.3,'#ffd36b');g.addColorStop(.55,'#b8842a');g.addColorStop(.8,'#ffd36b');g.addColorStop(1,'#fff0c0');x.strokeStyle=g;x.lineWidth=7;shBox(x,20,28);x.stroke();x.lineWidth=1.5;shBox(x,33,19);x.stroke()}};
+function shareGround(x,id){   // paints the ground of the frame `id` (an unknown one: the basic frame) and returns its text colours
+ const k=Object.prototype.hasOwnProperty.call(SHST,id)?id:'share.basic',s=SHST[k],g=x.createLinearGradient(0,0,1200,630),b=x.createRadialGradient(950,315,0,950,315,420);
+ g.addColorStop(0,s.bg[0]);g.addColorStop(1,s.bg[1]);x.fillStyle=g;x.fillRect(0,0,1200,630);b.addColorStop(0,s.glow);b.addColorStop(1,'transparent');x.fillStyle=b;x.fillRect(0,0,1200,630);
+ x.save();SHMO[k](x);x.restore();return s;
+}
 const tierOfCombo=c=>c>=100?6:c>=75?5:c>=50?4:c>=35?3:c>=20?2:c>=10?1:0;
-return{seatStyle,tierOfCombo,items,byId,cats:CATS,slots:SLOTS,defaults:DEFAULTS,state,pfx:PFX,look,resolve,bump,ownedItem,equipOne,equipTheme,themeSlots,keepOf,setKeep,comboCols,howText,achName,grants,previewT,
+return{seatStyle,shareGround,tierOfCombo,items,byId,cats:CATS,slots:SLOTS,defaults:DEFAULTS,state,pfx:PFX,look,resolve,bump,ownedItem,equipOne,equipTheme,themeSlots,keepOf,setKeep,comboCols,howText,achName,grants,previewT,
   scene,step,mini,miniStep,thumb,avDraw,avURL,avSpec,avHTML,plateHTML,nameHTML,titleHTML,esc,emo,hsl2hex,hexA,TIERS,
   draw:{BG,ORB,TRAIL,hit,drawP,frame,frameC,TAU,glow,rnd},cons:CONS,
   summary(){const c={};for(const it of items)c[it.cat]=(c[it.cat]||0)+1;return{total:items.length,byCat:c}}};

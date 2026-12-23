@@ -1535,7 +1535,7 @@
    "id": "選曲",
    "at": [
     "game.js:2241",
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
@@ -2108,7 +2108,7 @@
     "game.js:2787",
     "game.js:4113",
     "game.js:4239",
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
@@ -3314,8 +3314,8 @@
    "at": [
     "game.js:3683",
     "game.js:4269",
-    "game.js:4855",
-    "game.js:4867"
+    "game.js:4862",
+    "game.js:4874"
    ]
   },
   {
@@ -4758,251 +4758,263 @@
   {
    "id": "精準度 {acc}・最高連擊 {combo}",
    "at": [
-    "game.js:4799"
+    "game.js:4800"
+   ]
+  },
+  {
+   "id": "在 App Store 搜尋「PingPongLight」",
+   "at": [
+    "game.js:4803"
+   ]
+  },
+  {
+   "id": "iPhone 與 iPad 免費下載",
+   "at": [
+    "game.js:4804"
    ]
   },
   {
    "id": "我在 PingPongLight {label} 拿到 {rank}（{score} 分）",
    "at": [
-    "game.js:4808"
+    "game.js:4814"
    ]
   },
   {
    "id": "遊戲錯誤",
    "at": [
-    "game.js:4822"
+    "game.js:4829"
    ]
   },
   {
    "id": "畫面異常",
    "at": [
-    "game.js:4822"
+    "game.js:4829"
    ]
   },
   {
    "id": "聲音／節奏不準",
    "at": [
-    "game.js:4822"
+    "game.js:4829"
    ]
   },
   {
    "id": "連線／對戰",
    "at": [
-    "game.js:4822"
+    "game.js:4829"
    ]
   },
   {
    "id": "好友／訊息",
    "at": [
-    "game.js:4822"
+    "game.js:4829"
    ]
   },
   {
    "id": "建議",
    "at": [
-    "game.js:4822"
+    "game.js:4829"
    ]
   },
   {
    "id": "其他",
    "at": [
-    "game.js:4822",
-    "game.js:4846"
+    "game.js:4829",
+    "game.js:4853"
    ]
   },
   {
    "id": "移除第 {n} 張圖片",
    "at": [
-    "game.js:4844"
+    "game.js:4851"
    ]
   },
   {
    "id": "處理圖片中⋯",
    "at": [
-    "game.js:4845"
+    "game.js:4852"
    ]
   },
   {
    "id": "加入圖片",
    "at": [
-    "game.js:4845"
+    "game.js:4852"
    ]
   },
   {
    "id": "暱稱 {name}",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "未設定暱稱",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "版本 {v}",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "（App）",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "（網頁）",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "裝置 {dev}（含瀏覽器與系統版本）",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "畫面 {scr}、像素比 {dpr}、安全邊距 {sa}",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "框{w}",
    "at": [
-    "game.js:4846"
+    "game.js:4853"
    ]
   },
   {
    "id": "語言 {lang}",
    "at": [
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
    "id": "目前畫面 {st}",
    "at": [
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
    "id": "主畫面",
    "at": [
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
    "id": "準備開始",
    "at": [
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
    "id": "結算",
    "at": [
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
    "id": "延遲補償 {lat}",
    "at": [
-    "game.js:4847"
+    "game.js:4854"
    ]
   },
   {
    "id": "最近遊玩：{song}／{d}",
    "at": [
-    "game.js:4848"
+    "game.js:4855"
    ]
   },
   {
    "id": "最近錯誤訊息：{err}",
    "at": [
-    "game.js:4848"
+    "game.js:4855"
    ]
   },
   {
    "id": "我們會看每一則回報，但不會逐一回覆",
    "at": [
-    "game.js:4855",
+    "game.js:4862",
     "index.html:1404"
    ]
   },
   {
    "id": "請寫一點說明，或加入至少一張圖片",
    "at": [
-    "game.js:4866",
-    "game.js:4873"
+    "game.js:4873",
+    "game.js:4880"
    ]
   },
   {
    "id": "已送出回報，感謝您的協助。",
    "at": [
-    "game.js:4870",
-    "game.js:4871"
+    "game.js:4877",
+    "game.js:4878"
    ]
   },
   {
    "id": "今天已送出 5 則回報，請明天再試",
    "at": [
-    "game.js:4872"
+    "game.js:4879"
    ]
   },
   {
    "id": "操作太頻繁，請稍後再試",
    "at": [
-    "game.js:4872"
+    "game.js:4879"
    ]
   },
   {
    "id": "有圖片無法使用，請換一張再試",
    "at": [
-    "game.js:4872"
+    "game.js:4879"
    ]
   },
   {
    "id": "圖片太大，請減少張數再試",
    "at": [
-    "game.js:4872"
+    "game.js:4879"
    ]
   },
   {
    "id": "回報的圖片空間暫時滿了，請移除圖片、僅送文字",
    "at": [
-    "game.js:4873"
+    "game.js:4880"
    ]
   },
   {
    "id": "今天的回報太多了，請明天再試",
    "at": [
-    "game.js:4873"
+    "game.js:4880"
    ]
   },
   {
    "id": "回報內容有誤，請重新開啟遊戲再試",
    "at": [
-    "game.js:4874"
+    "game.js:4881"
    ]
   },
   {
    "id": "儲存失敗，內容已保留，請稍後再試",
    "at": [
-    "game.js:4874"
+    "game.js:4881"
    ]
   },
   {
    "id": "目前無法連線，內容已保留，請稍後再試",
    "at": [
-    "game.js:4875"
+    "game.js:4882"
    ]
   },
   {
    "id": "有 {n} 張圖片無法讀取，請換一張（JPG 或 PNG）",
    "at": [
-    "game.js:4892"
+    "game.js:4899"
    ]
   },
   {
