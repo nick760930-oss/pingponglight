@@ -403,7 +403,7 @@ function tick(when,vol){
 }
 // timing error (seconds, negative = early) -> detune in cents: early = flat, late = sharp
 function centsOf(e){const a=Math.abs(e);return a<.035?0:Math.sign(e)*Math.min(18,(a-.035)/.115*18)}   // subtle: the tune must stay pleasant
-const pitchTxt=c=>Math.abs(c)<6?TX('音準正確'):(c<0?'♭ ':'♯ ')+Math.abs(Math.round(c))+'¢';
+const pitchTxt=c=>Math.abs(c)<6?'':c<0?' ♭':' ♯';   // beside the points: only when the note is off, flat or sharp
 
 /* ================= songs ================= */
 const SD=window.SONGDATA||{};
@@ -525,7 +525,9 @@ let balls=[],bumps=[],items=[],rings=[],floats=[],parts=[],aims=[],missCount=0,r
 let arcC=null,arcPid=-1,arcLast='',TAINT=false,pbF=null,pbE=null,failTi=-1;   // pbF / pbE: test hooks only (__pb.T.onFrame / T.err): a function run after every frame, a forced timing error for a tap. TAINT: a test hook (__pb.T) or a script's pointer was used this page load: the runs stay off the leaderboard. failTi: the beat of the ball whose miss ended the run (with several balls it can be past resolved)
 //   // star arc (a perfect hit followed by a quick up / down slide, see arcStart): the candidate waiting for the slide, and the pointer that made the hit
 const ARC_MS=120;
-let shake=0,flash={a:0,hue:0},easeT=0,starT=0,shield=0,rangeT=0,rangeMul=1,edgeGlow=[0,0,0,0],edgeHue=[0,0,0,0],spawnT=4,itemT=8;
+// 1.1.7: SDT = the dots the hits leave ([beat, time]); sdC = their picture, sdK its layout, sdN how many are in it; GA = the gathering after the last beat, gaW = when it may start; cb* = the combo number in the field
+let SDT=[],sdC=null,sdK='',sdN=0,sdLo=127,sdHi=0,GA=null,gaW=0,cbL=0,cbN=0,cbT=-9,cbO=-9,cbM=null;const CB_MIN=10;
+let shake=0,flash={a:0,hue:0},lineFx=[],easeT=0,starT=0,shield=0,rangeT=0,rangeMul=1,edgeGlow=[0,0,0,0],edgeHue=[0,0,0,0],spawnT=4,itemT=8;
 const LEADIN=2.6,CPN=25;
 // Difficulties. The index is what records, the leaderboard and duels store, so 0-2 keep their old meaning and new ones are added
 // at the end; DORD is the order shown to players and LVL the rank of each (0 = easiest) used for star colours.
@@ -541,10 +543,11 @@ const mlOn=()=>SET.ml!==false&&mode!=='tut';
 const mlFull=()=>SP.on?SP.m<0:(!mlOn()||st!=='play');        // layering off (or not playing): the full accompaniment, as before; a spectator follows the watched player's layer
 function mlSet(v,up){
   mlv=v;mgrow=0;
-  mlBan={text:TX('音樂層次 · {name}',{name:ML_NAME[v]}),tip:up?ML_TIP[v]:'',hue:ML_HUE[v],up,t:1.5,max:1.5};
-  if(up){edgeGlow[1]=edgeGlow[3]=1;edgeHue[1]=edgeHue[3]=ML_HUE[v];flash.a=Math.max(flash.a,.12);flash.hue=ML_HUE[v]}
+  mlBan={text:TX('音樂層次 · {name}',{name:ML_NAME[v]}),tip:up?ML_TIP[v]:'',hue:ML_HUE[v],up,t:1.5,max:1.5,lo:up&&combo>=CB_MIN};
+  if(up){edgeGlow[1]=edgeGlow[3]=1;edgeHue[1]=edgeHue[3]=ML_HUE[v]}   // both hit lines light up (1.1.7: no more wash over the field)
   hud();
 }
+const mlBanY=b=>FR.y+FR.h*(b.lo?.8:.44)-(1-b.t/b.max)*10;   // the banner's baseline: lower when the combo number stands in the middle
 function mlTick(){   // backing filter + melody reverb follow the layer (only touched when it changes)
   if(!AC||!bkLP||!melSend)return;
   const full=mlFull(),k=full?1:mlv;
@@ -679,7 +682,7 @@ if(SP.on)specOff(false);DU.wn=0;tutHold=null;tutE=null;tutDn=[0,0,0,0,0,0,0,0,0,
   bi=bkList.findIndex(n=>n[0]/100>=offset);if(bi<0)bi=bkList.length;
   resolved=from;nt=from+nb;score=from?cp.score:0;if(!from)cp={ti:0,score:0};
   combo=0;maxCombo=0;tierCount=[0,0,0,0];shake=0;exitT=0;easeT=0;starT=0;shield=0;rangeT=0;rangeMul=1;paused=false;resumeCD=0;lifeMax=LIFE0;life=LIFE0;missCount=0;runFrom=from;flash.a=0;edgeGlow=[0,0,0,0];
-  TIP=null;bumps=[];items=[];rings=[];floats=[];parts=[];aims=[];hfx=[];spawnT=5;itemT=9;tickQ=[];cutAll();mlv=0;mgrow=0;mlBan=null;
+  TIP=null;bumps=[];items=[];rings=[];floats=[];parts=[];aims=[];hfx=[];spawnT=5;itemT=9;tickQ=[];cutAll();mlv=0;mgrow=0;mlBan=null;lineFx=[];sdReset();cbReset();
   balls=[];for(let j=0;j<nb;j++)if(from+j<tg.length)balls.push(newBall(from+j));
   failTi=-1;
   RUN=(mode==='normal'||mode==='duel')&&!from&&(ME||mode==='normal')?{log:new Array(tg.length).fill(null),star:new Uint8Array(tg.length),seq:[],ended:false,ok:!TAINT,ticket:null,key:song.key,d:di,duel:mode==='duel',sent:false,m:mode==='normal'?lvEffM():1}:null;   // a player without a nickname gets a ticket too (the server counts experience for them, nothing else)   // only full solo runs can enter the leaderboard; a duel run (duel:true) is only sent to the room (duelLog)
@@ -859,6 +862,17 @@ function burst(x,y,hue,n,sp,life){
   if(SET.lowFx)n=Math.round(n*.3);
   for(let i=0;i<n;i++){const a=rand(0,6.283),v=rand(.3,1)*sp;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.4,1)*life,max:life,hue:hue+rand(-18,18),r:rand(1.2,3)})}
 }
+// the words of a hit stand beside the ball's way out, never on it: above a ball that leaves downwards, below one that leaves upwards; a flat one takes the side with room (above first: the finger covers what is below). L: [text, size] lines
+function hitTxt(x,y,dy,L,hue,life){
+  const fp=Math.max(13,BR*1.6),hs=L.map(l=>fp*l[1]),tot=hs.reduce((a,h)=>a+h*1.08,0),gap=BR*2.6,way=Math.min(1.2,Math.abs(dy)/Math.sqrt(Math.max(.05,1-dy*dy)))*110;   // way: how far up or down the ball gets before it is past the words
+  const gu=gap+(dy<0?way:0),gd=gap+(dy>0?way:0),up=y-gu-tot>=FR.y+6,dn=y+gd+tot<=FR.y+FR.h-6;
+  let above=dy>.12?true:dy<-.12?false:up;if(!(above?up:dn)&&(above?dn:up))above=!above;
+  let t=above?y-gu-tot:y+gd;t=clamp(t,FR.y+6,FR.y+FR.h-6-tot);
+  for(const f of floats)if(f.dr&&Math.abs(f.x-x)<80&&f.y>t-14&&f.y<t+tot+14)f.life=Math.min(f.life,f.max*.12);   // the words of an earlier hit at the same place make room
+  L.forEach((l,i)=>{floats.push({x,y:t+hs[i]*.54,text:l[0],hue,life,max:life,size:l[1],dr:above?-8:8});t+=hs[i]*1.08});
+}
+// a perfect hit: light runs from the touch point along the hit line, both ways (it used to be a wash over the whole field)
+function lineLit(lx,nx,y,hue){lineFx.push({x:lx,nx,y,hue,life:.4,max:.4})}
 function nextPitch(){const t=tg[Math.min(tg.length-1,Math.max(0,resolved))];return melList[t.mi][2]}
 function keyBell(vol){if(!AC)return;const p=nextPitch()+12;pluck(440*Math.pow(2,(p-69)/12),AC.currentTime,.5,vol*.7,[[1,1],[3,.12]],.5,busFx,0)}   // in-key accent (never a clash)
 // an obstacle hit plays the chord the backing is on right now, in the backing instrument: it blends into the accompaniment
@@ -902,17 +916,16 @@ function bounce(b,tx,ty){
   if(mlOn()&&ti<=2&&mlv<3&&++mgrow>=ML_STEP[mlv])mlSet(mlv+1,true);   // "尚可" neither counts nor breaks the climb
   const sf=Math.pow(Math.max(.3,b.v/V0),1.1),base=Math.round((100*T.m*sf*(1+.3*P_FIX)*(starT>0?2:1))*(mode==='duel'&&DU.sprint?2:1)),pts=base+combo*5;
   if(RUN&&b.ti<RUN.log.length){RUN.log[b.ti]=[Math.max(-400,Math.min(400,Math.trunc(e*1000))),base];RUN.star[b.ti]=starT>0?1:0;RUN.seq.push(b.ti)}   // ms toward zero keeps the same timing tier as here; seq = beat indices in the order they were settled (several balls can settle out of order); star = was the x2 power-up running when this beat was settled
-  score+=pts;
-  const hue=T.hue,fx=b.x+nx*40,fy=b.y;
-  floats.push({x:fx,y:fy-6,text:T.n,hue,life:.9,max:.9,size:ti===0?1.5:ti===1?1.25:1});
-  floats.push({x:fx,y:fy+14,text:'+'+pts+' · '+pitchTxt(cents),hue,life:.9,max:.9,size:.7});
+  score+=pts;if(sdOn())SDT.push([b.ti,time]);
+  const hue=T.hue;
+  hitTxt(b.x+nx*40,b.y,b.dy,[[T.n,ti===0?1.5:ti===1?1.25:1],['+'+pts+pitchTxt(cents),.9]],hue,.9);
   if(COS&&!COS.look().hit.def)cosHit(b,lineX,nx);   // equipped hit effect replaces the default rings and sparks
   else{for(let i=0;i<T.ring;i++)rings.push({x:b.x,y:b.y,r0:BR*(1+i*.4),life:.5+i*.12,max:.5+i*.12,hue:hue+i*20,w:4-i*.8});
   burst(b.x,b.y,hue,T.part,BR*16,.8)}
   if(b.cs)b.cs.sp=Math.min(30,b.cs.sp+(ti===0?16:ti===1?13:10));   // spinning orbs kick on every hit, then ease back
   shake=Math.max(shake,T.shake);
   const ei=old;edgeGlow[ei]=ti===0?1:ti===1?.75:ti===2?.5:.3;edgeHue[ei]=hue;
-  if(ti===0){flash.a=.18;flash.hue=hue}
+  if(ti===0)lineLit(lineX,nx,b.y,hue);
   if(mode==='tut'&&b.ti===7)tutHitAt=GB();
   resolveTarget(b);
   if(b.ti>=0){planLaps(b);b.vr=0;b.v=ballWant(b);b.vr=b.v}
@@ -927,7 +940,7 @@ function miss(b){
   if(RUN&&b.ti>=0&&b.ti<RUN.log.length){RUN.star[b.ti]=starT>0?1:0;RUN.seq.push(b.ti);if(sh)RUN.log[b.ti]=0}   // a miss the shield absorbed is 0 in the log (null = a miss that cost life)
   if(sh)shield--;else{life=Math.max(mode==='try'&&trySong>=0?1:0,life-(D.dmg||0));if(D.dmg>0)tipOnce('life',W-200,FR.y+26)}   // a plain miss stays silent
   vib(sh?20:[40,30,40],sh?4:3);
-  floats.push({x:b.x+nx*40,y:b.y,text:sh?TX('護盾抵銷'):TX('失誤'),hue:sh?190:350,life:1,max:1,size:1.2});
+  hitTxt(b.x+nx*40,b.y,0,[[sh?TX('護盾抵銷'):TX('失誤'),1.2]],sh?190:350,1);
   const hue=sh?190:350;
   rings.push({x:b.x,y:b.y,r0:BR,life:.7,max:.7,hue,w:5});burst(b.x,b.y,hue,24,BR*14,.8);
   if(mode==='duel')duelHit(4);
@@ -1064,6 +1077,8 @@ function jingleLose(){
   initAudio();cutAll();
   [67,64,60].forEach((p,i)=>voice(p,.05+i*.3,1,.22,0,true,busFx));voice(48,.05,1.8,.18,0,false,busFx);
 }
+// the rank lands on the card (once; not with reduced effects)
+function popIn(el){if(RM||SET.lowFx||!el.animate)return;el.animate([{transform:'scale(1.6)',opacity:0},{transform:'scale(.95)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:460,easing:'cubic-bezier(.2,.8,.3,1)'})}
 function countUp(el,to){const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/900);el.textContent=Math.round(to*k*(2-k)).toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
 let tryKeep=null;   // the song and level the player had picked before a trial run (a trial plays its own short song at the easiest level)
 // the free trial of a Full Version song (1.1.6): trySong = its index while the trial runs, -1 otherwise (then a 'try' run is the shop's cosmetic trial). Nothing is recorded, losing all life does not end it early, and it goes back to the song's page
@@ -1113,11 +1128,11 @@ function showResult(ok,msg){
   $('#rt').textContent=mode==='tut'?TX('教學完成'):ff?TX('挑戰未完成'):TX('第 {n} 關',{n:si+1})+' · '+TX('《{song}》',{song:song.name})+' · '+D.n;
   lastRes={ok,rank,score,acc,bp,maxCombo,name:song.name,label:$('#rt').textContent,key:song.key,d:di};
   rchSet(ok);$('#bChal').hidden=!(mode==='normal'&&ok&&score>0&&!runFrom);
-  const rk=$('#rank');rk.textContent=ok?rank:TX('失敗');rk.className=ok&&rank==='SSS'?'rsss':'';rk.style.color=ok?(rank==='SSS'?'':RANK_COL[rank]):'#ff7a93';rk.style.fontSize=ok?(rank.length===3?'clamp(44px,12.5vh,76px)':rank.length===2?'clamp(50px,14vh,86px)':''):'clamp(40px,11vh,64px)';
+  const rk=$('#rank');rk.textContent=ok?rank:TX('失敗');rk.className=ok&&rank==='SSS'?'rsss':'';rk.style.color=ok?(rank==='SSS'?'':RANK_COL[rank]):'#ff7a93';fcAt=performance.now();if(ok)popIn(rk);rk.style.fontSize=ok?(rank.length===3?'clamp(44px,12.5vh,76px)':rank.length===2?'clamp(50px,14vh,86px)':''):'clamp(40px,11vh,64px)';
   {const gp=$('#rgap');gp.textContent=ok&&mode==='normal'?rankGap(bp,missCount,tierCount[2],tierCount[3],tierCount[1]):'';gp.hidden=!gp.textContent}
   $('#end').classList.toggle('fail',!ok);$('#end').classList.toggle('tutdone',mode==='tut'||ff);   // the tutorial's end card is only a title, one line and the buttons (index.html: #end.tutdone)
   const done=Math.min(resolved,tg.length)-runFrom,tutCh=mode==='tut'&&CHA&&CHW&&!chBlock(songIdx(CHA.k))?CHA:null;   // tutCh: the tutorial was started by a challenge link: its end card names that song and level instead of the recommendation
-  $('#rbest').innerHTML=newBest?'<span class="badge">'+TX('新紀錄')+'</span>':'';
+  $('#rbest').innerHTML=(ok&&mode==='normal'&&fullCb()?'<span class="badge fullc">'+TX('全連擊')+'</span>':'')+(newBest?'<span class="badge">'+TX('新紀錄')+'</span>':'');
   const tq=mode==='tut'?SONGS[tutCh?songIdx(tutCh.k):recSong()]:null,td=tq?DIFFS[tutCh?tutCh.d:tutDi]:null;
   $('#rnew').innerHTML=tq?(SONGS.some((_,i)=>cleared(i))?'':'<div class="sub">'+TX('接下來，請演奏您的第一首曲目。')+'</div>')+'<div class="rcard"><div class="rk1">'+(tutCh?TX('挑戰曲目'):TX('推薦曲目'))+'</div><div class="rk2">'+esc(TX('《{song}》',{song:tq.name}))+'</div><div class="rk3">'+esc(tq.composer)+' · '+td.n+' · '+TX('約 {t}',{t:durTxt({dur:Math.round(tq.dur/td.spd/10)*10})})+'</div></div>':ff?'<div class="ffl">'+TX('本次進行至第 <b>{n}</b> ／ {m} 拍',{n:failAt,m:tg.length})+'</div><div class="ffbar"><i style="width:'+Math.round(Math.min(1,failAt/Math.max(1,tg.length))*100)+'%"></i></div>':ok?'':'<span class="sub">'+esc(msg||'')+'</span><div class="sub">'+TX('進度 {p}%',{p:Math.round(Math.max(0,Math.min(1,done/N))*100)})+'</div>';
   const cell=(l,v,c)=>'<div><i style="color:'+c+'">'+l+'</i><b>'+v+'</b></div>';
@@ -1146,7 +1161,7 @@ function showResult(ok,msg){
   if(ff)lsSet('ppl-first-fail','1');
   $('#end').classList.remove('hidden');
   const rl=$('#rlb');rl.hidden=true;rl.classList.remove('hold');rl.style.minWidth=rl.style.minHeight='';lvRowOff();
-  FCP=fcP;if(fcP&&!(!runFrom&&RUN&&RUN.ok)){const tk=lastRes;setTimeout(()=>{if(lastRes===tk)fcShow(null)},1000)}   // a clear that is not sent to the server (continued from a save point, or a script's run): the card has no level to name
+  FCP=fcP;if(fcP)lsSet('ppl-first-clear','1');if(fcP&&!(!runFrom&&RUN&&RUN.ok)){const tk=lastRes;setTimeout(()=>{if(lastRes===tk)fcShow(null)},1000)}   // a clear that is not sent to the server (continued from a save point, or a script's run): the card has no level to name
   if(ok&&mode==='normal'&&!runFrom){if(RUN&&RUN.ok)LBP=lbSubmit(RUN).catch(()=>{});else if(!ME){rl.hidden=false;$('#rlbT').textContent=TX('設定暱稱後，通關成績將列入排行榜');const b=$('#rlbB');b.textContent=TX('設定暱稱');b.hidden=false}}
   else if(!ok&&mode==='normal'&&!runFrom&&RUN&&RUN.ok&&RUN.endP){LBP=RUN.endP;lvFail(RUN)}
   RUN=null;
@@ -1172,8 +1187,9 @@ function over(msg){
 }
 function win(){
   if(mode==='normal'&&tierCount[0]+tierCount[1]+tierCount[2]+tierCount[3]===0){lbEnd('fail');over(TX('未擊中任何音符'));return}   // a run with no hit at all is always a fail, never "cleared, F, 0 points" (U-07)
-  setMedia(false);st='done';
-  setTimeout(()=>{if(st==='done')showResult(true)},500);
+  setMedia(false);st='done';if(!GA)gaStart();
+  const t0=performance.now(),g=GA;
+  setTimeout(function f(){if(st!=='done'||GA!==g)return;if(g&&g.t<g.T&&performance.now()-t0<4000){setTimeout(f,50);return}showResult(true)},500);   // after the stars have gathered (4 s at most, should drawing stand still)
 }
 function hudShow(v){$('#hud').style.visibility=v?'visible':'hidden';$('#bPause').style.display=mode==='duel'?'none':'';$('#prog').classList.toggle('duel',v&&mode==='duel')}
 // home: one small line under the start button, a song for the game day (04:00 Taiwan time turns it over); no reward, nothing recorded
@@ -1223,7 +1239,7 @@ function arcTxt(x,y){   // the skill's name and what it gave, on the concave sid
   const o=(y<FR.y+FR.h/2?1:-1)*BR*3.2,fp=Math.max(13,BR*1.6),hn=fp*2.4,hc=fp*.9,lo=FR.y+16,hi=FR.y+FR.h-16;
   const span=ny=>{const cy=Math.max(lo,Math.min(hi,ny+o)),n2=Math.max(lo,Math.min(hi,ny));return[Math.min(n2-hn*.75,cy-hc*.75),Math.max(n2+hn*.25,cy+hc*.25),n2,cy,Math.abs(cy-n2)<Math.abs(o)*.9]};   // the two lines' vertical extent (text sits on its baseline)
   const busy=[];   // places to keep clear (U-23): the music-layer notice, and the star-arc text of another ball that is still on screen
-  if(mlBan&&mlBan.t>0&&st==='play'){const fs=Math.round(Math.min(mlBan.up?24:18,FR.h*(mlBan.up?.08:.06))),yb=FR.y+FR.h*.44-(1-mlBan.t/mlBan.max)*10;busy.push([yb-fs,yb+(mlBan.tip?fs*1.3:fs*.3)])}
+  if(mlBan&&mlBan.t>0&&st==='play'){const fs=Math.round(Math.min(mlBan.up?24:18,FR.h*(mlBan.up?.08:.06))),yb=mlBanY(mlBan);busy.push([yb-fs,yb+(mlBan.tip?fs*1.3:fs*.3)])}
   for(const f of floats)if(f.arc)busy.push(f.arc);
   const clash=r=>r[4]||busy.some(q=>r[0]<q[1]+4&&r[1]>q[0]-4);
   let ny=y,r=span(ny);
@@ -1326,6 +1342,8 @@ function update(dt){
   mlTick();if(mlBan&&!paused&&!portrait&&(mlBan.t-=dt)<=0)mlBan=null;
   shake=Math.max(0,shake-dt*22);flash.a=Math.max(0,flash.a-dt*.6);
   for(let i=0;i<4;i++)edgeGlow[i]=Math.max(0,edgeGlow[i]-dt*2.2);
+  for(let i=lineFx.length-1;i>=0;i--){lineFx[i].life-=dt;if(lineFx[i].life<=0)lineFx.splice(i,1)}
+  if(GA&&!paused&&!portrait)GA.t+=dt;
   for(let i=rings.length-1;i>=0;i--){rings[i].life-=dt;if(rings[i].life<=0)rings.splice(i,1)}
   for(let i=floats.length-1;i>=0;i--){floats[i].life-=dt;if(floats[i].life<=0)floats.splice(i,1)}
   for(let i=aims.length-1;i>=0;i--){aims[i].life-=dt;if(aims[i].life<=0)aims.splice(i,1)}
@@ -1360,6 +1378,7 @@ function update(dt){
   for(let i=items.length-1;i>=0;i--){const it=items[i];it.age+=dt;if(it.age>it.life)items.splice(i,1)}
   if(tut&&tutCheck())return;
   for(const b of balls){updateBall(b,dt);if(st!=='play')return}
+  if(resolved>=tg.length){if(!gaW)gaW=time+.45;else if(!GA&&time>gaW)gaStart()}   // the last beat is behind: nothing is left to hit
   if(resolved>=tg.length&&Gn>endAt)win();
 }
 
@@ -1432,7 +1451,15 @@ function drawField(x){
     x.save();x.globalCompositeOperation='lighter';x.lineCap='round';gline(x,l[0],l[1],l[2],l[3],190+tau*40,a,7);x.restore();
   }
   x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
-  if(!cF)for(let e=0;e<4;e++)if(edgeGlow[e]>0){const l=edgeLine(e);gline(x,l[0],l[1],l[2],l[3],edgeHue[e],edgeGlow[e],6)}
+  if(!cF)for(let e=0;e<4;e++)if(edgeGlow[e]>0){const l=edgeLine(e);gline(x,l[0],l[1],l[2],l[3],edgeHue[e],edgeGlow[e]*(lineFx.some(f=>f.x===l[0]&&e%2)?.3:1),6)}   // under a running line light the plain glow steps back, so the run is seen
+  for(const f of lineFx){
+    const k=1-f.life/f.max,low=SET.lowFx,e=low?1:easeOut(Math.min(1,k*1.5)),a=k<.45?1:1-(k-.45)/.55,y0=Math.max(R.y,f.y-e*R.h),y1=Math.min(R.y+R.h,f.y+e*R.h);
+    if(low){gline(x,f.x,y0,f.x,y1,f.hue,a*.5,4);continue}   // reduced effects: the line only lights up and fades
+    const w=BR*4,g=x.createLinearGradient(f.x,0,f.x+f.nx*w,0);g.addColorStop(0,hsl(f.hue,.3*a,62));g.addColorStop(1,hsl(f.hue,0,62));
+    x.fillStyle=g;x.fillRect(Math.min(f.x,f.x+f.nx*w),y0,w,y1-y0);
+    x.lineWidth=4;x.strokeStyle=hsl(f.hue,a,82);seg(x,f.x,y0,f.x,y1);
+    const r=BR*1.7,sp=sprite(f.hue);x.globalAlpha=a;if(y0>R.y+1)x.drawImage(sp,f.x-r,y0-r,r*2,r*2);if(y1<R.y+R.h-1)x.drawImage(sp,f.x-r,y1-r,r*2,r*2);x.globalAlpha=1;
+  }
   x.restore();
 }
 // realistic meteor pictures (AI-made with Codex, 2026-11-25): cold airless rock lit by a far sun from the upper left (no heat glow:
@@ -1641,7 +1668,7 @@ function drawFx(x){
   for(const f of floats){
     const a=f.life/f.max;x.globalAlpha=Math.min(1,a*1.6);x.fillStyle=`hsl(${f.hue},100%,75%)`;
     x.font='800 '+Math.round(Math.max(13,BR*1.6)*(f.size||1))+'px '+FF;
-    x.fillText(f.text,clamp(f.x,FR.x+70,FR.x+FR.w-70),clamp(f.y,FR.y+16,FR.y+FR.h-16)-(1-a)*26);
+    x.fillText(f.text,clamp(f.x,FR.x+70,FR.x+FR.w-70),clamp(f.y,FR.y+(f.dr?9:16),FR.y+FR.h-(f.dr?9:16))+(1-a)*(f.dr||-26));
   }
   x.globalAlpha=1;
 }
@@ -1881,14 +1908,113 @@ function drawTutHold(x){
     if(hit){x.textAlign='left';x.fillText(h.n+' / '+(tutFull?11:3),tx0,H-10-sa.b)}else x.fillText(h.n+' / '+(tutFull?11:3),tx0,H-10-sa.b)}
   x.restore();
 }
+/* ================= the music leaves a sky (1.1.7) =================
+   Every beat that is hit leaves one small, still dot of light behind the field: left to right with the song, high notes above the field, low notes below it. When the last beat has gone by,
+   the dots gather into the song's star and its constellation lights up; the result card opens after that.
+   Never in the way: painted on the lowest layer, never gold and never star-shaped (that is the ×2 item), away from the two hit lines, no beat-synchronous brightness, one canvas that is only added to.
+   Nothing here touches timing, hits, score or the run's dice. Off with reduced effects, in the tutorial, in races and while watching. ---- */
+function sdOn(){return!SET.lowFx&&!SP.on&&(mode==='normal'||mode==='try')}
+function sdReset(){SDT=[];sdK='';sdN=0;GA=null;gaW=0;sdLo=127;sdHi=0;for(const t of tg){const p=melList[t.mi]?melList[t.mi][2]:60;sdLo=Math.min(sdLo,p);sdHi=Math.max(sdHi,p)}}
+function sdH(i,k){const v=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return v-Math.floor(v)}   // a fixed value 0..1 per beat, so a dot keeps its place when the screen is laid out again
+function sdPos(ti){
+  const F=FR,g=BR*4.5,u=tg.length>1?ti/(tg.length-1):.5,m=melList[tg[ti].mi],p=sdHi>sdLo&&m?(m[2]-sdLo)/(sdHi-sdLo):.5,a=sdH(ti,1),b=sdH(ti,2),c=sdH(ti,7);
+  let x=W*(.02+.96*u)+(a-.5)*W*.12;
+  if(sdH(ti,8)<.34){const l=F.x-g,r=W-F.x-F.w-g;x=sdH(ti,9)*(l+r);x=x<l?x:F.x+F.w+g+x-l}   // a third of them stand left and right of the field
+  for(const l of[F.x,F.x+F.w])if(Math.abs(x-l)<g)x=l+(l===F.x?-1:1)*(g+a*BR*2);   // off the hit lines, outwards
+  if(x<F.x||x>F.x+F.w)return[clamp(x,3,W-3),H*(.05+.9*(1-clamp(p*.6+c*.4,0,1)))];   // beside the field
+  if(b<.2&&x>F.x+F.w*.28&&x<F.x+F.w*.72)return[x,F.y+F.h*(.12+.76*(1-p))+(c-.5)*F.h*.1];   // a few in the middle of the field, dimmed by its glass
+  const top=Math.max(8,F.y-10),bot=Math.max(8,H-F.y-F.h-12);
+  return p+(c-.5)*.6>=.5?[x,3+b*top]:[x,F.y+F.h+8+b*bot];
+}
+const SD_C=['#dbe6ff','#bcd0ff','#d9ccff'];
+function sdDot(c,ti,al){const q=sdPos(ti);c.globalAlpha=al*(.4+.25*sdH(ti,4));c.fillStyle=SD_C[ti%3];c.beginPath();c.arc(q[0],q[1],.9+sdH(ti,3)*.9,0,6.283);c.fill()}
+function drawSD(x){
+  if(!SDT.length||GA||!sdOn()||st==='home'||st==='menu')return;
+  const k=W+'x'+H+'/'+dpr+'/'+FR.x+','+FR.y+','+FR.w+','+FR.h;
+  if(k!==sdK){sdK=k;sdN=0;if(!sdC)sdC=document.createElement('canvas');sdC.width=Math.round(W*dpr);sdC.height=Math.round(H*dpr)}
+  if(sdN<SDT.length&&time-SDT[sdN][1]>=.7){const c=sdC.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);while(sdN<SDT.length&&time-SDT[sdN][1]>=.7)sdDot(c,SDT[sdN++][0],1)}
+  if(sdN)x.drawImage(sdC,0,0,W,H);
+  for(let i=sdN;i<SDT.length;i++)sdDot(x,SDT[i][0],clamp((time-SDT[i][1])/.7,0,1));   // the newest ones come up slowly
+  x.globalAlpha=1;
+}
+const fullCb=()=>!runFrom&&tg.length>0&&maxCombo>=tg.length;
+function gaStart(){
+  if(GA||mode!=='normal'||!SDT.length||!sdOn())return;
+  const fc=fullCb(),cx=FR.x+FR.w/2,cy=FR.y+FR.h*(fc?.6:.5),C=CHT?null:CON_OF[si],c=C?CONS[C[0]]:null,S0=c?SKY_SHAPE[c.sky]:null;let con=null,tx=cx,ty=cy;   // CHT: a challenge on a locked song lights nothing in the sky: one star, no constellation
+  if(S0){   // the same figure as in the sky (skyBuild): north up, east to the left, songs on its stars in play order, brightest first
+    const S=S0.map(a=>a.slice()),ra=S.map(a=>a[0]);if(Math.max(...ra)-Math.min(...ra)>12)S.forEach(a=>{if(a[0]<12)a[0]+=24});
+    const cd=Math.cos(S.reduce((t,a)=>t+a[1],0)/S.length*Math.PI/180),P=S.map(a=>({x:-a[0]*15*cd,y:-a[1],m:a[2],i:-1})),xs=P.map(p=>p.x),ys=P.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const k=Math.min(FR.w*.5/Math.max(.01,x1-x0),FR.h*(fc?.5:.62)/Math.max(.01,y1-y0));
+    P.forEach(p=>{p.x=cx+(p.x-(x0+x1)/2)*k;p.y=cy+(p.y-(y0+y1)/2)*k});
+    [...P].sort((a,b)=>a.m-b.m).slice(0,c.ii.length).forEach((p,j)=>{p.i=c.ii[j]});
+    const me=P.find(p=>p.i===si);
+    if(me){P.forEach(p=>{p.v=p.i>=0?starOf(p.i):null});con={P,me,E:(SKY_LINE[c.sky]||[]).map(([a,b])=>[P[a],P[b]]).filter(e=>e[0]&&e[1]),done:c.ii.every(i=>i===si||starOf(i).lit)};tx=me.x;ty=me.y}
+  }
+  const v=starOf(si),N=Math.max(1,tg.length-runFrom),rk=RANKS.indexOf(rankOf(bpOf(tierCount,N),missCount,tierCount[2],tierCount[3]));
+  GA={t:0,T:fc?2.5:1.9,x:tx,y:ty,fc,con,rk:CHT?rk:Math.max(rk,v.r),d:CHT?LVL[di]:Math.max(LVL[di],v.d),pts:SDT.map(s=>{const q=sdPos(s[0]);return[q[0],q[1],sdH(s[0],5)*.3,(sdH(s[0],6)-.5)*FR.h*.5]})};
+}
+function drawGA(x){
+  const g=GA,t=g.t,co=g.con;
+  x.save();x.fillStyle='rgba(4,6,20,'+(.92*easeOut(clamp(t/.4,0,1))-.42*clamp((t-.4)/.6,0,1)).toFixed(3)+')';   // dark enough to let the balls go, then the sky comes back
+  x.fillRect(-20,-20,W+40,H+40);
+  const f=clamp((t-.3)/.5,0,1);
+  if(co&&f>0){
+    const l=clamp((t-1.05)/.4,0,1);
+    x.lineCap='round';x.lineWidth=1.2;x.strokeStyle=co.done?'rgba(255,211,107,'+(.16*f+.34*l).toFixed(3)+')':'rgba(190,206,255,'+(.2*f).toFixed(3)+')';
+    x.beginPath();for(const[a,b]of co.E){x.moveTo(a.x,a.y);x.lineTo(b.x,b.y)}x.stroke();
+    for(const p of co.P){if(p===co.me)continue;
+      if(p.v&&p.v.lit){const R=BR*1.5;x.globalAlpha=f*.8;x.drawImage(skySpr('g',SKY_C[p.v.d],.3),p.x-R,p.y-R,R*2,R*2);x.globalAlpha=f;x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,BR*.2,0,6.283);x.fill()}
+      else{x.globalAlpha=f*.55;x.fillStyle='#dfe6ff';x.beginPath();x.arc(p.x,p.y,BR*.17,0,6.283);x.fill()}}
+    x.globalAlpha=1;
+  }
+  // the dots on their way: one path, one fill
+  const dx=g.x,dy=g.y;let n=0;x.fillStyle='rgba(222,232,255,'+(.45+.45*clamp(t/.35,0,1)).toFixed(3)+')';x.beginPath();
+  for(const p of g.pts){const k=clamp((t-p[2])/.8,0,1);if(k>=1){n++;continue}
+    const e=k*k*(3-2*k),vx=dx-p[0],vy=dy-p[1],L=Math.hypot(vx,vy)||1,s=Math.sin(Math.PI*k)*p[3],px=p[0]+vx*e-vy/L*s,py=p[1]+vy*e+vx/L*s,r=1.1+.7*k;x.moveTo(px+r,py);x.arc(px,py,r,0,6.283)}
+  x.fill();
+  const u=n/g.pts.length;   // the star grows with every dot that arrives, swells once when the last one is in, then rests
+  if(u>0){const z=clamp((t-1.1)/.5,0,1),r=BR*(.35+.65*u)*(1+(t>=1.1?.55*(1-z)*(1-z):0));skyStarB3(x,g.x,g.y,r,g.rk,SKY_C[g.d],.5+.5*u,3,t*1000,true);x.globalAlpha=1;
+    if(t>=1.1&&z<1){x.globalCompositeOperation='lighter';x.strokeStyle='rgba(200,216,255,'+(.5*(1-z)).toFixed(3)+')';x.lineWidth=2*(1-z)+.4;x.beginPath();x.arc(g.x,g.y,BR*(1.5+8*easeOut(z)),0,6.283);x.stroke();x.globalCompositeOperation='source-over'}}
+  if(g.fc){   // every beat in one combo
+    const a=clamp((t-.1)/.18,0,1),fs=Math.round(clamp(FR.h*.15,26,60)),z=1+.35*Math.pow(1-clamp((t-.1)/.3,0,1),3),y=FR.y+FR.h*.16,s=TX('全連擊');
+    x.save();x.globalAlpha=a;x.translate(FR.x+FR.w/2,y);x.scale(z,z);x.font='800 '+fs+'px '+FF;x.textAlign='center';x.textBaseline='middle';
+    const w=x.measureText(s).width,sw=-w+(w*2.4)*clamp((t-.45)/.8,0,1),gr=x.createLinearGradient(-w/2,0,w/2,0),q=clamp((sw+w/2)/w,0,1);
+    gr.addColorStop(0,'#ffd98a');gr.addColorStop(clamp(q-.18,0,1),'#ffd98a');gr.addColorStop(q,q>0&&q<1?'#fff':'#ffd98a');gr.addColorStop(clamp(q+.18,0,1),'#ffd98a');gr.addColorStop(1,'#ffd98a');
+    x.fillStyle=gr;x.fillText(s,0,0,FR.w*.9);x.restore();
+  }
+  x.restore();
+}
+/* ---- the combo in the middle of the field: a large, faint number under everything that moves, from 10 on; at 25, 50, 100 and every further hundred it lights up for about a second ---- */
+function cbReset(){cbL=0;cbN=0;cbT=-9;cbO=-9;cbM=null}
+function cbNow(){return SP.on?SP.c|0:combo}
+function drawCombo(x){
+  if(mode==='tut'||(st!=='play'&&!SP.on)||GA)return;
+  const c=cbNow(),low=SET.lowFx;
+  if(c!==cbL){
+    if(c>cbL){cbT=time;const m=c>=100&&Math.floor(c/100)>Math.floor(cbL/100)?Math.floor(c/100)*100:cbL<50&&c>=50?50:cbL<25&&c>=25?25:0;if(m&&(cbL>0||c===m))cbM={n:m,t:time}}
+    else{if(cbL>=CB_MIN){cbN=cbL;cbO=time}cbM=null}
+    cbL=c}
+  const off=c<CB_MIN?1-(time-cbO)/.3:1;if(off<=0||c<CB_MIN&&!cbN)return;
+  const n=c<CB_MIN?cbN:c,T=BFX.TIERS[BFX.tier(n)],hu=T.h,col=T.s&&hu>=0?`hsl(${hu},85%,80%)`:'#e8efff',cx=FR.x+FR.w/2,cy=FR.y+FR.h*.47,fs=Math.round(FR.h*.44);
+  const u=cbM?(time-cbM.t)/1.1:1;if(cbM&&u>=1)cbM=null;
+  const big=cbM?(cbM.n>=100?1:cbM.n>=50?.8:.6):0,env=cbM?(u<.1?u/.1:Math.pow(1-(u-.1)/.9,1.6)):0,pop=low?0:Math.max(0,1-(time-cbT)/.16);
+  x.save();x.textAlign='center';x.textBaseline='middle';
+  if(cbM&&!low){const r=FR.h*(.18+.5*easeOut(u));x.globalCompositeOperation='lighter';x.globalAlpha=.4*big*(1-u);x.strokeStyle=col;x.lineWidth=1+5*(1-u);
+    x.save();x.beginPath();x.rect(FR.x,FR.y,FR.w,FR.h);x.clip();x.beginPath();x.arc(cx,cy,r,0,6.283);x.stroke();if(cbM.n>=100){x.globalAlpha*=.6;x.beginPath();x.arc(cx,cy,r*1.5,0,6.283);x.stroke()}x.restore();x.globalCompositeOperation='source-over'}
+  x.globalAlpha=(.12+.36*big*env)*off;x.fillStyle=col;x.translate(cx,cy);const s=1+.05*pop+(low?0:.16*big*env);x.scale(s,s);x.font='800 '+fs+'px '+FF;x.fillText(String(n),0,0,FR.w*.8);
+  if(cbM){x.globalAlpha=.85*env;x.font='800 '+Math.round(clamp(FR.h*.075,14,30))+'px '+FF;x.fillText(TX('連擊'),0,-fs*.56)}
+  x.restore();
+}
 function draw(){
   if(SHA&&st==='play')shTick();
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  drawBG(ctx);
+  drawBG(ctx);drawSD(ctx);
   ctx.save();
   if(shake>0&&!SET.lowFx)ctx.translate(rand(-shake,shake)*.5,rand(-shake,shake)*.5);
   if(st==='home')drawAttract(ctx);
-  else if(st!=='menu'){drawField(ctx);drawBumps(ctx);drawItems(ctx);if(SP.on){const c0=combo;combo=SP.c;drawBalls(ctx);combo=c0}else drawBalls(ctx);if(SHA)drawShade(ctx);drawFx(ctx);drawTip(ctx)}
+  else if(st!=='menu'){drawField(ctx);drawCombo(ctx);
+    if(!GA||GA.t<.4){drawBumps(ctx);drawItems(ctx);if(SP.on){const c0=combo;combo=SP.c;drawBalls(ctx);combo=c0}else drawBalls(ctx);if(SHA)drawShade(ctx);drawFx(ctx);drawTip(ctx)}   // the gathering has the field to itself once it has darkened
+    if(GA)drawGA(ctx)}
   ctx.restore();
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const scx=(SA.l+W-SA.r)/2,smw=Math.max(120,W-SA.l-SA.r-24);   // centre and widest line of the free width between the safe areas (notch / island sides)
@@ -1906,11 +2032,11 @@ function draw(){
   if(st==='play'&&G()<LEADIN&&!paused){const n=Math.ceil((LEADIN-G())/.5);if(n<=3&&n>=1){ctx.fillStyle='rgba(232,236,255,.55)';ctx.font='800 '+Math.round(Math.min(FR.h*.3,90))+'px '+FF;ctx.fillText(String(n),scx,FR.y+FR.h*.62)}}
   if(st==='play'&&AC&&AC.state!=='running'&&!paused){ctx.fillStyle='#ffb86b';ctx.font='700 15px '+FF;ctx.fillText(TX('聲音未啟用：請點擊畫面，並確認裝置未開啟靜音。'),FR.x+FR.w/2,FR.y+FR.h-12,Math.max(120,Math.min(smw,FR.w-16)))}   // inside the field, not the whole screen: in a race the standings sit beside it (U-24)
   if(mode==='duel'&&(st==='play'||st==='over'||st==='done'))drawDuel(ctx);
-  if(mlBan&&st==='play'){const b=mlBan,k=b.t/b.max,fs=Math.round(Math.min(b.up?24:18,FR.h*(b.up?.08:.06))),y=FR.y+FR.h*.44-(1-k)*10;   // music layer change
+  if(mlBan&&st==='play'&&!GA){const b=mlBan,k=b.t/b.max,fs=Math.round(Math.min(b.up?24:18,FR.h*(b.up?.08:.06))),y=mlBanY(b);   // music layer change
     ctx.globalAlpha=Math.min(1,k*2.5)*(b.up?1:.7);ctx.font=(b.up?'700 ':'400 ')+fs+'px '+FF;
     ctx.fillStyle=b.up?`hsl(${b.hue},100%,80%)`:'#8a93c0';if(b.up&&!SET.lowFx){ctx.shadowColor=`hsl(${b.hue},100%,60%)`;ctx.shadowBlur=14}
-    ctx.fillText(b.text,scx,y,smw);ctx.shadowBlur=0;
-    if(b.tip){ctx.fillStyle='#8a93c0';ctx.font='400 '+Math.round(fs*.55)+'px '+FF;ctx.fillText(b.tip,scx,y+fs*.95,smw)}
+    const bx=b.lo?FR.x+FR.w/2:scx;ctx.fillText(b.text,bx,y,smw);ctx.shadowBlur=0;   // under the combo number: in line with it (in a race the field is not in the middle of the screen)
+    if(b.tip){ctx.fillStyle='#8a93c0';ctx.font='400 '+Math.round(fs*.55)+'px '+FF;ctx.fillText(b.tip,bx,y+fs*.95,smw)}
     ctx.globalAlpha=1}
   if(tutOn())drawTutHold(ctx);
   else if(paused){ctx.fillStyle='rgba(4,5,13,.6)';ctx.fillRect(0,0,W,H);
@@ -1919,7 +2045,7 @@ function draw(){
 let last=performance.now(),lastIdle=0,costEMA=0,fc=0,lastGs=0,lastNow=performance.now(),simG=null;
 function frame(now){
   if(now-last<15){requestAnimationFrame(frame);return}                 // cap at ~60 fps (halves work on 120 Hz screens)
-  const idle=!SP.on&&((paused&&!resumeCD&&!tutOn())||st==='menu'||st==='done'||(st==='over'&&exitT<=0&&!floats.length&&!rings.length&&!parts.length));
+  const idle=!SP.on&&((paused&&!resumeCD&&!tutOn())||st==='menu'||(st==='done'&&!(GA&&GA.t<GA.T))||(st==='over'&&exitT<=0&&!floats.length&&!rings.length&&!parts.length));
   if(idle&&now-lastIdle<250){requestAnimationFrame(frame);return}        // menus / end cards: redraw rarely
   if(idle)lastIdle=now;
   const t0=performance.now();
@@ -2546,14 +2672,14 @@ function specEv(e){
   const j=e[0],nx=x>FR.x+FR.w/2?-1:1,old=nx<0?1:3,lineX=old===1?FR.x+FR.w:FR.x;
   let b=null,bd=1e9;for(const q of balls){const dd=Math.abs(q.y-y);if(dd<bd){bd=dd;b=q}}
   if(b){b.sq=1;b.sqn=old}
-  if(j===4){floats.push({x:x+nx*40,y,text:TX('失誤'),hue:350,life:1,max:1,size:1.2});rings.push({x,y,r0:BR,life:.7,max:.7,hue:350,w:5});burst(x,y,350,24,BR*14,.8);
+  if(j===4){hitTxt(x+nx*40,y,0,[[TX('失誤'),1.2]],350,1);rings.push({x,y,r0:BR,life:.7,max:.7,hue:350,w:5});burst(x,y,350,24,BR*14,.8);
     if(!SET.lowFx){shake=Math.max(shake,4);flash.a=.1;flash.hue=350}return}
-  const T=TIERS[j];floats.push({x:x+nx*40,y:y-6,text:T.n,hue:T.hue,life:.9,max:.9,size:j===0?1.5:j===1?1.25:1});
+  const T=TIERS[j];hitTxt(x+nx*40,y,0,[[T.n,j===0?1.5:j===1?1.25:1]],T.hue,.9);
   if(e.length===5&&e[3]<tg.length&&AC&&AC.state==='running')playMel(e[3],e[4],T.vol,SP.rg);   // the watched player's melody note, same voice and loudness as in their own game
   if(COS&&!COS.look().hit.def)cosHit({x,y,fx:b&&b.fx},lineX,nx);
   else{for(let i=0;i<T.ring;i++)rings.push({x,y,r0:BR*(1+i*.4),life:.5+i*.12,max:.5+i*.12,hue:T.hue+i*20,w:4-i*.8});burst(x,y,T.hue,T.part,BR*16,.8)}
   shake=Math.max(shake,T.shake*.6);edgeGlow[old]=j===0?1:j===1?.75:j===2?.5:.3;edgeHue[old]=T.hue;
-  if(j===0){flash.a=.14;flash.hue=T.hue}
+  if(j===0)lineLit(lineX,nx,y,T.hue);
 }
 function specMusic(){   // the same backing track as in the race, on the shared clock
   const Gn=G(),L=latS();
@@ -2962,9 +3088,12 @@ async function lbGet(key,d,fresh){
 }
 var LBP=null;   // the last run's /lb/submit or /lb/end: a new ticket waits for it (briefly), since a new ticket voids the experience of an unsettled one
 // the first clear ever (ppl-first-clear): a card over the result. The server lifts a level-1 player to level 2 with that clear (level.js settle); the card names the level the server answered
-let FCP=false;
+let FCP=false,fcAt=0,fcTm=0;const FC_WAIT=2600;   // fcAt: when the result card opened
 function fcShow(s){
-  if(!FCP||lsGet('ppl-first-clear'))return;FCP=false;lsSet('ppl-first-clear','1');
+  if(!FCP)return;const tk=lastRes,w=fcAt+FC_WAIT-performance.now();
+  if($('#end').classList.contains('hidden')){FCP=false;return}   // the player has moved on: the window never comes up over another page or run
+  if(w>0||[...document.querySelectorAll('.ov:not(.hidden)')].some(o=>o.id!=='end')){clearTimeout(fcTm);fcTm=setTimeout(()=>{if(lastRes===tk)fcShow(s)},Math.max(w,400));return}   // the rank and the star first; never on top of another window
+  FCP=false;
   const up=!!(s&&s.from&&s.lv>s.from.lv),nx=nextUp();
   $('#fcK').textContent=TX('首次通關');$('#fcB').textContent=up?TX('升到 {lv}',{lv:lvTxt(s.lv)}):TX('恭喜完成首次通關。');$('#fcB').hidden=false;$('#fcB').classList.toggle('msg',!up);   // without level data the card still says something (U-26)
   $('#fcGo').textContent=nx>=0?nextTxt(nx,TX('前往下一關')):TX('確定');$('#fcl').classList.remove('hidden');
