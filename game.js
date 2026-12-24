@@ -940,14 +940,15 @@ function miss(b){
   if(RUN&&b.ti>=0&&b.ti<RUN.log.length){RUN.star[b.ti]=starT>0?1:0;RUN.seq.push(b.ti);if(sh)RUN.log[b.ti]=0}   // a miss the shield absorbed is 0 in the log (null = a miss that cost life)
   if(sh)shield--;else{life=Math.max(mode==='try'&&trySong>=0?1:0,life-(D.dmg||0));if(D.dmg>0)tipOnce('life',W-200,FR.y+26)}   // a plain miss stays silent
   vib(sh?20:[40,30,40],sh?4:3);
-  hitTxt(b.x+nx*40,b.y,0,[[sh?TX('護盾抵銷'):TX('失誤'),1.2]],sh?190:350,1);
+  const say=dy=>hitTxt(b.x+nx*40,b.y,dy,[[sh?TX('護盾抵銷'):TX('失誤'),1.2]],sh?190:350,1);
   const hue=sh?190:350;
   rings.push({x:b.x,y:b.y,r0:BR,life:.7,max:.7,hue,w:5});burst(b.x,b.y,hue,24,BR*14,.8);
   if(mode==='duel')duelHit(4);
   if(b.arc){arcLast='miss/'+b.arc.u.toFixed(2);b.arc=null;if(b.arcTr)b.arcTr.end=time}   // a miss: no star arc
-  if(life<=0){failTi=b.ti;hud();vib(120,5);lbEnd('fail');over(TX('生命值歸零'));return}
+  if(life<=0){say(0);failTi=b.ti;hud();vib(120,5);lbEnd('fail');over(TX('生命值歸零'));return}
   if(!sh){shake=Math.max(shake,6);flash.a=.14;flash.hue=350}
   const lineX=old===1?FR.x+FR.w:FR.x,a=rand(-.5,.5);       // the ball comes back into play
+  say(Math.sin(a));   // the word keeps out of its way
   b.x=lineX+nx*BR*.3;b.dx=nx*Math.cos(a);b.dy=Math.sin(a);b.win=null;b.ct=[];
   resolveTarget(b);if(b.ti>=0){planLaps(b);b.vr=0;b.v=ballWant(b);b.vr=b.v}
 }
@@ -2662,19 +2663,25 @@ function spFrame(d){   // one frame from the server: every field is checked, not
   if(SP.old){SP.old=false;$('#spNote').hidden=true}
 }
 function spCues(){const o=[];if(!tg.length)return o;for(let j=0;j<nb;j++){const ti=SP.pi+j;if(ti<tg.length)o.push({ti,side:sideOf(ti)})}return o}
-function specEv(e){
+function spDir(f,x,y){   // which way the watched ball leaves (as b.dy), from the next frame: keeps the words out of its way
+  const q=f&&SP.fr[SP.fr.indexOf(f)+1];if(!q)return 0;
+  let j=-1,m=1e9;f.b.forEach((p,k)=>{const d=Math.hypot(FR.x+FR.w*p[0]-x,FR.y+FR.h*p[1]-y);if(d<m){m=d;j=k}});
+  const a=f.b[j],c=q.b[j];if(!a||!c)return 0;
+  const dx=(c[0]-a[0])*FR.w,dy=(c[1]-a[1])*FR.h,h=Math.hypot(dx,dy);return h>1?clamp(dy/h,-.95,.95):0;
+}
+function specEv(e,f){
   if(e==='fog'){DU.fogT=3.5;return}
   if(e==='shrink'){DU.shrinkT=5;return}
   const x=FR.x+FR.w*e[1],y=FR.y+FR.h*e[2];
   if(e[0]==='bump'){if(bumps.length<10)bumps.push({x,y,Rm:Math.min(FR.w,FR.h)*.1,age:0,life:4});return}
   if(e[0]==='arc'){let q=null,qd=1e9;for(const c of balls){const dd=Math.abs(c.y-y);if(dd<qd){qd=dd;q=c}}if(q){q.arcV=time+1.6;q.arcTr={pts:[],end:0}}return}   // the ball's positions already carry the bend; this only lights its ribbon
   if(e[0]==='arcw'){arcTxt(x,y);flash.a=Math.max(flash.a,.1);flash.hue=272;return}
-  const j=e[0],nx=x>FR.x+FR.w/2?-1:1,old=nx<0?1:3,lineX=old===1?FR.x+FR.w:FR.x;
+  const j=e[0],nx=x>FR.x+FR.w/2?-1:1,old=nx<0?1:3,lineX=old===1?FR.x+FR.w:FR.x,dir=spDir(f,x,y);
   let b=null,bd=1e9;for(const q of balls){const dd=Math.abs(q.y-y);if(dd<bd){bd=dd;b=q}}
   if(b){b.sq=1;b.sqn=old}
-  if(j===4){hitTxt(x+nx*40,y,0,[[TX('失誤'),1.2]],350,1);rings.push({x,y,r0:BR,life:.7,max:.7,hue:350,w:5});burst(x,y,350,24,BR*14,.8);
+  if(j===4){hitTxt(x+nx*40,y,dir,[[TX('失誤'),1.2]],350,1);rings.push({x,y,r0:BR,life:.7,max:.7,hue:350,w:5});burst(x,y,350,24,BR*14,.8);
     if(!SET.lowFx){shake=Math.max(shake,4);flash.a=.1;flash.hue=350}return}
-  const T=TIERS[j];hitTxt(x+nx*40,y,0,[[T.n,j===0?1.5:j===1?1.25:1]],T.hue,.9);
+  const T=TIERS[j];hitTxt(x+nx*40,y,dir,[[T.n,j===0?1.5:j===1?1.25:1]],T.hue,.9);
   if(e.length===5&&e[3]<tg.length&&AC&&AC.state==='running')playMel(e[3],e[4],T.vol,SP.rg);   // the watched player's melody note, same voice and loudness as in their own game
   if(COS&&!COS.look().hit.def)cosHit({x,y,fx:b&&b.fx},lineX,nx);
   else{for(let i=0;i<T.ring;i++)rings.push({x,y,r0:BR*(1+i*.4),life:.5+i*.12,max:.5+i*.12,hue:T.hue+i*20,w:4-i*.8});burst(x,y,T.hue,T.part,BR*16,.8)}
@@ -2697,7 +2704,7 @@ function specStep(dt){   // called from update() while spectating
   const F=SP.fr,gref=(duelNow()-DU.startAt)/1000,rg=F.length?gref-SP.D-.1:gref-.1;SP.rg=rg;
   while(SP.pi<tg.length&&tT(SP.pi)<rg-.1)SP.pi++;
   if(F.length){
-    for(const f of F){if(f.g>rg)break;if(!f.done){f.done=true;SP.s=f.s;SP.c=f.c;SP.l=f.l;SP.m=f.m;if(f.m>=0)mlv=f.m;for(const e of f.e)specEv(e)}}
+    for(const f of F){if(f.g>rg)break;if(!f.done){f.done=true;SP.s=f.s;SP.c=f.c;SP.l=f.l;SP.m=f.m;if(f.m>=0)mlv=f.m;for(const e of f.e)specEv(e,f)}}
     let a=F[0],c=F[0];
     for(let i=0;i<F.length;i++){if(F[i].g<=rg){a=F[i];c=F[i+1]||F[i]}else{if(i===0)a=c=F[0];break}}
     const u=c.g>a.g?clamp((rg-a.g)/(c.g-a.g),0,1):0,n=a.b.length,bl=SP.bl;
@@ -4870,6 +4877,7 @@ function skipTut(){CHA=null;CHW=false;tutHold=null;if(!lsGet('ppl-tut'))lsSet('p
 
 // in the tutorial, 離開 is the way out of it (marked done, on to the songs); the HUD has no separate skip button
 $('#bQuit').onclick=()=>{if(mode==='tut'){skipTut();return}if(mode==='try'){$('#pause').classList.add('hidden');tryEnd();return}
+  if(st==='play'&&mode==='normal'&&tg.length&&resolved>=tg.length){$('#pause').classList.add('hidden');doResume();win();return}   // every beat is behind and the star is already lit: leaving now is a clear, not a lost run
   $('#pause').classList.add('hidden');lbEnd('quit');doResume();if(mode==='normal')showSelect();else showHome()};
 /* ---- settings ---- */
 function audioDiag(){

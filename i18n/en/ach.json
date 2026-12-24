@@ -332,7 +332,7 @@
  },
  "一氣呵成": {
   "name": "In One Breath",
-  "desc": "Get a full combo on any song (no misses)."
+  "desc": "Get a full combo on any song (the combo is never broken)."
  },
  "千擊": {
   "name": "Thousand Hits",
