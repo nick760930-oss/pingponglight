@@ -21,7 +21,7 @@ const cv=$('#c'),ctx=cv.getContext('2d');
 const COS=window.PPLC||null;   // cosmetics.js (optional: without it the game looks like it always did)
 let W=0,H=0,dpr=1,rscale=Math.min(window.devicePixelRatio||1,1.75);
 const rand=(a,b)=>a+Math.random()*(b-a);
-let RNG=Math.random;const srand=(a,b)=>a+RNG()*(b-a);   // obstacles / items / ball starts: seeded in a duel so both phones get the same
+let RNG=Math.random;const srand=(a,b)=>a+RNG()*(b-a);   // ball starts are seeded in a duel so both phones get the same (its meteors and items: duelPlan)
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -687,6 +687,7 @@ if(SP.on)specOff(false);DU.wn=0;tutHold=null;tutE=null;tutDn=[0,0,0,0,0,0,0,0,0,
   failTi=-1;
   RUN=(mode==='normal'||mode==='duel')&&!from&&(ME||mode==='normal')?{log:new Array(tg.length).fill(null),star:new Uint8Array(tg.length),seq:[],ended:false,ok:!TAINT,ticket:null,key:song.key,d:di,duel:mode==='duel',sent:false,m:mode==='normal'?lvEffM():1}:null;   // a player without a nickname gets a ticket too (the server counts experience for them, nothing else)   // only full solo runs can enter the leaderboard; a duel run (duel:true) is only sent to the room (duelLog)
   endAt=mode==='tut'||mode==='try'?timeOf(tg[tg.length-1].t)+2:timeOf(song.dur)+1.2;
+  DU.plan=mode==='duel'?duelPlan():null;
   runPaused=false;runMute0=SET.mel===0&&SET.bk===0;
   st='ready';hudShow(true);preloadSong(song);
   $('#sub').textContent=(mode==='tut'?TX('新手教學'):mode==='try'?(trySong>=0?TX('試玩前 30 秒'):TX('外觀試玩')):TX('第 {n} 關',{n:si+1}))+(mode==='tut'?'':' · '+D.n)+' · '+TX('{n} 拍',{n:tg.length})+(nb>1?' · '+BALLS[nb]:'')+(from?' · '+TX('自第 {n} 拍',{n:from+1}):'')+' · '+NBS(TX('《{song}》',{song:song.name}));   // NBS: a wrapped line breaks before the name, not inside it. The song name goes last: when the line is too long it is the name that is cut, not the difficulty or the beat count (U-14)
@@ -1013,8 +1014,8 @@ function spawnBump(){
   // will be 0.6 s from now or later (the meteor has grown by then) and at least MIR_T s before its beat, placed so the bounce sends the
   // ball on forward at a random angle of the difficulty's range (D.mr, degrees from level) that differs from its own way by 10° or more:
   // half of them a glancing touch (a plain bounce), half a head-on one that is mirrored out of the far side (see rockOut).
-  // A duel keeps plain random places: both phones must make the same meteors from the shared seed (the same RNG calls as before).
-  const way=mode!=='duel'?balls.filter(b=>b.ti>=0&&!b.away&&!b.laps):[];
+  // Not for a duel: its meteors are laid out before the race (duelPlan).
+  const way=balls.filter(b=>b.ti>=0&&!b.away&&!b.laps);
   for(let tries=0;tries<12;tries++){
     let x=FR.x+FR.w*srand(.2,.8),y=FR.y+FR.h*srand(.14,.86),aim=null;
     const Rm=Math.min(FR.w,FR.h)*srand(.07,.12);
@@ -1028,12 +1029,12 @@ function spawnBump(){
       const back=RNG()<.5,rx=back?-Math.cos(ao):Math.cos(ao),ry=Math.sin(ao),mx=rx-Math.cos(ai),my=ry-Math.sin(ai),ml=Math.hypot(mx,my)||1;
       x=p.x-mx/ml*(Rm+BR);y=p.y-my/ml*(Rm+BR);aim=b;             // the ball touches the meteor where it is at p
       if(x<FR.x+FR.w*.2||x>FR.x+FR.w*.8||y<FR.y+FR.h*.1||y>FR.y+FR.h*.9)continue}
-    if(mode!=='duel'&&!aim)continue;   // solo: no mirror this time rather than one in a random place
+    if(!aim)continue;   // solo: no mirror this time rather than one in a random place
     let ok=true;
     for(const b of balls)if(Math.hypot(b.x-x,b.y-y)<FR.h*(b===aim?.25:.35))ok=false;
     for(const o of bumps)if(Math.hypot(o.x-x,o.y-y)<FR.h*.4)ok=false;
     for(const it of items)if(Math.hypot(it.x-x,it.y-y)<itemGap(Rm))ok=false;   // never on top of / hugging an item
-    if(ok){bumps.push({x,y,Rm,age:0,life:srand(3.2,5.5)});if(DU.wn>0)spEv('bump',{x,y});return}
+    if(ok){bumps.push({x,y,Rm,age:0,life:srand(3.2,5.5)});return}
   }
 }
 // an item must stay reachable: keep it clear of an obstacle's full (overshooting) radius plus a ball's width and some room
@@ -1043,6 +1044,44 @@ function spawnItem(){
   for(let tries=0;tries<16;tries++){
     const x=FR.x+FR.w*srand(.25,.75),y=FR.y+FR.h*srand(.2,.8);
     if(bumps.every(o=>Math.hypot(o.x-x,o.y-y)>=itemGap(o.Rm))){items.push({x,y,type,age:0,life:7});return}
+  }
+}
+/* a duel's meteors and items are all laid out before the race (1.1.8), from the shared seed and the song alone: never from what is on a
+   player's own field (balls, items already taken, a rival's extra meteor) and never from the screen, so everyone in the room gets the same
+   ones at the same time and place. Meteors and items each have their own random stream. Places are shares of the field; distances are in
+   field heights on the narrowest field there is (2:1, see layout), so what is clear of each other here is clear on every screen. How many,
+   how big and how long are as in spawnBump / spawnItem; the beats that are due by then stand for the player's own progress. */
+function duelPlan(){
+  const M=mulberry32(DU.seed^0x6d6574),I=mulberry32(DU.seed^0x697465),r=(R,a,b)=>a+R()*(b-a),L=[],bm=D&&D.ob!=null?D.ob:1,N=tg.length;
+  const near=(o,x,y,g)=>{const dx=(o.x-x)*2,dy=o.y-y;return dx*dx+dy*dy<g*g},gap=s=>s*1.3+.3;   // gap: itemGap on a small phone
+  let tm=bm>0?5:Infinity,ti=9,k=0;
+  for(;;){
+    const t=Math.min(tm,ti);if(!(t<endAt))break;
+    while(k<N&&timeOf(tg[k].t)<=t)k++;
+    const prog=N?k/N:0,on=L.filter(o=>o.t+o.life+(o.type?0:.4)>t),mets=on.filter(o=>!o.type);
+    if(tm<=ti){
+      if(mets.length<(1+Math.floor(prog*3))*bm)for(let n=0;n<12;n++){
+        const x=r(M,.2,.8),y=r(M,.14,.86),s=r(M,.07,.12);
+        if(on.some(o=>near(o,x,y,o.type?gap(s):.4)))continue;
+        L.push({t,x,y,s,life:r(M,3.2,5.5)});break}
+      tm+=Math.max(1.8,4.5-prog*2.6)/bm*r(M,.8,1.2);
+    }else{
+      const q=I(),type=q<.3?'big':q<.5?(D&&D.noSmall?'big':'small'):q<.78?'star':'shield';
+      for(let n=0;n<16;n++){
+        const x=r(I,.25,.75),y=r(I,.2,.8);
+        if(mets.some(o=>near(o,x,y,gap(o.s))))continue;
+        L.push({t,x,y,type,life:7});break}
+      ti+=r(I,8,12);
+    }
+  }
+  return{L,i:0};
+}
+function duelSpawn(t){   // what the plan has due by t (the physics clock); it ends when it does for everyone else
+  const P=DU.plan;if(!P)return;
+  for(;P.i<P.L.length&&P.L[P.i].t<=t;P.i++){
+    const e=P.L[P.i],x=FR.x+FR.w*e.x,y=FR.y+FR.h*e.y,life=e.life-(t-e.t);if(life<1)continue;
+    if(e.type)items.push({x,y,type:e.type,age:0,life});
+    else{bumps.push({x,y,Rm:FR.h*e.s,age:0,life});if(DU.wn>0)spEv('bump',{x,y})}
   }
 }
 const ITEM_HUE={big:165,small:340,star:50,shield:190};
@@ -1373,8 +1412,11 @@ function update(dt){
   if(starT>0){starT-=dt;if(starT<=0)hud()}
   const prog=tg.length?resolved/tg.length:0;
   const bm=D&&D.ob!=null?D.ob:1,tut=mode==='tut';
+  if(mode==='duel')duelSpawn(GB());   // the sub-step's own time, as the balls: a stall is caught up over the next frames, G() is already past it
+  else{
   spawnT-=dt;if(spawnT<=0&&Gn>LEADIN&&bm>0&&(!tut||(tutFull&&resolved>=10&&!tutDn[4]))){if(bumps.length<(tut?1:(1+Math.floor(prog*3))*bm))spawnBump();spawnT=Math.max(1.8,4.5-prog*2.6)/bm*srand(.8,1.2)}
   itemT-=dt;if(itemT<=0&&Gn>LEADIN&&!tut){if(items.length<1)spawnItem();itemT=srand(8,12)}
+  }
   for(let i=bumps.length-1;i>=0;i--){const o=bumps[i];o.age+=dt;if(o.age>=.5&&!o.tip){o.tip=1;const up=o.y-o.Rm*1.5-24;tipOnce('met',o.x,up>FR.y+20?up:o.y+o.Rm*1.5+24)}if(o.age>o.life+.4)bumps.splice(i,1)}
   for(let i=items.length-1;i>=0;i--){const it=items[i];it.age+=dt;if(it.age>it.life)items.splice(i,1)}
   if(tut&&tutCheck())return;
@@ -2511,7 +2553,10 @@ function duelAttacked(k,from){
   if(mode!=='duel'||st!=='play')return;
   if(shield>0){shield--;hud();mpBanner('info',TX('護盾擋下牽制'),from?TX('來自 {name}',{name:from}):'','#7cf0ff');return}
   vib([30,40,30],8);flash.a=.2;flash.hue=320;
-  if(k==='bump'){for(let t=0;t<12;t++){const x=FR.x+FR.w*rand(.3,.7),y=FR.y+FR.h*rand(.2,.8);if(balls.every(b=>Math.hypot(b.x-x,b.y-y)>FR.h*.3)){bumps.push({x,y,Rm:Math.min(FR.w,FR.h)*.11,age:0,life:4});if(DU.wn>0)spEv('bump',{x,y});break}}}
+  if(k==='bump'){
+    // the laid out meteors and items never make room for this one, so it keeps clear of those on the field and those that come while it is there (first 12 tries)
+    const g=G(),due=DU.plan?DU.plan.L.filter(o=>o.t<g+4.4&&o.t+o.life+.4>g).map(o=>({x:FR.x+FR.w*o.x,y:FR.y+FR.h*o.y})):[];
+    for(let t=0;t<24;t++){const x=FR.x+FR.w*rand(.3,.7),y=FR.y+FR.h*rand(.2,.8);if(t<12&&due.some(o=>Math.hypot(o.x-x,o.y-y)<FR.h*.3))continue;if(balls.every(b=>Math.hypot(b.x-x,b.y-y)>FR.h*.3)){bumps.push({x,y,Rm:Math.min(FR.w,FR.h)*.11,age:0,life:4});if(DU.wn>0)spEv('bump',{x,y});break}}}
   else if(k==='shrink'){DU.shrinkT=5;if(DU.wn>0)evq.push('shrink')}else{DU.fogT=3.5;if(DU.wn>0)evq.push('fog')}
   mpBanner('atk',from?TX('來自 {name} 的牽制',{name:from}):TX('受到牽制'),ATKN[k]+ATKS[k],'#ff5fa2');
   const f=$('#mpFr');if(f.animate)f.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'});hud();
@@ -5010,7 +5055,7 @@ $('#bShare').onclick=()=>{
 /* ---- bug reports: "回報問題" on the home screen and in the pause menu (which attaches the paused game screen).
    The text is optional, but a report needs text or an image. Images are shrunk to JPEG here (long side 1280 px, < 400 KB).
    The device details sent along (bugMeta) are all listed in the dialog before sending. A report that fails to send stays as a draft. */
-const BUILD='v71';   // v71 (1.1.7): shown in a problem report as the version
+const BUILD='v72';   // v72 (1.1.8): shown in a problem report as the version
 const BUGK=[['bug',TX('遊戲錯誤')],['gfx',TX('畫面異常')],['audio',TX('聲音／節奏不準')],['net',TX('連線／對戰')],['friend',TX('好友／訊息')],['idea',TX('建議')],['other',TX('其他')]];
 const BUG={kind:'bug',imgs:[],from:'',busy:false,conv:false,auto:null,shut:0};   // auto: the pause screenshot now in imgs
 const bugDev=()=>{const u=navigator.userAgent;return /iPad/.test(u)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'其他'};
